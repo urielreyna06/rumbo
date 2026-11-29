@@ -1,0 +1,77 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: rumbo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: rumbo
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rumbo -d rumbo"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [private]
+
+  crawler:
+    build: ./services/crawler
+    environment:
+      DATABASE_URL: postgresql://rumbo:${POSTGRES_PASSWORD:-change-me}@db:5432/rumbo
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [private, public]
+    user: "10001:10001"
+
+  mcp:
+    build: ./apps/mcp
+    environment:
+      DATABASE_URL: postgresql://rumbo:${POSTGRES_PASSWORD:-change-me}@db:5432/rumbo
+      CRAWLER_URL: http://crawler:8000
+      PORT: 3001
+    depends_on:
+      db:
+        condition: service_healthy
+      crawler:
+        condition: service_started
+    networks: [private]
+    user: "10001:10001"
+
+  api:
+    build: ./apps/api
+    environment:
+      DATABASE_URL: postgresql://rumbo:${POSTGRES_PASSWORD:-change-me}@db:5432/rumbo
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      MCP_URL: http://mcp:3001
+      PORT: ${PORT:-3000}
+      MAX_AI_BUDGET_USD: ${MAX_AI_BUDGET_USD:-5}
+      UPLOAD_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+      mcp:
+        condition: service_started
+    networks: [private, public]
+    user: "10001:10001"
+
+  web:
+    build: ./apps/web
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_started
+    networks: [public]
+    user: "10001:10001"
+
+volumes:
+  postgres_data:
+  uploads:
+
+networks:
+  private:
+    internal: true
+  public:
