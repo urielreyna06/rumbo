@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rumbo · Estados vacío, cargando y error</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rb{--bg:#F6F7F9;--sf:#FFFFFF;--sf2:#EFF2F5;--bd:#DCE1E7;--tx:#101828;--tx2:#475467;--tx3:#5D6B7E;--acc:#0B6A8C;--on-acc:#FFFFFF;--acc-s:#E3F0F5;--hi:#B42318;--hi-s:#FDECEA;--md:#A64B06;--md-s:#FEF3E5;--ok:#067647;--ok-s:#E6F5EC;font-family:Inter,system-ui,sans-serif;color:var(--tx);background:var(--bg)}
+.rb.dark{--bg:#0D1117;--sf:#151B23;--sf2:#1C2430;--bd:#2E3A48;--tx:#E6EAF0;--tx2:#B4BDC9;--tx3:#929CAA;--acc:#5BB8DC;--on-acc:#0B1015;--acc-s:#11303D;--hi:#F97066;--hi-s:#3B1A18;--md:#F2A54D;--md-s:#3A2913;--ok:#4CCB8A;--ok-s:#0F2E1F}
+.rb *{box-sizing:border-box}
+.rb button{font:inherit}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3)}
+.card{display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:14px;border:1px solid var(--bd);background:var(--sf)}
+.btn{height:40px;padding:0 16px;border-radius:8px;border:0;background:var(--acc);color:var(--on-acc);font-size:14px;font-weight:600;align-self:flex-start}
+.btn2{height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-size:14px;font-weight:500;align-self:flex-start}
+.p{margin:0;font-size:14px;line-height:21px;color:var(--tx2)}.h{margin:0;font-size:15px;font-weight:600}
+.sk{background:var(--sf2);border-radius:10px}
+</style>
+</helmet>
+<div class="rb {{themeCls}}" style="width:1440px;padding:56px 72px 72px;display:flex;flex-direction:column;gap:40px">
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <h1 style="margin:0;font-size:32px;line-height:40px;font-weight:700">Estados: vacío, cargando y error</h1>
+    <p class="p" style="max-width:820px">Referencia de todos los estados en un solo lugar. Cada pantalla también los muestra en vivo desde su ajuste “estado”. Los errores siempre dicen qué se conserva y ofrecen un siguiente paso.</p>
+  </header>
+
+  <section style="display:flex;flex-direction:column;gap:14px">
+    <h2 style="margin:0;font-size:20px;font-weight:600">1 · Inicio y carga del CV</h2>
+    <div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:16px">
+      <div class="card" style="align-items:center;text-align:center;border:2px dashed var(--bd)"><span class="lbl">Vacío</span><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"></path></svg><p class="h">Arrastra tu CV aquí</p><button type="button" class="btn" style="align-self:center">Elegir PDF</button><p class="p" style="font-size:12px">Máximo 5 MB · hasta 4 páginas</p></div>
+      <div class="card" role="status"><span class="lbl">Cargando</span><p class="h">Leyendo tu CV</p><p class="mono" style="margin:0;font-size:12px;color:var(--tx3)">CV_Daniela_Rios_2026.pdf</p><div style="height:6px;border-radius:999px;background:var(--sf2)"><div style="width:62%;height:100%;border-radius:999px;background:var(--acc)"></div></div><p class="p" style="font-size:13px">Extrayendo texto y secciones…</p></div>
+      <div class="card" role="alert" style="border-color:var(--hi)"><span class="lbl" style="color:var(--hi)">Error</span><p class="h">Este PDF parece escaneado; sube uno con texto seleccionable</p><p class="p" style="font-size:13px">Exporta tu CV desde Word o Google Docs.</p><button type="button" class="btn">Elegir otro PDF</button></div>
+      <div class="card" role="status"><span class="lbl" style="color:var(--ok)">Éxito</span><p class="h">Leímos tu CV</p><div style="display:flex;align-items:baseline;gap:6px"><span style="font-size:32px;font-weight:700">68</span><span style="font-size:13px;font-weight:600;color:var(--md)">Medio</span></div><span class="lbl">Puntaje orientativo</span><button type="button" class="btn">Revisar perfil</button></div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:14px">
+    <h2 style="margin:0;font-size:20px;font-weight:600">3 · Evaluación</h2>
+    <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:16px">
+      <div class="card" role="status"><span class="lbl">Evaluando · pasos visibles</span>
+        <p class="p" style="display:flex;gap:8px;align-items:center;color:var(--tx)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Puntaje por reglas calculado</p>
+        <p class="p" style="display:flex;gap:8px;align-items:center;color:var(--tx);font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9"></path></svg>Buscando afirmaciones sin evidencia</p>
+        <p class="p" style="display:flex;gap:8px;align-items:center"><span style="width:16px;height:16px;border-radius:50%;border:2px solid var(--bd)"></span>Coherencia de fechas y cargos</p>
+        <p class="p" style="display:flex;gap:8px;align-items:center"><span style="width:16px;height:16px;border-radius:50%;border:2px solid var(--bd)"></span>Plan de mejora</p></div>
+      <div class="card" role="alert" style="border-color:var(--md);background:var(--md-s)"><span class="lbl" style="color:var(--md)">Error de IA</span><p class="h">El puntaje sigue disponible; la revisión no pudo completarse</p><p class="p" style="font-size:13px">La IA no respondió en 30 s. Tu CV no cambió y no se sumó costo.</p><button type="button" class="btn">Reintentar revisión</button></div>
+      <div class="card" style="align-items:center;text-align:center;border-style:dashed"><span class="lbl">Vacío · sin CV</span><p class="h">Aún no hay nada que evaluar</p><p class="p" style="font-size:13px">Sube tu CV para ver tu puntaje orientativo y la revisión.</p><button type="button" class="btn" style="align-self:center">Subir mi CV</button></div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:14px">
+    <h2 style="margin:0;font-size:20px;font-weight:600">4 · Radar de vacantes</h2>
+    <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:16px">
+      <div class="card" role="status"><span class="lbl">Buscando</span><p class="p" style="font-size:13px">Buscando en 3 fuentes y comparando con tu CV…</p><div class="sk" style="height:56px"></div><div class="sk" style="height:56px"></div></div>
+      <div class="card" style="align-items:center;text-align:center;border-style:dashed"><span class="lbl">Sin resultados</span><p class="h">Sin resultados con estos filtros</p><p class="p" style="font-size:13px">Prueba “desarrollador web” o baja el mínimo de compatibilidad.</p><button type="button" class="btn2" style="align-self:center">Quitar filtros</button></div>
+      <div class="card" role="alert" style="border-color:var(--hi);background:var(--hi-s)"><span class="lbl" style="color:var(--hi)">Error de la fuente</span><p class="h">No pudimos consultar Konzerta</p><p class="p" style="font-size:13px">Mostramos LinkedIn y Computrabajo. Puede faltar alguna vacante reciente.</p><button type="button" class="btn2">Reintentar</button></div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:14px">
+    <h2 style="margin:0;font-size:20px;font-weight:600">5 · Tablero</h2>
+    <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:16px">
+      <div class="card"><span class="lbl">Vacío</span><div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px"><p style="margin:0;padding:14px 8px;border:1px dashed var(--bd);border-radius:10px;font-size:12px;line-height:18px;color:var(--tx3);text-align:center">Guarda vacantes desde el Radar o crea una a mano.</p><p style="margin:0;padding:14px 8px;border:1px dashed var(--bd);border-radius:10px;font-size:12px;line-height:18px;color:var(--tx3);text-align:center">Cuando postules, mueve la tarjeta aquí.</p></div><button type="button" class="btn">Nueva postulación</button></div>
+      <div class="card" role="status"><span class="lbl">Cargando</span><div style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:6px"><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div><div class="sk" style="height:96px"></div></div><p class="p" style="font-size:13px">Contadores en “–” hasta tener datos.</p></div>
+      <div class="card" role="alert" style="border-color:var(--hi);background:var(--hi-s)"><span class="lbl" style="color:var(--hi)">Error</span><p class="h">No pudimos cargar tus postulaciones</p><p class="p" style="font-size:13px">La base de datos no respondió. Tus datos no se perdieron.</p><button type="button" class="btn2">Reintentar</button></div>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:14px">
+    <h2 style="margin:0;font-size:20px;font-weight:600">Móvil · Evaluación y Tablero (360 px)</h2>
+    <div style="display:flex;gap:16px;flex-wrap:wrap">
+      <sc-for list="{{phones}}" as="m" hint-placeholder-count="6">
+        <div style="width:200px;display:flex;flex-direction:column;gap:8px">
+          <span class="lbl">{{m.screen}} · {{m.state}}</span>
+          <div style="height:300px;display:flex;flex-direction:column;border-radius:18px;border:1px solid var(--bd);overflow:hidden;background:var(--bg)">
+            <div style="padding:10px 12px;background:var(--sf);border-bottom:1px solid var(--bd);font-size:12px;font-weight:600">{{m.screen}}</div>
+            <div style="flex:1;padding:10px;display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:10px;border:1px solid {{m.bd}};background:{{m.bg}}">
+                <span style="font-size:12px;line-height:17px;font-weight:600">{{m.title}}</span>
+                <span style="font-size:11px;line-height:16px;color:var(--tx2)">{{m.body}}</span>
+                <span style="align-self:flex-start;margin-top:4px;padding:6px 10px;border-radius:6px;background:var(--acc);color:var(--on-acc);font-size:11px;font-weight:600">{{m.cta}}</span>
+              </div>
+              <div class="sk" style="height:44px"></div><div class="sk" style="height:44px"></div>
+            </div>
+            <div style="height:36px;display:flex;justify-content:space-around;align-items:center;background:var(--sf);border-top:1px solid var(--bd)"><span style="width:16px;height:4px;border-radius:2px;background:var(--bd)"></span><span style="width:16px;height:4px;border-radius:2px;background:var(--acc)"></span><span style="width:16px;height:4px;border-radius:2px;background:var(--bd)"></span><span style="width:16px;height:4px;border-radius:2px;background:var(--bd)"></span><span style="width:16px;height:4px;border-radius:2px;background:var(--bd)"></span></div>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":2000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const dark = this.props.oscuro ?? false;
+    const N = { bd: 'var(--bd)', bg: 'var(--sf)' };
+    return {
+      themeCls: dark ? 'dark' : '',
+      phones: [
+        { screen: 'Evaluación', state: 'Vacío', title: 'Aún no hay nada que evaluar', body: 'Sube tu CV en PDF para empezar.', cta: 'Subir mi CV', ...N },
+        { screen: 'Evaluación', state: 'Evaluando', title: 'Evaluando tu CV · paso 2 de 4', body: 'Buscando afirmaciones sin evidencia…', cta: 'Puntaje ya listo', ...N },
+        { screen: 'Evaluación', state: 'Error', title: 'El puntaje sigue disponible; la revisión no pudo completarse', body: 'Tu CV no cambió.', cta: 'Reintentar', bd: 'var(--md)', bg: 'var(--md-s)' },
+        { screen: 'Tablero', state: 'Vacío', title: 'Tu tablero está vacío', body: 'Guarda vacantes desde el Radar.', cta: 'Buscar vacantes', ...N },
+        { screen: 'Tablero', state: 'Cargando', title: 'Cargando postulaciones', body: 'Contadores en “–”.', cta: 'Espera…', ...N },
+        { screen: 'Tablero', state: 'Error', title: 'No pudimos cargar tus postulaciones', body: 'Tus datos no se perdieron.', cta: 'Reintentar', bd: 'var(--hi)', bg: 'var(--hi-s)' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

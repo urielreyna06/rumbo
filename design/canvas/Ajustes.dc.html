@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rumbo · Ajustes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rb{--bg:#F6F7F9;--sf:#FFFFFF;--sf2:#EFF2F5;--bd:#DCE1E7;--tx:#101828;--tx2:#475467;--tx3:#5D6B7E;--acc:#0B6A8C;--on-acc:#FFFFFF;--acc-s:#E3F0F5;--hi:#B42318;--hi-s:#FDECEA;--md:#A64B06;--md-s:#FEF3E5;--ok:#067647;--ok-s:#E6F5EC;--sh:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);font-family:Inter,system-ui,sans-serif;color:var(--tx);background:var(--bg)}
+.rb.dark{--bg:#0D1117;--sf:#151B23;--sf2:#1C2430;--bd:#2E3A48;--tx:#E6EAF0;--tx2:#B4BDC9;--tx3:#929CAA;--acc:#5BB8DC;--on-acc:#0B1015;--acc-s:#11303D;--hi:#F97066;--hi-s:#3B1A18;--md:#F2A54D;--md-s:#3A2913;--ok:#4CCB8A;--ok-s:#0F2E1F;--sh:none}
+.rb *{box-sizing:border-box}
+.rb :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.rb button{font:inherit;cursor:pointer}.rb button:disabled{cursor:not-allowed;opacity:.45}
+.rb a{color:var(--acc)}.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.rb input[type=text]{font:inherit;font-size:14px;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:0 12px;height:40px;width:100%}
+.nav-a{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:8px;color:var(--tx2)!important;text-decoration:none;font-size:14px;font-weight:500}
+.nav-a:hover{background:var(--sf2)}.nav-a[aria-current="page"]{background:var(--acc-s);color:var(--acc)!important;font-weight:600}
+.bnav{display:none}
+@media(max-width:760px){.side{display:none!important}.bnav{display:flex!important}.mainc{padding-bottom:88px!important}.hdr-meta{display:none!important}}
+</style>
+</helmet>
+<div class="rb {{themeCls}}" style="min-height:100vh;display:flex;flex-wrap:wrap;position:relative">
+  <nav class="side" aria-label="Principal" style="flex:0 0 240px;display:flex;flex-direction:column;gap:4px;padding:20px 16px;background:var(--sf);border-right:1px solid var(--bd)">
+    <a href="Inicio.dc.html" style="display:flex;align-items:center;gap:10px;height:44px;padding:0 8px;margin-bottom:16px;text-decoration:none;color:var(--tx)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg><span style="font-size:18px;font-weight:700">Rumbo</span></a>
+    <a class="nav-a" href="Perfil.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Perfil</a>
+    <a class="nav-a" href="Evaluacion.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.3 19a10 10 0 1 1 17.4 0"></path><path d="M12 14l4-4"></path></svg>Evaluación</a>
+    <a class="nav-a" href="Radar.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><path d="M12 12l6-6"></path></svg>Radar</a>
+    <a class="nav-a" href="Tablero.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"></rect><rect x="10" y="4" width="5" height="10" rx="1"></rect><rect x="17" y="4" width="4" height="13" rx="1"></rect></svg>Tablero</a>
+    <a class="nav-a" href="Ajustes.dc.html" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Ajustes</a>
+  </nav>
+  <div class="mainc" style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <header style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 32px;background:var(--sf);border-bottom:1px solid var(--bd)">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <span style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3)">CV activo</span>
+        <span style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{cvName}}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <sc-if value="{{notDeleted}}" hint-placeholder-val="{{ true }}"><div style="display:flex;align-items:baseline;gap:8px;padding:6px 12px;border-radius:10px;border:1px solid var(--bd)"><span style="font-size:18px;font-weight:700">74</span><span style="font-size:13px;font-weight:600;color:var(--acc)">Bueno</span><span class="hdr-meta" style="font-size:12px;color:var(--tx3)">Puntaje orientativo</span></div></sc-if>
+        <button type="button" onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" style="width:40px;height:40px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></button>
+      </div>
+    </header>
+
+    <main style="width:100%;max-width:960px;margin:0 auto;padding:32px 32px 56px;display:flex;flex-direction:column;gap:20px">
+      <h1 style="margin:0;font-size:28px;line-height:36px;font-weight:600">Ajustes</h1>
+      <sc-if value="{{deleted}}" hint-placeholder-val="{{ false }}"><div role="status" style="display:flex;gap:10px;align-items:center;padding:14px 16px;border-radius:10px;background:var(--ok-s);color:var(--ok);font-size:14px;font-weight:500"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Borramos tu CV, sus 4 versiones, las evaluaciones y las 7 postulaciones. <a href="Inicio.dc.html" style="color:var(--ok);font-weight:600">Volver al inicio</a></div></sc-if>
+
+      <section aria-labelledby="t-srv" style="display:flex;flex-direction:column;gap:4px;padding:24px;border-radius:14px;border:1px solid var(--bd);background:var(--sf)">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px"><h2 id="t-srv" style="margin:0;font-size:16px;font-weight:600">Estado de los servicios</h2><span style="font-size:12px;color:var(--tx3)">Actualizado hace 1 min</span></div>
+        <sc-for list="{{services}}" as="v" hint-placeholder-count="3">
+          <div style="display:flex;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--bd)">
+            <span style="flex:0 0 10px;height:10px;border-radius:50%;background:{{v.color}}"></span>
+            <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:14px;font-weight:600">{{v.name}}</span><span style="font-size:13px;color:var(--tx2)">{{v.detail}}</span></div>
+            <span style="padding:3px 10px;border-radius:6px;background:{{v.soft}};color:{{v.color}};font-size:12px;font-weight:600">{{v.status}}</span>
+          </div>
+        </sc-for>
+      </section>
+
+      <section aria-labelledby="t-cost" style="display:flex;flex-direction:column;gap:16px;padding:24px;border-radius:14px;border:1px solid var(--bd);background:var(--sf)">
+        <h2 id="t-cost" style="margin:0;font-size:16px;font-weight:600">Costo de IA acumulado</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end">
+          <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:36px;line-height:40px;font-weight:700">US$ 0,84</span><span style="font-size:13px;color:var(--tx2)">Noviembre 2026 · 23 solicitudes</span></div>
+          <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--tx2)">Límite mensual</span><span style="font-weight:500">US$ 0,84 de US$ 5,00</span></div><div role="progressbar" aria-label="Uso del límite mensual" aria-valuenow="17" aria-valuemin="0" aria-valuemax="100" style="height:8px;border-radius:999px;background:var(--sf2)"><div style="width:17%;height:100%;border-radius:999px;background:var(--acc)"></div></div></div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:14px">
+          <caption style="text-align:left;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);padding-bottom:8px">Desglose</caption>
+          <thead><tr style="color:var(--tx2);text-align:left"><th scope="col" style="padding:8px 0;font-weight:500;border-bottom:1px solid var(--bd)">Uso</th><th scope="col" style="padding:8px 0;font-weight:500;border-bottom:1px solid var(--bd);text-align:right">Solicitudes</th><th scope="col" style="padding:8px 0;font-weight:500;border-bottom:1px solid var(--bd);text-align:right">Costo</th></tr></thead>
+          <tbody>
+            <tr><td style="padding:10px 0;border-bottom:1px solid var(--bd)">Revisión adversarial del CV</td><td style="padding:10px 0;border-bottom:1px solid var(--bd);text-align:right">6</td><td class="mono" style="padding:10px 0;border-bottom:1px solid var(--bd);text-align:right">0,61</td></tr>
+            <tr><td style="padding:10px 0;border-bottom:1px solid var(--bd)">Compatibilidad con vacantes</td><td style="padding:10px 0;border-bottom:1px solid var(--bd);text-align:right">14</td><td class="mono" style="padding:10px 0;border-bottom:1px solid var(--bd);text-align:right">0,19</td></tr>
+            <tr><td style="padding:10px 0">Lectura y estructura del CV</td><td style="padding:10px 0;text-align:right">3</td><td class="mono" style="padding:10px 0;text-align:right">0,04</td></tr>
+          </tbody>
+        </table>
+        <p style="margin:0;font-size:12px;color:var(--tx3)">El puntaje ATS se calcula con reglas locales y no tiene costo.</p>
+      </section>
+
+      <section aria-labelledby="t-del" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;padding:24px;border-radius:14px;border:1px solid var(--hi);background:var(--sf)">
+        <div style="flex:1 1 360px;display:flex;flex-direction:column;gap:4px"><h2 id="t-del" style="margin:0;font-size:16px;font-weight:600;color:var(--hi)">Borrar todos mis datos</h2><p style="margin:0;font-size:14px;line-height:22px;color:var(--tx2)">Elimina tu CV, todas sus versiones, evaluaciones, vacantes guardadas y el tablero. No se puede deshacer.</p></div>
+        <button type="button" onClick="{{openDel}}" disabled="{{deleted}}" style="height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--hi);background:transparent;color:var(--hi);font-size:14px;font-weight:600">Borrar todos mis datos</button>
+      </section>
+    </main>
+  </div>
+
+  <sc-if value="{{dlgOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(13,17,23,.55)">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="dlg-t" aria-describedby="dlg-d" style="width:100%;max-width:480px;display:flex;flex-direction:column;gap:16px;padding:28px;border-radius:14px;background:var(--sf);box-shadow:0 20px 48px rgba(0,0,0,.25)">
+        <h2 id="dlg-t" style="margin:0;font-size:18px;font-weight:600">¿Borrar todos tus datos?</h2>
+        <div id="dlg-d" style="display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:22px;color:var(--tx2)"><p style="margin:0">Se eliminarán de forma permanente:</p><ul style="margin:0;padding-left:18px"><li>CV_Daniela_Rios_2026.pdf y sus 4 versiones</li><li>Evaluaciones e historial de puntaje</li><li>7 postulaciones del tablero con sus notas</li></ul></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><label for="confirm" style="font-size:13px;font-weight:500;color:var(--tx2)">Escribe <strong class="mono" style="color:var(--tx)">BORRAR</strong> para confirmar</label><input id="confirm" type="text" value="{{typed}}" onChange="{{onType}}" autocomplete="off"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap"><button type="button" onClick="{{closeDel}}" style="height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-size:14px;font-weight:500">Cancelar</button><button type="button" onClick="{{doDel}}" disabled="{{cantDel}}" style="height:44px;padding:0 16px;border-radius:8px;border:0;background:var(--hi);color:#FFFFFF;font-size:14px;font-weight:600">Borrar definitivamente</button></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <nav class="bnav" aria-label="Principal" style="position:fixed;left:0;right:0;bottom:0;height:68px;justify-content:space-around;align-items:center;background:var(--sf);border-top:1px solid var(--bd)">
+    <a href="Perfil.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;padding:6px;color:var(--tx2);text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Perfil</a>
+    <a href="Evaluacion.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;padding:6px;color:var(--tx2);text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.3 19a10 10 0 1 1 17.4 0"></path><path d="M12 14l4-4"></path></svg>Evaluación</a>
+    <a href="Radar.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;padding:6px;color:var(--tx2);text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><path d="M12 12l6-6"></path></svg>Radar</a>
+    <a href="Tablero.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;padding:6px;color:var(--tx2);text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"></rect><rect x="10" y="4" width="5" height="10" rx="1"></rect><rect x="17" y="4" width="4" height="13" rx="1"></rect></svg>Tablero</a>
+    <a href="Ajustes.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;padding:6px;color:var(--acc);text-decoration:none;font-size:11px;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Ajustes</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"oscuro":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { dark: null, dlg: false, typed: '', deleted: false }; }
+  renderVals() {
+    const s = this.state; const dark = s.dark ?? this.props.oscuro ?? false;
+    return {
+      themeCls: dark ? 'dark' : '', themeLabel: dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', toggleTheme: () => this.setState({ dark: !dark }),
+      cvName: s.deleted ? 'Sin CV activo' : 'CV_Daniela_Rios_2026.pdf · v4', deleted: s.deleted, notDeleted: !s.deleted,
+      services: [
+        { name: 'IA (revisión y compatibilidad)', detail: 'Respuesta promedio 1,2 s en la última hora', status: 'Operativo', color: 'var(--ok)', soft: 'var(--ok-s)' },
+        { name: 'Base de datos', detail: 'Última copia de seguridad: hoy, 3:00 a. m.', status: 'Operativo', color: 'var(--ok)', soft: 'var(--ok-s)' },
+        { name: 'Crawler de vacantes', detail: 'Konzerta no responde desde las 4:10 p. m.; LinkedIn y Computrabajo funcionan', status: 'Degradado', color: 'var(--md)', soft: 'var(--md-s)' }
+      ],
+      dlgOpen: s.dlg, openDel: () => this.setState({ dlg: true, typed: '' }), closeDel: () => this.setState({ dlg: false }),
+      typed: s.typed, onType: (e) => this.setState({ typed: e.target.value }), cantDel: s.typed.trim() !== 'BORRAR',
+      doDel: () => this.setState({ dlg: false, deleted: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rumbo · Tokens y componentes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rb{--bg:#F6F7F9;--sf:#FFFFFF;--sf2:#EFF2F5;--bd:#DCE1E7;--tx:#101828;--tx2:#475467;--tx3:#5D6B7E;--acc:#0B6A8C;--on-acc:#FFFFFF;--acc-s:#E3F0F5;--hi:#B42318;--hi-s:#FDECEA;--md:#A64B06;--md-s:#FEF3E5;--ok:#067647;--ok-s:#E6F5EC;--sh:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);font-family:Inter,system-ui,sans-serif;color:var(--tx);background:var(--bg)}
+.rb.dark{--bg:#0D1117;--sf:#151B23;--sf2:#1C2430;--bd:#2E3A48;--tx:#E6EAF0;--tx2:#B4BDC9;--tx3:#929CAA;--acc:#5BB8DC;--on-acc:#0B1015;--acc-s:#11303D;--hi:#F97066;--hi-s:#3B1A18;--md:#F2A54D;--md-s:#3A2913;--ok:#4CCB8A;--ok-s:#0F2E1F;--sh:none}
+.rb *{box-sizing:border-box}
+.rb :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.rb button{font:inherit;cursor:pointer}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+</style>
+</helmet>
+<div class="rb" style="width:1440px;padding:64px 80px 80px;display:flex;flex-direction:column;gap:56px">
+  <header style="display:flex;justify-content:space-between;align-items:flex-end;gap:32px;border-bottom:1px solid var(--bd);padding-bottom:32px">
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:10px;color:var(--acc)">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>
+        <span style="font-weight:700;font-size:20px;color:var(--tx)">Rumbo</span>
+      </div>
+      <h1 style="margin:0;font-size:40px;line-height:48px;font-weight:700;letter-spacing:-0.02em">Sistema de diseño</h1>
+      <p style="margin:0;max-width:720px;font-size:16px;line-height:26px;color:var(--tx2)">Tokens base para React + Tailwind. Un acento (azul petróleo), neutros fríos y tres colores semánticos reservados para severidad y bandas de puntaje. Todo par texto/fondo listado cumple WCAG AA (4.5:1) en ambos modos.</p>
+    </div>
+    <div class="mono" style="font-size:13px;line-height:20px;color:var(--tx3);text-align:right">tokens v1.0 · nov 2026<br>Inter · JetBrains Mono</div>
+  </header>
+
+  <section style="display:flex;flex-direction:column;gap:20px">
+    <h2 style="margin:0;font-size:20px;line-height:28px;font-weight:600">Color · claro / oscuro</h2>
+    <div style="display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:16px">
+      <sc-for list="{{colors}}" as="c" hint-placeholder-count="12">
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;height:72px;border-radius:10px;overflow:hidden;border:1px solid var(--bd)">
+            <div style="flex:1;background:{{c.light}}"></div>
+            <div style="flex:1;background:{{c.dark}}"></div>
+          </div>
+          <div style="font-size:14px;font-weight:600">{{c.name}}</div>
+          <div class="mono" style="font-size:12px;line-height:18px;color:var(--tx2)">--{{c.v}}<br>{{c.light}} · {{c.dark}}</div>
+          <div style="font-size:12px;line-height:16px;color:var(--tx3)">{{c.use}}</div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:56px">
+    <section style="display:flex;flex-direction:column;gap:20px">
+      <h2 style="margin:0;font-size:20px;line-height:28px;font-weight:600">Tipografía</h2>
+      <div style="display:flex;flex-direction:column;border:1px solid var(--bd);border-radius:14px;background:var(--sf)">
+        <sc-for list="{{type}}" as="t" hint-placeholder-count="7">
+          <div style="display:flex;align-items:baseline;gap:20px;padding:14px 20px;border-bottom:1px solid var(--bd)">
+            <div class="mono" style="flex:0 0 150px;font-size:12px;color:var(--tx3)">{{t.tok}}<br>{{t.spec}}</div>
+            <div style="{{t.style}}">{{t.sample}}</div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+    <section style="display:flex;flex-direction:column;gap:20px">
+      <h2 style="margin:0;font-size:20px;line-height:28px;font-weight:600">Espaciado (base 4 px)</h2>
+      <div style="display:flex;flex-direction:column;gap:10px;padding:20px;border:1px solid var(--bd);border-radius:14px;background:var(--sf)">
+        <sc-for list="{{space}}" as="s" hint-placeholder-count="8">
+          <div style="display:flex;align-items:center;gap:16px">
+            <span class="mono" style="flex:0 0 96px;font-size:12px;color:var(--tx2)">{{s.tw}} · {{s.px}}px</span>
+            <div style="height:12px;border-radius:3px;background:var(--acc);width:{{s.px}}px"></div>
+          </div>
+        </sc-for>
+      </div>
+      <h2 style="margin:8px 0 0;font-size:20px;line-height:28px;font-weight:600">Radios y elevación</h2>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">
+        <sc-for list="{{radii}}" as="r" hint-placeholder-count="5">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+            <div style="width:88px;height:64px;background:var(--sf);border:1px solid var(--bd);box-shadow:var(--sh);border-radius:{{r.px}}"></div>
+            <span class="mono" style="font-size:12px;color:var(--tx2)">{{r.tw}} · {{r.px}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <section style="display:flex;flex-direction:column;gap:20px">
+    <h2 style="margin:0;font-size:20px;line-height:28px;font-weight:600">Componentes base</h2>
+    <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:24px">
+      <sc-for list="{{themes}}" as="th" hint-placeholder-count="2">
+        <div class="rb {{th.cls}}" style="display:flex;flex-direction:column;gap:22px;padding:28px;border-radius:14px;border:1px solid var(--bd)">
+          <div style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3)">Modo {{th.name}}</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" style="height:40px;padding:0 16px;border-radius:8px;border:0;background:var(--acc);color:var(--on-acc);font-size:14px;font-weight:600">Guardar y recalcular</button>
+            <button type="button" style="height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-size:14px;font-weight:500">Editar</button>
+            <button type="button" style="height:40px;padding:0 12px;border-radius:8px;border:0;background:transparent;color:var(--tx2);font-size:14px;font-weight:500">Descartar</button>
+            <button type="button" style="height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--hi);background:transparent;color:var(--hi);font-size:14px;font-weight:600">Borrar datos</button>
+            <button type="button" disabled style="height:40px;padding:0 16px;border-radius:8px;border:0;background:var(--sf2);color:var(--tx3);font-size:14px;font-weight:500;cursor:not-allowed">Desactivado</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;background:var(--hi-s);color:var(--hi);font-size:12px;font-weight:600"><span style="width:6px;height:6px;border-radius:50%;background:var(--hi)"></span>Alta</span>
+            <span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;background:var(--md-s);color:var(--md);font-size:12px;font-weight:600"><span style="width:6px;height:6px;border-radius:50%;background:var(--md)"></span>Media</span>
+            <span style="display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;background:var(--sf2);color:var(--tx2);font-size:12px;font-weight:600"><span style="width:6px;height:6px;border-radius:50%;background:var(--tx3)"></span>Baja</span>
+            <span style="height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--bd);color:var(--tx2);font-size:12px;line-height:22px;font-weight:500">Evidencia</span>
+            <span style="height:28px;padding:0 12px;border-radius:999px;background:var(--acc-s);color:var(--acc);font-size:13px;line-height:28px;font-weight:500">React</span>
+            <span style="height:28px;padding:0 12px;border-radius:999px;background:var(--acc-s);color:var(--acc);font-size:13px;line-height:28px;font-weight:500">TypeScript</span>
+          </div>
+          <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+            <div style="display:flex;align-items:baseline;gap:8px;padding:8px 14px;border-radius:10px;background:var(--sf);border:1px solid var(--bd)">
+              <span style="font-size:22px;font-weight:700">68</span>
+              <span style="font-size:13px;font-weight:600;color:var(--md)">Medio</span>
+              <span style="font-size:12px;color:var(--tx3)">Puntaje orientativo</span>
+            </div>
+            <div style="display:flex;gap:6px">
+              <span style="padding:3px 8px;border-radius:6px;background:var(--hi-s);color:var(--hi);font-size:12px;font-weight:600">Bajo 0–49</span>
+              <span style="padding:3px 8px;border-radius:6px;background:var(--md-s);color:var(--md);font-size:12px;font-weight:600">Medio 50–69</span>
+              <span style="padding:3px 8px;border-radius:6px;background:var(--acc-s);color:var(--acc);font-size:12px;font-weight:600">Bueno 70–84</span>
+              <span style="padding:3px 8px;border-radius:6px;background:var(--ok-s);color:var(--ok);font-size:12px;font-weight:600">Competitivo 85–100</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:500">Logros cuantificados</span><span style="color:var(--tx2)">8 / 20</span></div>
+            <div role="progressbar" aria-valuenow="8" aria-valuemin="0" aria-valuemax="20" aria-label="Logros cuantificados" style="height:8px;border-radius:999px;background:var(--sf2)"><div style="width:40%;height:100%;border-radius:999px;background:var(--md)"></div></div>
+          </div>
+          <div style="display:flex;gap:12px;padding:14px 16px;border-radius:10px;background:var(--sf2)">
+            <span class="mono" style="font-size:12px;color:var(--tx3);padding-top:2px">L18</span>
+            <p class="mono" style="margin:0;font-size:13px;line-height:21px;color:var(--tx)">“Responsable del desarrollo de funcionalidades para la plataforma web de la empresa.”</p>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <label for="demo-{{th.cls}}" style="font-size:13px;font-weight:500">Correo</label>
+            <input id="demo-{{th.cls}}" value="daniela.rios@correo.pa" style="height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font:inherit;font-size:14px">
+            <span style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--md)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"></path><circle cx="12" cy="12" r="9"></circle></svg>Revisa este dato</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:20px">
+    <h2 style="margin:0;font-size:20px;line-height:28px;font-weight:600">tailwind.config.js (extracto)</h2>
+    <pre class="mono" style="margin:0;padding:24px 28px;border-radius:14px;background:#0D1117;color:#E6EAF0;font-size:13px;line-height:21px;white-space:pre-wrap">// Colores como variables CSS: :root (claro) y .dark (oscuro). darkMode: 'class'
+theme: { extend: {
+  colors: {
+    canvas: 'var(--bg)', surface: { DEFAULT: 'var(--sf)', 2: 'var(--sf2)' },
+    line: 'var(--bd)', ink: { DEFAULT: 'var(--tx)', 2: 'var(--tx2)', 3: 'var(--tx3)' },
+    accent: { DEFAULT: 'var(--acc)', soft: 'var(--acc-s)', on: 'var(--on-acc)' },
+    sev: { high: 'var(--hi)', 'high-soft': 'var(--hi-s)', mid: 'var(--md)', 'mid-soft': 'var(--md-s)' },
+    ok: { DEFAULT: 'var(--ok)', soft: 'var(--ok-s)' },
+  },
+  fontFamily: { sans: ['Inter', 'system-ui'], mono: ['JetBrains Mono', 'ui-monospace'] },
+  fontSize: { score: ['64px', '72px'], h1: ['28px', '36px'], h2: ['20px', '28px'], body: ['15px', '24px'], sm: ['13px', '20px'], xs: ['12px', '16px'] },
+  borderRadius: { sm: '6px', md: '8px', lg: '10px', xl: '14px' },
+  // Bandas: bajo → sev.high · medio → sev.mid · bueno → accent · competitivo → ok
+}}</pre>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2150}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      themes: [{ cls: '', name: 'claro' }, { cls: 'dark', name: 'oscuro' }],
+      colors: [
+        { name: 'Fondo', v: 'bg', light: '#F6F7F9', dark: '#0D1117', use: 'Lienzo de la app' },
+        { name: 'Superficie', v: 'sf', light: '#FFFFFF', dark: '#151B23', use: 'Tarjetas, paneles' },
+        { name: 'Superficie 2', v: 'sf2', light: '#EFF2F5', dark: '#1C2430', use: 'Citas, pistas de barra' },
+        { name: 'Borde', v: 'bd', light: '#DCE1E7', dark: '#2E3A48', use: 'Divisores, contornos' },
+        { name: 'Texto', v: 'tx', light: '#101828', dark: '#E6EAF0', use: 'Títulos y cuerpo' },
+        { name: 'Texto 2', v: 'tx2', light: '#475467', dark: '#B4BDC9', use: 'Secundario' },
+        { name: 'Texto 3', v: 'tx3', light: '#5D6B7E', dark: '#929CAA', use: 'Metadatos (≥4.5:1)' },
+        { name: 'Acento', v: 'acc', light: '#0B6A8C', dark: '#5BB8DC', use: 'Acción primaria, foco, banda Bueno' },
+        { name: 'Acento suave', v: 'acc-s', light: '#E3F0F5', dark: '#11303D', use: 'Chips, selección' },
+        { name: 'Alta / Bajo', v: 'hi', light: '#B42318', dark: '#F97066', use: 'Severidad alta, error' },
+        { name: 'Media / Medio', v: 'md', light: '#A64B06', dark: '#F2A54D', use: 'Severidad media, aviso' },
+        { name: 'Competitivo', v: 'ok', light: '#067647', dark: '#4CCB8A', use: 'Éxito, banda Competitivo' }
+      ],
+      type: [
+        { tok: 'text-score', spec: '64/72 · 700', sample: '74', style: 'font-size:64px;line-height:72px;font-weight:700;letter-spacing:-0.03em' },
+        { tok: 'text-h1', spec: '28/36 · 600', sample: 'Evaluación del CV', style: 'font-size:28px;line-height:36px;font-weight:600' },
+        { tok: 'text-h2', spec: '20/28 · 600', sample: 'Plan de mejora', style: 'font-size:20px;line-height:28px;font-weight:600' },
+        { tok: 'text-body', spec: '15/24 · 400', sample: 'Agrega una cifra que muestre el resultado.', style: 'font-size:15px;line-height:24px' },
+        { tok: 'text-sm', spec: '13/20 · 500', sample: 'Desarrollador Frontend Jr. · Híbrido', style: 'font-size:13px;line-height:20px;font-weight:500' },
+        { tok: 'text-xs', spec: '12/16 · 600', sample: 'PUNTAJE ORIENTATIVO', style: 'font-size:12px;line-height:16px;font-weight:600;letter-spacing:.06em' },
+        { tok: 'font-mono', spec: '13/21 · 400', sample: '“Apoyé en tareas varias…”', style: 'font-family:JetBrains Mono,monospace;font-size:13px;line-height:21px' }
+      ],
+      space: [
+        { tw: '1', px: 4 }, { tw: '2', px: 8 }, { tw: '3', px: 12 }, { tw: '4', px: 16 },
+        { tw: '6', px: 24 }, { tw: '8', px: 32 }, { tw: '12', px: 48 }, { tw: '16', px: 64 }
+      ],
+      radii: [
+        { tw: 'sm', px: '6px' }, { tw: 'md', px: '8px' }, { tw: 'lg', px: '10px' }, { tw: 'xl', px: '14px' }, { tw: 'full', px: '999px' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

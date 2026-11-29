@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rumbo · Radar de vacantes</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rb{--bg:#F6F7F9;--sf:#FFFFFF;--sf2:#EFF2F5;--bd:#DCE1E7;--tx:#101828;--tx2:#475467;--tx3:#5D6B7E;--acc:#0B6A8C;--on-acc:#FFFFFF;--acc-s:#E3F0F5;--hi:#B42318;--hi-s:#FDECEA;--md:#A64B06;--md-s:#FEF3E5;--ok:#067647;--ok-s:#E6F5EC;--sh:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);font-family:Inter,system-ui,sans-serif;color:var(--tx);background:var(--bg)}
+.rb.dark{--bg:#0D1117;--sf:#151B23;--sf2:#1C2430;--bd:#2E3A48;--tx:#E6EAF0;--tx2:#B4BDC9;--tx3:#929CAA;--acc:#5BB8DC;--on-acc:#0B1015;--acc-s:#11303D;--hi:#F97066;--hi-s:#3B1A18;--md:#F2A54D;--md-s:#3A2913;--ok:#4CCB8A;--ok-s:#0F2E1F;--sh:none}
+.rb *{box-sizing:border-box}
+.rb :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.rb button{font:inherit;cursor:pointer}
+.rb a{color:var(--acc)}.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.rb input,.rb select,.rb textarea{font:inherit;font-size:14px;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:0 12px;height:40px}
+.rb label{font-size:13px;font-weight:500;color:var(--tx2)}
+.nav-a{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:8px;color:var(--tx2)!important;text-decoration:none;font-size:14px;font-weight:500}
+.nav-a:hover{background:var(--sf2)}.nav-a[aria-current="page"]{background:var(--acc-s);color:var(--acc)!important;font-weight:600}
+.bnav{display:none}.spin{animation:sp .9s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.skel{background:var(--sf2);border-radius:10px;animation:pl 1.4s ease-in-out infinite}@keyframes pl{50%{opacity:.5}}
+@media(max-width:760px){.side{display:none!important}.bnav{display:flex!important}.mainc{padding-bottom:88px!important}.hdr-meta{display:none!important}}
+</style>
+</helmet>
+<div class="rb {{themeCls}}" style="min-height:100vh;display:flex;flex-wrap:wrap">
+  <nav class="side" aria-label="Principal" style="flex:0 0 240px;display:flex;flex-direction:column;gap:4px;padding:20px 16px;background:var(--sf);border-right:1px solid var(--bd)">
+    <a href="Inicio.dc.html" style="display:flex;align-items:center;gap:10px;height:44px;padding:0 8px;margin-bottom:16px;text-decoration:none;color:var(--tx)"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg><span style="font-size:18px;font-weight:700">Rumbo</span></a>
+    <a class="nav-a" href="Perfil.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Perfil</a>
+    <a class="nav-a" href="Evaluacion.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.3 19a10 10 0 1 1 17.4 0"></path><path d="M12 14l4-4"></path></svg>Evaluación</a>
+    <a class="nav-a" href="Radar.dc.html" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><path d="M12 12l6-6"></path></svg>Radar</a>
+    <a class="nav-a" href="Tablero.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"></rect><rect x="10" y="4" width="5" height="10" rx="1"></rect><rect x="17" y="4" width="4" height="13" rx="1"></rect></svg>Tablero</a>
+    <a class="nav-a" href="Ajustes.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Ajustes</a>
+  </nav>
+  <div class="mainc" style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <header style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 32px;background:var(--sf);border-bottom:1px solid var(--bd)">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <span style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3)">CV activo</span>
+        <span style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">CV_Daniela_Rios_2026.pdf</span>
+        <span class="mono" style="padding:2px 8px;border-radius:6px;background:var(--sf2);font-size:12px;color:var(--tx2)">v4</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="display:flex;align-items:baseline;gap:8px;padding:6px 12px;border-radius:10px;border:1px solid var(--bd)"><span style="font-size:18px;font-weight:700">74</span><span style="font-size:13px;font-weight:600;color:var(--acc)">Bueno</span><span class="hdr-meta" style="font-size:12px;color:var(--tx3)">Puntaje orientativo</span></div>
+        <button type="button" onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" style="width:40px;height:40px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></button>
+      </div>
+    </header>
+
+    <main style="width:100%;max-width:1240px;margin:0 auto;padding:32px 32px 56px;display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
+        <div><h1 style="margin:0;font-size:28px;line-height:36px;font-weight:600">Radar de vacantes</h1><p style="margin:4px 0 0;font-size:14px;color:var(--tx2)">Vacantes públicas en Panamá ordenadas por compatibilidad con tu CV v4.</p></div>
+        <button type="button" onClick="{{togglePaste}}" aria-expanded="{{pasteOpen}}" style="height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-size:14px;font-weight:500">Pegar una vacante</button>
+      </div>
+
+      <form role="search" onSubmit="{{search}}" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:20px;border-radius:14px;border:1px solid var(--bd);background:var(--sf)">
+        <div style="flex:3 1 280px;display:flex;flex-direction:column;gap:6px"><label for="q">Puesto o palabra clave</label><input id="q" defaultValue="Desarrollador frontend junior" style="width:100%"><span style="font-size:12px;color:var(--tx3)">Sugerido desde tu perfil: React · TypeScript · 1 año</span></div>
+        <div style="flex:1 1 180px;display:flex;flex-direction:column;gap:6px"><label for="loc">Ubicación</label><input id="loc" defaultValue="Panamá" style="width:100%"><span style="font-size:12px;color:var(--tx3)">Incluye remoto desde Panamá</span></div>
+        <div style="display:flex;flex-direction:column;gap:6px;padding-bottom:22px"><button type="submit" style="height:40px;padding:0 18px;border-radius:8px;border:0;background:var(--acc);color:var(--on-acc);font-size:14px;font-weight:600">Buscar vacantes</button></div>
+      </form>
+
+      <sc-if value="{{pasteOpen}}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="t-paste" style="display:flex;flex-direction:column;gap:12px;padding:20px;border-radius:14px;border:1px solid var(--acc);background:var(--sf)">
+          <h2 id="t-paste" style="margin:0;font-size:16px;font-weight:600">Pegar una vacante</h2>
+          <label for="paste-txt">Pega el texto completo del anuncio (puesto, empresa, requisitos)</label>
+          <textarea id="paste-txt" rows="4" placeholder="Ej.: Buscamos Desarrollador/a Frontend Jr. para nuestro equipo en Obarrio…" style="height:auto;padding:10px 12px;line-height:22px;resize:vertical"></textarea>
+          <div style="display:flex;gap:8px"><button type="button" onClick="{{togglePaste}}" style="height:40px;padding:0 16px;border-radius:8px;border:0;background:var(--acc);color:var(--on-acc);font-size:14px;font-weight:600">Calcular compatibilidad</button><button type="button" onClick="{{togglePaste}}" style="height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-size:14px;font-weight:500">Cancelar</button></div>
+        </section>
+      </sc-if>
+
+      <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center">
+        <div style="display:flex;gap:8px;align-items:center"><label for="f-score">Compatibilidad</label><select id="f-score" value="{{minScore}}" onChange="{{onMin}}"><option value="0">Todas</option><option value="50">50 o más</option><option value="70">70 o más</option><option value="85">85 o más</option></select></div>
+        <div style="display:flex;gap:8px;align-items:center"><label for="f-date">Publicada</label><select id="f-date" value="{{maxDays}}" onChange="{{onDays}}"><option value="99">Cualquier fecha</option><option value="3">Últimos 3 días</option><option value="7">Última semana</option></select></div>
+        <div role="group" aria-label="Modalidad" style="display:flex;gap:6px">
+          <sc-for list="{{modes}}" as="m" hint-placeholder-count="3">
+            <button type="button" aria-pressed="{{m.on}}" onClick="{{m.toggle}}" style="height:36px;padding:0 12px;border-radius:999px;border:1px solid {{m.bd}};background:{{m.bg}};color:{{m.fg}};font-size:13px;font-weight:500">{{m.name}}</button>
+          </sc-for>
+        </div>
+        <span aria-live="polite" style="margin-left:auto;font-size:13px;color:var(--tx2)">{{countTxt}}</span>
+      </div>
+
+      <sc-if value="{{isBuscando}}" hint-placeholder-val="{{ false }}">
+        <div role="status" style="display:flex;flex-direction:column;gap:12px">
+          <p style="margin:0;display:flex;gap:10px;align-items:center;font-size:14px;color:var(--tx2)"><svg class="spin" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9"></path></svg>Buscando en 3 fuentes y comparando con tu CV…</p>
+          <div class="skel" style="height:104px"></div><div class="skel" style="height:104px"></div><div class="skel" style="height:104px"></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isVacio}}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding:56px 24px;border-radius:14px;border:1px dashed var(--bd);background:var(--sf);text-align:center">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5M8 11h6"></path></svg>
+          <p style="margin:0;font-size:16px;font-weight:600">Sin resultados con estos filtros</p>
+          <p style="margin:0;max-width:440px;font-size:14px;line-height:22px;color:var(--tx2)">Prueba con un término más amplio, como “desarrollador web”, o baja el mínimo de compatibilidad.</p>
+          <button type="button" onClick="{{clearFilters}}" style="height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-size:14px;font-weight:500">Quitar filtros</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isError}}" hint-placeholder-val="{{ false }}">
+        <div role="alert" style="display:flex;gap:14px;padding:20px 24px;border-radius:14px;border:1px solid var(--hi);background:var(--hi-s)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--hi)" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:0 0 22px"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16.5h.01"></path></svg>
+          <div style="display:flex;flex-direction:column;gap:8px"><p style="margin:0;font-size:15px;font-weight:600">No pudimos consultar la fuente Konzerta</p><p style="margin:0;font-size:14px;line-height:22px;color:var(--tx2)">Mostramos resultados de LinkedIn y Computrabajo. Puede faltar alguna vacante reciente.</p><button type="button" onClick="{{search}}" style="align-self:flex-start;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-size:13px;font-weight:500">Reintentar</button></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{showList}}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+          <ul aria-label="Vacantes" style="flex:1 1 400px;min-width:0;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px">
+            <sc-for list="{{jobs}}" as="j" hint-placeholder-count="6">
+              <li>
+                <button type="button" onClick="{{j.pick}}" aria-current="{{j.cur}}" style="width:100%;display:flex;gap:16px;align-items:flex-start;padding:16px 18px;border-radius:12px;border:{{j.bdw}} solid {{j.bd}};background:var(--sf);color:var(--tx);text-align:left">
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                    <span style="font-size:15px;font-weight:600">{{j.title}}</span>
+                    <span style="font-size:14px;color:var(--tx2)">{{j.company}} · {{j.loc}}</span>
+                    <span style="display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:4px;font-size:12px;color:var(--tx3)"><span>{{j.mode}}</span><span>{{j.dateTxt}}</span><span>Fuente: {{j.src}}</span></span>
+                  </div>
+                  <div style="flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 10px;border-radius:10px;background:{{j.soft}}"><span style="font-size:20px;font-weight:700;color:{{j.color}}">{{j.score}}</span><span style="font-size:11px;color:var(--tx2)">compat.</span></div>
+                </button>
+              </li>
+            </sc-for>
+          </ul>
+
+          <article aria-labelledby="t-det" style="flex:1 1 460px;min-width:0;display:flex;flex-direction:column;gap:18px;padding:24px;border-radius:14px;border:1px solid var(--bd);background:var(--sf)">
+            <div style="display:flex;justify-content:space-between;gap:16px;align-items:flex-start">
+              <div><h2 id="t-det" style="margin:0;font-size:20px;line-height:28px;font-weight:600">{{sel.title}}</h2><p style="margin:4px 0 0;font-size:14px;color:var(--tx2)">{{sel.company}} · {{sel.loc}} · {{sel.mode}}</p><p style="margin:4px 0 0;font-size:12px;color:var(--tx3)">{{sel.dateTxt}} · Fuente: {{sel.src}}</p></div>
+              <div style="text-align:right"><span style="font-size:36px;line-height:40px;font-weight:700;color:{{sel.color}}">{{sel.score}}</span><span style="display:block;font-size:12px;color:var(--tx3)">compatibilidad</span></div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:12px 24px">
+              <sc-for list="{{sel.parts}}" as="p" hint-placeholder-count="4">
+                <div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:13px"><span style="font-weight:500">{{p.name}}</span><span style="color:var(--tx2)">{{p.pts}} / {{p.w}}</span></div><div role="progressbar" aria-label="{{p.name}}" aria-valuenow="{{p.pts}}" aria-valuemin="0" aria-valuemax="{{p.w}}" style="height:6px;border-radius:999px;background:var(--sf2)"><div style="width:{{p.pct}}%;height:100%;border-radius:999px;background:var(--acc)"></div></div></div>
+              </sc-for>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:16px">
+              <div style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:13px;font-weight:600;color:var(--ok)">Coincidencias</h3><ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px">
+                <sc-for list="{{sel.matches}}" as="m" hint-placeholder-count="3"><li style="display:flex;gap:8px;font-size:14px;line-height:20px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 16px;margin-top:2px"><path d="M5 12l5 5 9-10"></path></svg>{{m}}</li></sc-for></ul></div>
+              <div style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:13px;font-weight:600;color:var(--md)">Brechas</h3><ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px">
+                <sc-for list="{{sel.gaps}}" as="g" hint-placeholder-count="2"><li style="display:flex;gap:8px;font-size:14px;line-height:20px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--md)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex:0 0 16px;margin-top:2px"><path d="M6 12h12"></path></svg>{{g}}</li></sc-for></ul></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;padding-top:16px;border-top:1px solid var(--bd)"><h3 style="margin:0;font-size:14px;font-weight:600">Descripción</h3><p style="margin:0;font-size:14px;line-height:23px;color:var(--tx2);white-space:pre-line">{{sel.desc}}</p></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <sc-if value="{{sel.notSaved}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{sel.save}}" style="height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--acc);color:var(--on-acc);font-size:14px;font-weight:600">Guardar en el tablero</button></sc-if>
+              <sc-if value="{{sel.saved}}" hint-placeholder-val="{{ false }}"><span role="status" style="display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:8px;background:var(--ok-s);color:var(--ok);font-size:14px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>En “Por aplicar”</span><a href="Tablero.dc.html" style="font-size:14px;font-weight:600">Ir al tablero</a></sc-if>
+              <a href="https://example.com/vacante" style="display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px;font-weight:500">Ver en {{sel.src}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg></a>
+            </div>
+            <p style="margin:0;font-size:12px;line-height:18px;color:var(--tx3)">Rumbo no envía postulaciones. Postula directamente en la fuente y registra el avance en el tablero.</p>
+          </article>
+        </div>
+      </sc-if>
+    </main>
+  </div>
+  <nav class="bnav" aria-label="Principal" style="position:fixed;left:0;right:0;bottom:0;height:68px;justify-content:space-around;align-items:center;background:var(--sf);border-top:1px solid var(--bd)">
+    <a href="Perfil.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;padding:6px;color:var(--tx2);text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Perfil</a>
+    <a href="Evaluacion.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;padding:6px;color:var(--tx2);text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.3 19a10 10 0 1 1 17.4 0"></path><path d="M12 14l4-4"></path></svg>Evaluación</a>
+    <a href="Radar.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;padding:6px;color:var(--acc);text-decoration:none;font-size:11px;font-weight:600"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><path d="M12 12l6-6"></path></svg>Radar</a>
+    <a href="Tablero.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;padding:6px;color:var(--tx2);text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"></rect><rect x="10" y="4" width="5" height="10" rx="1"></rect><rect x="17" y="4" width="4" height="13" rx="1"></rect></svg>Tablero</a>
+    <a href="Ajustes.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:56px;padding:6px;color:var(--tx2);text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Ajustes</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"estado":{"editor":"enum","options":["resultados","buscando","sin_resultados","error_fuente"],"default":"resultados"},"oscuro":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1500}}'>
+const JOBS = [
+  { id: 'a', title: 'Desarrollador/a Frontend Jr.', company: 'TropiPay Labs', loc: 'Costa del Este', mode: 'Híbrido', days: 2, src: 'Konzerta', score: 86, parts: [52, 17, 10, 7],
+    matches: ['React y TypeScript en producción', 'Consumo de APIs REST', 'Tailwind CSS'], gaps: ['Pruebas unitarias con Jest', 'Storybook'],
+    desc: 'Buscamos una persona para sumarse al equipo de producto de pagos móviles. Trabajarás en el panel web de comercios junto a diseño y backend.\n\nRequisitos: 1 año con React y TypeScript, manejo de Git y APIs REST. Deseable: Jest, Storybook, inglés intermedio.\nOfrecemos: horario híbrido (3 días en oficina), seguro privado y capacitación.' },
+  { id: 'b', title: 'Desarrollador/a Web Junior', company: 'Banco Cuenca Azul', loc: 'Ciudad de Panamá', mode: 'Presencial', days: 1, src: 'LinkedIn', score: 78, parts: [45, 15, 10, 8],
+    matches: ['JavaScript y HTML/CSS', 'PostgreSQL', 'Trabajo con revisiones de código'], gaps: ['Angular', '2 años de experiencia'],
+    desc: 'Área de canales digitales. Mantenimiento y nuevas funciones de la banca en línea para personas.\n\nRequisitos: licenciatura en Sistemas o afines, JavaScript, SQL. Deseable: Angular, experiencia en banca.' },
+  { id: 'c', title: 'Ingeniero/a de Software Trainee', company: 'Grupo Mareas', loc: 'Panamá Pacífico', mode: 'Híbrido', days: 4, src: 'Sitio de la empresa', score: 74, parts: [42, 14, 8, 10],
+    matches: ['Formación en Ingeniería de Software', 'Node.js', 'Git'], gaps: ['Java', 'Metodologías ágiles (Scrum)'],
+    desc: 'Programa de 12 meses con rotación por equipos de logística y comercio electrónico.\n\nRequisitos: egresado/a o último año, lógica de programación, ganas de aprender. Deseable: Java, Scrum.' },
+  { id: 'd', title: 'Full Stack Developer Jr. (Node/React)', company: 'Pixel Canal Studio', loc: 'Remoto desde Panamá', mode: 'Remoto', days: 6, src: 'Computrabajo', score: 71, parts: [40, 14, 10, 7],
+    matches: ['React y Next.js', 'Node.js', 'Proyectos freelance'], gaps: ['Inglés conversacional C1', 'Despliegues en AWS'],
+    desc: 'Estudio que desarrolla sitios y apps para clientes de la región. Proyectos cortos con Next.js y Node.\n\nRequisitos: portafolio, React, Node. Deseable: AWS, inglés avanzado para reuniones con clientes.' },
+  { id: 'e', title: 'Analista de Soporte de Aplicaciones', company: 'Seguros Bahía', loc: 'Ciudad de Panamá', mode: 'Presencial', days: 9, src: 'Konzerta', score: 58, parts: [30, 11, 10, 7],
+    matches: ['Soporte a usuarios internos', 'SQL básico', 'Atención de tickets'], gaps: ['ITIL', 'Oracle', 'Turnos rotativos'],
+    desc: 'Soporte de segundo nivel a las aplicaciones de pólizas y reclamos.\n\nRequisitos: técnico o licenciatura, SQL, disponibilidad de turnos.' },
+  { id: 'f', title: 'Desarrollador/a Mobile Jr. (Flutter)', company: 'Rutas del Sur', loc: 'David, Chiriquí', mode: 'Presencial', days: 12, src: 'LinkedIn', score: 44, parts: [22, 9, 4, 9],
+    matches: ['Bases de programación', 'Git', 'Diseño de interfaces'], gaps: ['Flutter y Dart', 'Publicación en tiendas', 'Residencia en Chiriquí'],
+    desc: 'App de reservas de transporte interurbano.\n\nRequisitos: Flutter, Dart, publicación en Google Play y App Store.' }
+];
+const W = [['Habilidades', 60], ['Similitud', 20], ['Ubicación', 10], ['Experiencia', 10]];
+function band(s) { return s < 50 ? ['var(--hi)', 'var(--hi-s)'] : s < 70 ? ['var(--md)', 'var(--md-s)'] : s < 85 ? ['var(--acc)', 'var(--acc-s)'] : ['var(--ok)', 'var(--ok-s)']; }
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { dark: null, estado: null, sel: 'a', min: '0', days: '99', modes: { Presencial: true, 'Híbrido': true, Remoto: true }, saved: {}, paste: false }; this.t = null; }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const s = this.state; const dark = s.dark ?? this.props.oscuro ?? false; const estado = s.estado ?? this.props.estado ?? 'resultados';
+    const list = JOBS.filter((j) => j.score >= +s.min && j.days <= +s.days && s.modes[j.mode]);
+    const decorate = (j) => { const b = band(j.score); return { ...j, color: b[0], soft: b[1], dateTxt: j.days === 1 ? 'Hace 1 día' : 'Hace ' + j.days + ' días' }; };
+    const selJ = list.find((j) => j.id === s.sel) || list[0] || JOBS[0];
+    const sel = decorate(selJ);
+    sel.parts = W.map((w, i) => ({ name: w[0], w: w[1], pts: selJ.parts[i], pct: Math.round(selJ.parts[i] / w[1] * 100) }));
+    sel.saved = !!s.saved[selJ.id]; sel.notSaved = !sel.saved; sel.save = () => this.setState({ saved: { ...s.saved, [selJ.id]: true } });
+    const empty = estado === 'sin_resultados' || (estado === 'resultados' && list.length === 0);
+    return {
+      themeCls: dark ? 'dark' : '', themeLabel: dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', toggleTheme: () => this.setState({ dark: !dark }),
+      jobs: list.map((j) => { const d = decorate(j); const cur = j.id === selJ.id; return { ...d, cur: cur ? 'true' : 'false', bd: cur ? 'var(--acc)' : 'var(--bd)', bdw: cur ? '2px' : '1px', pick: () => this.setState({ sel: j.id }) }; }),
+      sel, minScore: s.min, maxDays: s.days,
+      onMin: (e) => this.setState({ min: e.target.value }), onDays: (e) => this.setState({ days: e.target.value }),
+      modes: ['Presencial', 'Híbrido', 'Remoto'].map((m) => ({ name: m, on: s.modes[m] ? 'true' : 'false', bg: s.modes[m] ? 'var(--acc-s)' : 'var(--sf)', fg: s.modes[m] ? 'var(--acc)' : 'var(--tx2)', bd: s.modes[m] ? 'var(--acc)' : 'var(--bd)', toggle: () => this.setState({ modes: { ...s.modes, [m]: !s.modes[m] } }) })),
+      countTxt: estado === 'resultados' || estado === 'error_fuente' ? list.length + ' de ' + JOBS.length + ' vacantes · ordenadas por compatibilidad' : '',
+      isBuscando: estado === 'buscando', isVacio: empty, isError: estado === 'error_fuente', showList: (estado === 'resultados' || estado === 'error_fuente') && list.length > 0,
+      clearFilters: () => this.setState({ estado: 'resultados', min: '0', days: '99', modes: { Presencial: true, 'Híbrido': true, Remoto: true } }),
+      search: (e) => { if (e && e.preventDefault) e.preventDefault(); clearTimeout(this.t); this.setState({ estado: 'buscando' }); this.t = setTimeout(() => this.setState({ estado: 'resultados' }), 1800); },
+      pasteOpen: s.paste, togglePaste: () => this.setState({ paste: !s.paste })
+    };
+  }
+}
+</script>
+</body>
+</html>

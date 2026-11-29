@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Builds & outputs
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment & secrets (RNF-06)
+.env
+.env.local
+.env.*.local
+
+# Uploads & runtime data (RNF-07)
+storage/
+uploads/
+*.sqlite
+*.db
+
+# OS & editors
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/settings.json

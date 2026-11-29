@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rumbo · Tablero (móvil)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rb{--bg:#F6F7F9;--sf:#FFFFFF;--sf2:#EFF2F5;--bd:#DCE1E7;--tx:#101828;--tx2:#475467;--tx3:#5D6B7E;--acc:#0B6A8C;--on-acc:#FFFFFF;--acc-s:#E3F0F5;--hi:#B42318;--hi-s:#FDECEA;--md:#A64B06;--md-s:#FEF3E5;--ok:#067647;--ok-s:#E6F5EC;font-family:Inter,system-ui,sans-serif;color:var(--tx);background:var(--bg)}
+.rb.dark{--bg:#0D1117;--sf:#151B23;--sf2:#1C2430;--bd:#2E3A48;--tx:#E6EAF0;--tx2:#B4BDC9;--tx3:#929CAA;--acc:#5BB8DC;--on-acc:#0B1015;--acc-s:#11303D;--hi:#F97066;--hi-s:#3B1A18;--md:#F2A54D;--md-s:#3A2913;--ok:#4CCB8A;--ok-s:#0F2E1F}
+.rb *{box-sizing:border-box}
+.rb :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.rb button{font:inherit;cursor:pointer}.rb button:disabled{cursor:not-allowed;opacity:.4}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.skel{background:var(--sf2);border-radius:12px;animation:pl 1.4s ease-in-out infinite}@keyframes pl{50%{opacity:.5}}
+</style>
+</helmet>
+<div class="rb {{themeCls}}" style="width:390px;height:844px;position:relative;overflow:hidden;display:flex;flex-direction:column">
+  <header style="flex:0 0 auto;display:flex;flex-direction:column;gap:12px;padding:12px 16px;background:var(--sf);border-bottom:1px solid var(--bd)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>
+        <div style="display:flex;flex-direction:column;min-width:0"><span style="font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3)">CV activo · v4</span><span style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">CV_Daniela_Rios_2026.pdf</span></div>
+      </div>
+      <div aria-label="Puntaje orientativo 74, Bueno" style="display:flex;align-items:baseline;gap:5px;padding:5px 10px;border-radius:8px;border:1px solid var(--bd)"><span style="font-size:16px;font-weight:700">74</span><span style="font-size:12px;font-weight:600;color:var(--acc)">Bueno</span></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><h1 style="margin:0;font-size:22px;line-height:30px;font-weight:600">Tablero</h1><button type="button" onClick="{{newCard}}" style="display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:8px;border:0;background:var(--acc);color:var(--on-acc);font-size:14px;font-weight:600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Nueva postulación</button></div>
+    <div role="tablist" aria-label="Columnas" style="display:grid;grid-template-columns:repeat(4, minmax(0, 1fr));gap:4px;padding:4px;border-radius:10px;background:var(--sf2)">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+        <button type="button" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="display:flex;flex-direction:column;align-items:center;gap:1px;min-height:48px;padding:4px 2px;border-radius:8px;border:0;background:{{t.bg}};color:{{t.fg}};font-size:11px;font-weight:600;box-shadow:{{t.sh}}"><span style="font-size:15px;font-weight:700">{{t.count}}</span>{{t.name}}</button>
+      </sc-for>
+    </div>
+  </header>
+
+  <main role="tabpanel" aria-label="{{colName}}" style="flex:1;overflow-y:auto;padding:14px 16px 92px;display:flex;flex-direction:column;gap:10px">
+    <sc-if value="{{isError}}" hint-placeholder-val="{{ false }}">
+      <div role="alert" style="display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:14px;border:1px solid var(--hi);background:var(--hi-s)">
+        <p style="margin:0;font-size:14px;line-height:21px;font-weight:600">No pudimos cargar tus postulaciones</p>
+        <p style="margin:0;font-size:13px;line-height:20px;color:var(--tx2)">La base de datos no respondió. Tus datos no se perdieron.</p>
+        <button type="button" onClick="{{retry}}" style="align-self:flex-start;height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-size:14px;font-weight:500">Reintentar</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{isLoading}}" hint-placeholder-val="{{ false }}"><div role="status" aria-label="Cargando postulaciones" style="display:flex;flex-direction:column;gap:10px"><div class="skel" style="height:118px"></div><div class="skel" style="height:118px"></div><div class="skel" style="height:118px"></div></div></sc-if>
+    <sc-if value="{{isEmpty}}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:40px 20px;border:1px dashed var(--bd);border-radius:14px;background:var(--sf);text-align:center">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--tx3)" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"></rect><rect x="10" y="4" width="5" height="10" rx="1"></rect><rect x="17" y="4" width="4" height="13" rx="1"></rect></svg>
+        <p style="margin:0;font-size:15px;font-weight:600">{{emptyTitle}}</p>
+        <p style="margin:0;font-size:13px;line-height:20px;color:var(--tx2)">{{emptyTxt}}</p>
+        <a href="Radar.dc.html" style="display:inline-flex;align-items:center;height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--bd);color:var(--tx);text-decoration:none;font-size:14px;font-weight:500">Buscar vacantes</a>
+      </div>
+    </sc-if>
+    <sc-for list="{{cards}}" as="k" hint-placeholder-count="3">
+      <article style="display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;border:1px solid var(--bd);background:var(--sf)">
+        <button type="button" onClick="{{k.open}}" aria-label="Ver detalle: {{k.role}} en {{k.company}}" style="display:flex;flex-direction:column;gap:3px;padding:0;border:0;background:none;color:var(--tx);text-align:left">
+          <span style="display:flex;justify-content:space-between;gap:8px;width:100%"><span style="font-size:13px;font-weight:500;color:var(--tx2)">{{k.company}}</span><span style="padding:1px 7px;border-radius:6px;background:{{k.soft}};color:{{k.color}};font-size:12px;font-weight:700">{{k.score}}</span></span>
+          <span style="font-size:15px;line-height:21px;font-weight:600">{{k.role}}</span>
+          <span style="font-size:12px;color:var(--tx3)">Último cambio: {{k.last}}</span>
+        </button>
+        <div style="display:flex;gap:8px">
+          <button type="button" onClick="{{k.prev}}" disabled="{{k.isFirst}}" aria-label="Mover a {{k.prevName}}" style="width:48px;height:44px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+          <button type="button" onClick="{{k.next}}" disabled="{{k.isLast}}" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-size:13px;font-weight:500">Mover a {{k.nextName}}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+        </div>
+      </article>
+    </sc-for>
+  </main>
+
+  <sc-if value="{{sheetOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;background:rgba(13,17,23,.5);display:flex;align-items:flex-end">
+      <div role="dialog" aria-modal="true" aria-labelledby="sh-t" style="width:100%;max-height:86%;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding:12px 18px 24px;border-radius:18px 18px 0 0;background:var(--sf)">
+        <div aria-hidden="true" style="align-self:center;width:40px;height:4px;border-radius:2px;background:var(--bd)"></div>
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><span style="font-size:13px;color:var(--tx2)">{{sel.company}}</span><h2 id="sh-t" style="margin:2px 0 0;font-size:18px;line-height:25px;font-weight:600">{{sel.role}}</h2></div><button type="button" onClick="{{close}}" aria-label="Cerrar detalle" style="flex:0 0 44px;height:44px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx2)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+        <div style="display:flex;gap:8px;align-items:center"><span style="padding:3px 10px;border-radius:6px;background:var(--acc-s);color:var(--acc);font-size:12px;font-weight:600">{{sel.colName}}</span><span style="font-size:13px;color:var(--tx2)">Compatibilidad <strong style="color:{{sel.color}}">{{sel.score}}</strong></span></div>
+        <a href="https://example.com/vacante" style="display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--acc);font-size:14px;font-weight:600">Ver vacante en {{sel.src}}</a>
+        <div style="display:flex;flex-direction:column;gap:6px"><label for="m-notes" style="font-size:13px;font-weight:500;color:var(--tx2)">Notas</label><textarea id="m-notes" rows="4" value="{{notes}}" onChange="{{onNotes}}" style="padding:10px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font:inherit;font-size:14px;line-height:21px;resize:vertical"></textarea>
+          <button type="button" onClick="{{saveNotes}}" disabled="{{notesClean}}" style="height:44px;border-radius:8px;border:0;background:var(--acc);color:var(--on-acc);font-size:14px;font-weight:600">Guardar notas</button></div>
+        <div style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0;font-size:14px;font-weight:600">Historial de estados</h3>
+          <ol style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px"><sc-for list="{{sel.hist}}" as="h" hint-placeholder-count="3"><li style="display:flex;gap:10px;align-items:baseline;font-size:13px"><span style="width:8px;height:8px;border-radius:50%;background:var(--acc);flex:0 0 8px"></span><span style="flex:1;font-weight:500">{{h.st}}</span><span class="mono" style="font-size:12px;color:var(--tx3)">{{h.d}}</span></li></sc-for></ol></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <nav aria-label="Principal" style="position:absolute;left:0;right:0;bottom:0;height:72px;display:flex;justify-content:space-around;align-items:center;padding-bottom:6px;background:var(--sf);border-top:1px solid var(--bd)">
+    <a href="Perfil.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:60px;min-height:48px;justify-content:center;color:var(--tx2);text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Perfil</a>
+    <a href="EvaluacionMovil.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:60px;min-height:48px;justify-content:center;color:var(--tx2);text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3.3 19a10 10 0 1 1 17.4 0"></path><path d="M12 14l4-4"></path></svg>Evaluación</a>
+    <a href="Radar.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:60px;min-height:48px;justify-content:center;color:var(--tx2);text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><path d="M12 12l6-6"></path></svg>Radar</a>
+    <a href="TableroMovil.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:60px;min-height:48px;justify-content:center;color:var(--acc);text-decoration:none;font-size:11px;font-weight:700"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"></rect><rect x="10" y="4" width="5" height="10" rx="1"></rect><rect x="17" y="4" width="4" height="13" rx="1"></rect></svg>Tablero</a>
+    <a href="Ajustes.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:2px;min-width:60px;min-height:48px;justify-content:center;color:var(--tx2);text-decoration:none;font-size:11px;font-weight:500"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Ajustes</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"estado":{"editor":"enum","options":["lleno","vacio","cargando","error"],"default":"lleno"},"oscuro":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+const COLS = ['Por aplicar', 'Aplicada', 'Entrevista', 'Descartada'];
+const EMPTY = ['Guarda vacantes desde el Radar o crea una a mano.', 'Cuando postules en la fuente, mueve la tarjeta aquí.', 'Aquí aparecerán las que avanzaron a entrevista.', 'No hay postulaciones descartadas.'];
+const INIT = [
+  { id: 1, company: 'TropiPay Labs', role: 'Desarrollador/a Frontend Jr.', score: 86, col: 0, src: 'Konzerta', notes: 'Pedir referencia a Andrés.', hist: [['Por aplicar', '28 nov']] },
+  { id: 2, company: 'Pixel Canal Studio', role: 'Full Stack Developer Jr.', score: 71, col: 0, src: 'Computrabajo', notes: '', hist: [['Por aplicar', '27 nov']] },
+  { id: 3, company: 'Banco Cuenca Azul', role: 'Desarrollador/a Web Junior', score: 78, col: 1, src: 'LinkedIn', notes: 'Postulé con CV v4.', hist: [['Por aplicar', '22 nov'], ['Aplicada', '25 nov']] },
+  { id: 4, company: 'Grupo Mareas', role: 'Ingeniero/a de Software Trainee', score: 74, col: 1, src: 'Sitio de la empresa', notes: '', hist: [['Por aplicar', '19 nov'], ['Aplicada', '21 nov']] },
+  { id: 5, company: 'Ferretería Central Digital', role: 'Desarrollador/a WordPress', score: 62, col: 1, src: 'Konzerta', notes: '', hist: [['Por aplicar', '15 nov'], ['Aplicada', '18 nov']] },
+  { id: 6, company: 'Logiq Panamá', role: 'Desarrollador/a Frontend Jr.', score: 81, col: 2, src: 'LinkedIn', notes: 'Entrevista técnica: martes 2 dic, 10:00 a. m.', hist: [['Por aplicar', '10 nov'], ['Aplicada', '12 nov'], ['Entrevista', '26 nov']] },
+  { id: 7, company: 'Seguros Bahía', role: 'Analista de Soporte de Aplicaciones', score: 58, col: 3, src: 'Konzerta', notes: 'Turnos rotativos; no me conviene.', hist: [['Por aplicar', '12 nov'], ['Descartada', '15 nov']] }
+];
+function band(s) { return s < 50 ? ['var(--hi)', 'var(--hi-s)'] : s < 70 ? ['var(--md)', 'var(--md-s)'] : s < 85 ? ['var(--acc)', 'var(--acc-s)'] : ['var(--ok)', 'var(--ok-s)']; }
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { dark: null, estado: null, tab: 1, cards: INIT.map((c) => ({ ...c, saved: c.notes })), open: null, draft: null }; this.t = null; }
+  componentWillUnmount() { clearTimeout(this.t); }
+  move(id, d) { this.setState((s) => ({ cards: s.cards.map((c) => c.id === id ? { ...c, col: c.col + d, hist: [...c.hist, [COLS[c.col + d], 'Hoy, 28 nov']] } : c) })); }
+  renderVals() {
+    const s = this.state; const dark = s.dark ?? this.props.oscuro ?? false; const estado = s.estado ?? this.props.estado ?? 'lleno';
+    const all = estado === 'vacio' ? [] : s.cards; const busy = estado === 'cargando' || estado === 'error';
+    const list = busy ? [] : all.filter((c) => c.col === s.tab);
+    const deco = (c) => { const b = band(c.score); return { ...c, color: b[0], soft: b[1], last: c.hist[c.hist.length - 1][1], colName: COLS[c.col] }; };
+    const selC = s.open != null ? all.find((c) => c.id === s.open) : null;
+    return {
+      themeCls: dark ? 'dark' : '', colName: COLS[s.tab],
+      tabs: COLS.map((n, i) => { const on = i === s.tab; return { name: n, count: busy ? '–' : all.filter((c) => c.col === i).length, on: on ? 'true' : 'false', bg: on ? 'var(--sf)' : 'transparent', fg: on ? 'var(--acc)' : 'var(--tx2)', sh: on ? '0 1px 2px rgba(16,24,40,.12)' : 'none', pick: () => this.setState({ tab: i }) }; }),
+      cards: list.map((c) => { const d = deco(c); return { ...d, isFirst: c.col === 0, isLast: c.col === 3, prevName: c.col > 0 ? COLS[c.col - 1] : '', nextName: c.col < 3 ? COLS[c.col + 1] : '—', open: () => this.setState({ open: c.id, draft: null }), prev: () => this.move(c.id, -1), next: () => this.move(c.id, 1) }; }),
+      isError: estado === 'error', isLoading: estado === 'cargando', isEmpty: !busy && list.length === 0,
+      emptyTitle: estado === 'vacio' ? 'Tu tablero está vacío' : 'Nada en “' + COLS[s.tab] + '”', emptyTxt: EMPTY[s.tab],
+      sheetOpen: !!selC, sel: selC ? { ...deco(selC), hist: selC.hist.slice().reverse().map((h) => ({ st: h[0], d: h[1] })) } : {},
+      notes: s.draft ?? (selC ? selC.saved : ''), onNotes: (e) => this.setState({ draft: e.target.value }), notesClean: !selC || s.draft == null || s.draft === selC.saved,
+      saveNotes: () => this.setState({ cards: s.cards.map((c) => c.id === s.open ? { ...c, saved: s.draft } : c), draft: null }),
+      close: () => this.setState({ open: null, draft: null }),
+      newCard: () => { const id = Date.now(); this.setState({ estado: estado === 'vacio' ? 'lleno' : s.estado, cards: [{ id, company: 'Nueva empresa', role: 'Puesto por definir', score: '—', col: 0, src: 'enlace propio', saved: '', hist: [['Por aplicar', 'Hoy, 28 nov']] }, ...(estado === 'vacio' ? [] : s.cards)], tab: 0, open: id }); },
+      retry: () => { this.setState({ estado: 'cargando' }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ estado: 'lleno' }), 1500); }
+    };
+  }
+}
+</script>
+</body>
+</html>
