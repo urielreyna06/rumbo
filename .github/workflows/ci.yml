@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Least privilege: CI solo lee el repositorio (RNF-11).
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bun:
+    name: Bun · typecheck + tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Instalar dependencias
+        if: hashFiles('package.json') != ''
+        run: bun install
+
+      - name: Typecheck
+        if: hashFiles('package.json') != ''
+        run: |
+          if bun -e "const p=require('./package.json');process.exit(p.scripts&&p.scripts.typecheck?0:1)"; then
+            bun run typecheck
+          else
+            echo "::notice::Sin script 'typecheck' en package.json; se omite (Fase 1)."
+          fi
+
+      - name: Pruebas con cobertura
+        if: hashFiles('package.json') != ''
+        run: bun test --coverage
+
+  crawler:
+    name: Python · crawler pytest
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar pytest y dependencias
+        if: hashFiles('services/crawler/**', 'pyproject.toml', 'requirements*.txt') != ''
+        run: |
+          python -m pip install --upgrade pip pytest
+          if [ -f services/crawler/requirements.txt ]; then pip install -r services/crawler/requirements.txt; fi
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+      - name: Ejecutar pytest del crawler
+        if: hashFiles('services/crawler/**') != ''
+        working-directory: services/crawler
+        run: |
+          if find . -name 'test_*.py' -o -name '*_test.py' | grep -q .; then
+            python -m pytest -q
+          else
+            echo "::notice::Crawler presente pero sin pruebas pytest todavia; se omite (Fase 1)."
+          fi
+
+      - name: Sin crawler en el repo
+        if: hashFiles('services/crawler/**') == ''
+        run: echo "::notice::services/crawler aun no existe; se omite pytest (Fase 1)."
+
+  secrets:
+    name: Secretos · .env no versionado
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verificar que .env no esta tracked (RNF-06)
+        run: |
+          tracked="$(git ls-files | grep -E '(^|/)\.env($|\.)' | grep -vE '\.env\.example$' || true)"
+          if [ -n "$tracked" ]; then
+            echo "::error::Archivo(s) .env versionado(s) en el repositorio:"
+            echo "$tracked"
+            exit 1
+          fi
+          echo "OK: ningun .env esta tracked (solo se permite .env.example)."
