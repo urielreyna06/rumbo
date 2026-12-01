@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, spyOn, test } from "bun:test";
 import { createApp } from "../src/index";
 import { createMemoryStore, type Store } from "../src/db/store";
+import * as aiService from "../src/services/ai";
 import { validateFindings } from "@rumbo/scoring";
 
 const JSON_HEADERS = { "content-type": "application/json" };
@@ -48,6 +49,51 @@ describe("API v1", () => {
     expect((await request(app, "GET", "/cv/versions")).status).toBe(200);
     expect((await request(app, "GET", "/jobs")).status).toBe(200);
     expect((await request(app, "GET", "/applications")).status).toBe(200);
+  });
+
+  test("health degrades without querying ai calls when the database is down", async () => {
+    const memory = createMemoryStore();
+    const store: Store = { ...memory, ready: async () => false, list: async (table) => {
+      if (table === "aiCall") throw new Error("database unavailable");
+      return memory.list(table);
+    } };
+    const response = await request(createApp(store), "GET", "/health");
+    expect(response.status).toBe(200);
+    const health = await response.json();
+    expect(health.status).toBe("degraded");
+    expect(health.services.db).toBe("down");
+  });
+
+  test("jobs use the latest uploaded CV for matching", async () => {
+    const { app, store, cv, version } = await seeded();
+    await store.update("cvDocument", cv.id, { uploadedAt: "2026-01-01T00:00:00.000Z" });
+    const job = await store.insert("job", { id: crypto.randomUUID(), url: "https://example.com/latest-cv", title: "Frontend", company: "Acme", description: "TypeScript", location: null, modality: "remoto", requiredSkillsJson: ["TypeScript"], source: "manual", postedAt: null, fetchedAt: new Date().toISOString() });
+    expect((await request(app, "GET", "/jobs")).status).toBe(200);
+    const form = new FormData(); form.set("file", pdf(cvText));
+    const upload = await app.request("http://localhost/api/v1/cv", { method: "POST", body: form });
+    expect(upload.status).toBe(201);
+    const secondVersionId = (await upload.json()).version.id;
+    const listed = await (await request(app, "GET", "/jobs")).json();
+    expect(listed.jobs).toHaveLength(1);
+    const matches = (await store.list("jobMatch")).filter((row) => row.jobId === job.id);
+    expect(matches.some((row) => row.cvVersionId === version.id)).toBe(true);
+    expect(matches.some((row) => row.cvVersionId === secondVersionId && row.score === listed.jobs[0].match.score)).toBe(true);
+  });
+
+  test("crawl analyzes a new job when the crawler omits required skills", async () => {
+    const source = { url: "https://example.com/crawled", title: "Frontend", company: "Acme", description: "TypeScript", location: null, modality: "remoto" as const, requiredSkills: null, source: "crawler" };
+    const originalCreateAi = aiService.createAi;
+    const createAi = spyOn(aiService, "createAi").mockImplementation((store) => ({
+      ...originalCreateAi(store),
+      search: async () => [source],
+      analyze: async () => ({ requiredSkills: ["TypeScript"] }),
+    }));
+    try {
+      const store = createMemoryStore();
+      const response = await request(createApp(store), "POST", "/crawl", { query: "frontend" });
+      expect(response.status).toBe(201);
+      expect((await store.list("job"))[0]?.requiredSkillsJson).toEqual(["TypeScript"]);
+    } finally { createAi.mockRestore(); }
   });
 
   test("PDF validation rejects non PDF and scanned text without creating rows", async () => {

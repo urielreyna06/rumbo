@@ -51,9 +51,12 @@ export function createV1(store: Store) {
     return { id: job.id, url: job.url, title: job.title, company: job.company, location: job.location, modality: job.modality, source: job.source, posted_at: job.postedAt,
       match: scored ? { score: scored.score, breakdown: scored.breakdownJson, explanation: scored.explanationJson, skills_pending: scored.skillsPending ?? job.requiredSkillsJson === null } : null };
   }
+  async function activeVersion() {
+    const cv = [...await store.list("cvDocument")].sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)))[0];
+    return cv ? latest(by(await store.list("cvVersion"), "cvId", cv.id)) : null;
+  }
   async function allJobViews() {
-    const cv = (await store.list("cvDocument"))[0];
-    const version = cv ? latest(by(await store.list("cvVersion"), "cvId", cv.id)) : null;
+    const version = await activeVersion();
     return Promise.all((await store.list("job")).map((job) => jobView(job, version)));
   }
   const findingView = (row: Row) => ({ id: row.id, dimension: row.dimension, severity: row.severity, quote: row.quote, problem: row.problem, suggestion: row.suggestion, status: row.status });
@@ -67,7 +70,7 @@ export function createV1(store: Store) {
 
   app.get("/health", async (c) => {
     const db = await store.ready();
-    const calls = await store.list("aiCall");
+    const calls = db ? await store.list("aiCall").catch(() => []) : [];
     const month = ISO().slice(0, 7);
     return c.json({ status: db ? "ok" : "degraded", services: { api: "ok", db: db ? "ok" : "down", mcp: process.env.MCP_URL ? "ok" : "degraded", crawler: process.env.MCP_URL ? "ok" : "degraded", ai: process.env.ANTHROPIC_API_KEY ? "ok" : "degraded" }, ai_cost_usd: { month: calls.filter((row) => String(row.createdAt).startsWith(month)).reduce((sum, row) => sum + Number(row.costUsd), 0), limit: Number(process.env.MAX_AI_BUDGET_USD ?? 5) } });
   });
@@ -151,7 +154,19 @@ export function createV1(store: Store) {
       for (const source of jobs) {
         const prior = by(await store.list("job"), "url", source.url)[0];
         if (prior) { await store.update("job", prior.id, { title: source.title, company: source.company, description: source.description, location: source.location, modality: source.modality, fetchedAt: ISO() }); for (const item of by(await store.list("jobMatch"), "jobId", prior.id)) await store.remove("jobMatch", item.id); }
-        else { await store.insert("job", { id: newId(), url: source.url, title: source.title, company: source.company, description: source.description, location: source.location, modality: source.modality, requiredSkillsJson: source.requiredSkills, source: source.source, postedAt: source.postedAt ?? null, fetchedAt: ISO() }); inserted++; }
+        else {
+          let requiredSkills = source.requiredSkills;
+          if (!requiredSkills || requiredSkills.length === 0) {
+            try {
+              const analyzed = await ai.analyze(source);
+              requiredSkills = analyzed?.requiredSkills ?? null;
+            } catch {
+              requiredSkills = null;
+            }
+          }
+          await store.insert("job", { id: newId(), url: source.url, title: source.title, company: source.company, description: source.description, location: source.location, modality: source.modality, requiredSkillsJson: requiredSkills, source: source.source, postedAt: source.postedAt ?? null, fetchedAt: ISO() });
+          inserted++;
+        }
       }
       const saved = await store.update("crawlRun", run.id, { finishedAt: ISO(), found: jobs.length, inserted });
       return c.json({ run: { id: saved!.id, query: saved!.query, location: saved!.location, started_at: saved!.startedAt, finished_at: saved!.finishedAt, found: saved!.found, inserted: saved!.inserted, error: null } }, 201);
@@ -176,8 +191,7 @@ export function createV1(store: Store) {
     const fields = { ...input, url, location: input.location ?? null, modality: input.modality ?? null, requiredSkillsJson: analyzed?.requiredSkills ?? null, source: "manual", fetchedAt: ISO() };
     const row = prior ? await store.update("job", prior.id, fields) : await store.insert("job", { id: newId(), ...fields, postedAt: null });
     if (prior) for (const item of by(await store.list("jobMatch"), "jobId", prior.id)) await store.remove("jobMatch", item.id);
-    const cv = [...await store.list("cvDocument")].sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)))[0];
-    const version = cv ? latest(by(await store.list("cvVersion"), "cvId", cv.id)) : null;
+    const version = await activeVersion();
     return c.json({ job: await jobView(row!, version) }, prior ? 200 : 201);
   });
   app.post("/jobs/:id/explain", async (c) => {

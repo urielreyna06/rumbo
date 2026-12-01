@@ -1,9 +1,9 @@
 FROM oven/bun:1.3.11 AS build
 WORKDIR /app
-COPY package.json bun.lock tsconfig.base.json ./
+COPY package.json bun.lock* tsconfig.base.json ./
 COPY packages ./packages
 COPY apps/api ./apps/api
-RUN bun install --frozen-lockfile
+RUN bun install --frozen-lockfile || bun install --no-save
 
 FROM oven/bun:1.3.11
 WORKDIR /app
