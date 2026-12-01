@@ -45,6 +45,7 @@ let adapter: InMemoryAdapter;
 let client: Client;
 let crawlerCalls: { url: string; body: unknown }[];
 let crawlerJobs: unknown[];
+let nowMs: number;
 
 const fakeFetch: FetchFn = async (url, init) => {
   crawlerCalls.push({ url, body: JSON.parse(String(init?.body ?? "{}")) });
@@ -77,7 +78,8 @@ beforeEach(async () => {
   adapter = new InMemoryAdapter();
   crawlerCalls = [];
   crawlerJobs = [];
-  const server = createMcpServer({ adapter, crawlerUrl: "http://crawler:8000/", fetch: fakeFetch });
+  nowMs = 1_000_000;
+  const server = createMcpServer({ adapter, crawlerUrl: "http://crawler:8000/", fetch: fakeFetch, now: () => nowMs });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await server.connect(serverTransport);
   client = new Client({ name: "test", version: "0.0.0" });
@@ -149,18 +151,26 @@ describe("save_findings", () => {
     problem: "No indica el impacto.", suggestion: "Agrega el efecto medible de las pruebas.",
   };
   const invented = { ...verbatim, quote: "Lideré un equipo de 20 personas en Google." };
+  const second = { ...verbatim, quote: "Desarrollé una API REST en Node que redujo el tiempo de respuesta en 40%." };
+  const third = { ...verbatim, quote: "TypeScript, PostgreSQL, React, Docker" };
 
   test("saves verbatim citations and discards invented ones (BR-01)", async () => {
     const cvId = adapter.addCvVersion(CV_TEXT, PROFILE);
     const evaluationId = adapter.addEvaluation(cvId);
-    const out = await callOk("save_findings", { evaluationId, findings: [verbatim, invented] });
+    const out = await callOk("save_findings", { evaluationId, findings: [verbatim, second, third, invented] });
     expect(out.discardedCount).toBe(1);
     const saved = out.saved as { quote: string; status: string; evaluationId: string }[];
-    expect(saved).toHaveLength(1);
+    expect(saved).toHaveLength(3);
     expect(saved[0]?.quote).toBe(verbatim.quote);
     expect(saved[0]?.status).toBe("abierto");
     expect(saved[0]?.evaluationId).toBe(evaluationId);
-    expect(adapter.findings.map((f) => f.quote)).toEqual([verbatim.quote]);
+    expect(adapter.findings.map((f) => f.quote)).toEqual([verbatim.quote, second.quote, third.quote]);
+  });
+  test("rejects fewer than 3 valid citations after filtering without saving (RF-08)", async () => {
+    const evaluationId = adapter.addEvaluation(adapter.addCvVersion(CV_TEXT, PROFILE));
+    const result = await call("save_findings", { evaluationId, findings: [verbatim, second, invented] });
+    expect(result.isError).toBe(true);
+    expect(adapter.findings).toHaveLength(0);
   });
   test("rejects schema-invalid findings and unknown evaluations", async () => {
     const evaluationId = adapter.addEvaluation(adapter.addCvVersion(CV_TEXT));
@@ -195,12 +205,22 @@ describe("search_jobs", () => {
     crawlerJobs = [crawled("https://jobs.example.com/a", "Old title")];
     const first = await callOk("search_jobs", { query: "backend" });
     crawlerJobs = [crawled("https://jobs.example.com/a/", "New title")];
+    nowMs += 60_001;
     const second = await callOk("search_jobs", { query: "backend" });
     expect(second.inserted).toBe(0);
     expect(second.updated).toBe(1);
     expect(adapter.jobs.size).toBe(1);
     expect((second.jobs as { id: string }[])[0]?.id).toBe((first.jobs as { id: string }[])[0]?.id);
     expect([...adapter.jobs.values()][0]?.title).toBe("New title");
+  });
+  test("rejects a second crawl within 60 seconds without fetching (BR-08)", async () => {
+    crawlerJobs = [crawled("https://jobs.example.com/a")];
+    await callOk("search_jobs", { query: "backend" });
+    nowMs += 30_000;
+    const result = await call("search_jobs", { query: "backend" });
+    expect(result.isError).toBe(true);
+    expect(JSON.stringify(result.content)).toMatch(/RATE_LIMITED.*30 segundos/iu);
+    expect(crawlerCalls).toHaveLength(1);
   });
   test("defaults location to Panamá and rejects empty queries", async () => {
     await callOk("search_jobs", { query: "datos" });

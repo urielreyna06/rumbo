@@ -25,6 +25,8 @@ export type UpsertResult = Readonly<{ inserted: number; updated: number; jobs: S
 export type NewFinding = Omit<Finding, "id" | "evaluationId">;
 
 export interface DataAdapter {
+  /** Returns seconds until the next crawl is allowed, or zero when claimed. */
+  claimCrawl(nowMs: number): number;
   getCvVersion(id: string): Promise<CvVersionRecord | null>;
   saveProfile(cvVersionId: string, profile: Profile): Promise<boolean>;
   getEvaluationCvVersionId(evaluationId: string): Promise<string | null>;
@@ -37,10 +39,18 @@ export interface DataAdapter {
 }
 
 export class InMemoryAdapter implements DataAdapter {
+  private lastCrawlAtMs: number | null = null;
   readonly cvVersions = new Map<string, { id: string; text: string; profile: Profile | null }>();
   readonly evaluations = new Map<string, string>(); // evaluationId -> cvVersionId
   readonly findings: Finding[] = [];
   readonly jobs = new Map<string, StoredJob>(); // id -> job
+
+  claimCrawl(nowMs: number): number {
+    const remainingMs = this.lastCrawlAtMs === null ? 0 : 60_000 - (nowMs - this.lastCrawlAtMs);
+    if (remainingMs > 0) return Math.ceil(remainingMs / 1_000);
+    this.lastCrawlAtMs = nowMs;
+    return 0;
+  }
 
   addCvVersion(text: string, profile: Profile | null = null, id: string = crypto.randomUUID()): string {
     this.cvVersions.set(id, { id, text, profile });
@@ -134,7 +144,15 @@ function rowToJob(row: JobRow): StoredJob {
 
 /** PostgreSQL adapter over the tables in specs/data-model.md (schema owned by apps/api). */
 export class PostgresAdapter implements DataAdapter {
+  private lastCrawlAtMs: number | null = null;
   constructor(private readonly sql: Sql) {}
+
+  claimCrawl(nowMs: number): number {
+    const remainingMs = this.lastCrawlAtMs === null ? 0 : 60_000 - (nowMs - this.lastCrawlAtMs);
+    if (remainingMs > 0) return Math.ceil(remainingMs / 1_000);
+    this.lastCrawlAtMs = nowMs;
+    return 0;
+  }
 
   async getCvVersion(id: string): Promise<CvVersionRecord | null> {
     const rows = await this.sql<{ id: string; text: string; profile_json: unknown }[]>`
@@ -262,7 +280,7 @@ function toIsoOrNull(value: string | null | undefined): string | null {
 // MCP tools (PRD §6.3)
 // ---------------------------------------------------------------------------
 
-export type ToolDeps = Readonly<{ adapter: DataAdapter; crawlerUrl: string; fetch?: FetchFn }>;
+export type ToolDeps = Readonly<{ adapter: DataAdapter; crawlerUrl: string; fetch?: FetchFn; now?: () => number }>;
 
 export const TOOL_NAMES = [
   "get_cv_text", "get_profile", "save_profile", "get_ats_score", "save_findings",
@@ -350,6 +368,9 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
     if (!cvVersionId) throw new ToolError(`ats_evaluation ${evaluationId} no existe`);
     const cv = await requireCv(adapter, cvVersionId);
     const { valid, discardedCount } = validateFindings(cv.text, findings);
+    if (valid.length < 3 || valid.length > 12) {
+      throw new ToolError("RF-08: se requieren entre 3 y 12 hallazgos con citas válidas");
+    }
     const saved = await adapter.insertFindings(evaluationId, valid);
     return ok({ evaluationId, saved, discardedCount });
   });
@@ -362,6 +383,8 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
       jobs: z.array(JobOutSchema),
     },
   }, async ({ query, location }) => {
+    const retrySeconds = adapter.claimCrawl((deps.now ?? Date.now)());
+    if (retrySeconds > 0) throw new ToolError(`RATE_LIMITED: reintentar en ${retrySeconds} segundos`);
     const response = await doFetch(`${deps.crawlerUrl.replace(/\/+$/u, "")}/crawl`, {
       method: "POST",
       headers: { "content-type": "application/json" },

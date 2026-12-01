@@ -1,7 +1,7 @@
 FROM oven/bun:1.3-alpine
 WORKDIR /app
 
-COPY package.json bun.lock tsconfig.base.json ./
+COPY package.json bun.lock* tsconfig.base.json ./
 COPY packages/shared ./packages/shared
 COPY packages/scoring ./packages/scoring
 COPY apps/mcp ./apps/mcp
