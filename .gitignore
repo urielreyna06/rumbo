@@ -10,6 +10,8 @@ dist/
 build/
 coverage/
 *.tsbuildinfo
+test-results/
+playwright-report/
 
 # Environment & secrets (RNF-06)
 .env

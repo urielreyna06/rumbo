@@ -13,6 +13,10 @@ este archivo se actualiza en cada tag.
 
 - Plantillas de issue y pull request alineadas con el PRD §7.3 (`.github/`).
 - Workflow de CI con permisos mínimos: typecheck y pruebas con Bun, pytest del crawler cuando está presente y verificación de que `.env` no está en el repositorio (`.github/workflows/ci.yml`).
+- **M1–M4 integrados en `main` (PRs #1–#4):** servidor MCP con 9 herramientas (`apps/mcp`), servicio crawler FastAPI con JobSpy/Scrapling HTTP/fixtures Panamá (`services/crawler`), interfaz React 19 + Tailwind v4 con las 6 pantallas (`apps/web`) y API REST `/api/v1` con 17 endpoints + esquema Drizzle de 10 tablas (`apps/api`).
+- **Suite determinista `evals/` (PR #5):** 10 CV sintéticos de Panamá y arnés O1/O2/O3 (`bun run evals`).
+- **Prueba E2E Playwright (O5):** `playwright.config.ts` y `e2e/rumbo-o5.spec.ts` verificando recorrido completo de 4 columnas del Kanban y BR-06 sobre API + Web reales.
+- Lockfile reproducible `bun.lock` y `.dockerignore` en la raíz del monorepo.
 
 ### Changed
 

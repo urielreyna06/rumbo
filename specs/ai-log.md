@@ -129,6 +129,20 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Orquestador corrigió `collectProfileText` en `evals/run.ts` para no evaluar corchetes sintácticos de arrays JSON como placeholders `[corchetes]`. |
 | Lecciones | Nunca pasar `JSON.stringify(obj)` a un detector de `[corchetes]` porque los arrays JSON producen falsos positivos; recorrer solo los valores string. |
 
+### #8 · 2026-12-01 · QA y DevOps (integración Fase 3 + Playwright E2E O5)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | QA / DevOps |
+| Herramienta y modelo | Antigravity · `gemini-4-neon` (tras autorización humana de merge de PRs #1–#5) |
+| Issue / PR | `main` (post-merge PRs #1–#5) |
+| Rama | `main` |
+| Tarea | Fusionar PRs #1–#5 con autorización explícita de Uriel, versionar `bun.lock`, verificar el monorepo completo y ejecutar Playwright E2E (O5) |
+| Resumen del prompt | Integrar las 5 ramas aprobadas en `main`, resolver dependencias de workspace en `package.json`, validar `bun test`, `bun run evals`, `typecheck`, `apps/web build` y crear + correr el test E2E de Playwright (O5). |
+| Resultado | PRs #1–#5 fusionados en `main`; `bun.lock` generado; `bun test`: **51 pass, 0 fail** (284 `expect()`); `bun run evals`: **O1 100 % / O2 100 % / O3 +34.0 pts**; `typecheck` (4 proyectos) y `apps/web build`: exit 0; `playwright.config.ts` + `e2e/rumbo-o5.spec.ts` ejecutados sobre Chrome contra API + Web reales: **1 passed (19.8 s)** (tarjeta recorre las 4 columnas Kanban + BR-06 verificado); `docker compose config --quiet`: exit 0 (Docker Desktop detenido en el equipo, smoke con contenedores pendiente de encender Docker). |
+| Correcciones humanas | Uriel autorizó explícitamente el merge de PRs #1–#5 («te autorizo procede»). |
+| Lecciones | Declarar `@rumbo/shared` y `@rumbo/scoring` como `workspace:*` en el `package.json` raíz permite que scripts en `evals/` resuelvan módulos del workspace de forma idéntica en local y CI. |
+
 ## Resumen al cierre
 
 Se completa el 13 de diciembre (PRD §7.1).
