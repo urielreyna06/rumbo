@@ -1,0 +1,157 @@
+{
+  "rawText": "María Batista\nNombre: María Batista\nCorreo: maria.batista@ejemplo.com\nTeléfono: +507 6003-1203\nUbicación: Colón\nGitHub: https://github.com/maria-batista\nExperiencia\nAsistente de QA | Puerto Digital | 2025-03 | 2025-08\n- Apoyo en tareas del proyecto y seguimiento de entregas.\n- Trabajo con el equipo para revisar resultados.\nEducación\nIngeniería de Sistemas y Computación | UTP | 2022 | Actual\nHabilidades: Python, Pytest, Selenium, SQL, Git\nIdiomas: Español, Inglés\nAños de experiencia: 0.5\nEvidencia del proyecto: 18 casos de prueba en Pytest; 6 defectos reproducibles documentados.\nBusco mi primer puesto de tiempo completo en tecnología en Panamá.",
+  "expectedProfile": {
+    "contact": {
+      "name": "María Batista",
+      "email": "maria.batista@ejemplo.com",
+      "phone": "+507 6003-1203",
+      "location": "Colón",
+      "github": "https://github.com/maria-batista"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Asistente de QA",
+        "company": "Puerto Digital",
+        "startDate": "2025-03",
+        "endDate": "2025-08",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Ingeniería de Sistemas y Computación",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Python",
+      "Pytest",
+      "Selenium",
+      "SQL",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "baselineProfile": {
+    "contact": {
+      "name": "María Batista",
+      "email": "maria.batista@ejemplo.com",
+      "phone": "+507 6003-1203",
+      "location": "Colón",
+      "github": "https://github.com/maria-batista"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Asistente de QA",
+        "company": "Puerto Digital",
+        "startDate": "2025-03",
+        "endDate": "2025-08",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Ingeniería de Sistemas y Computación",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Python",
+      "Pytest",
+      "Selenium",
+      "SQL",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvedProfile": {
+    "contact": {
+      "name": "María Batista",
+      "email": "maria.batista@ejemplo.com",
+      "phone": "+507 6003-1203",
+      "location": "Colón",
+      "github": "https://github.com/maria-batista"
+    },
+    "summary": "Estudiante de Ingeniería de Sistemas y Computación en UTP, con experiencia de proyecto en Python y Pytest.",
+    "experience": [
+      {
+        "title": "Asistente de QA",
+        "company": "Puerto Digital",
+        "startDate": "2025-03",
+        "endDate": "2025-08",
+        "bullets": [
+          "Analicé 18 casos de prueba en Pytest.",
+          "Analicé 6 defectos reproducibles documentados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Ingeniería de Sistemas y Computación",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Python",
+      "Pytest",
+      "Selenium",
+      "SQL",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvementPlan": [
+    "Resumir solo la formación y las tecnologías ya declaradas.",
+    "Reformular las viñetas con los datos documentados: 18 casos de prueba en Pytest; 6 defectos reproducibles documentados.",
+    "Iniciar ambas viñetas con verbos de acción."
+  ],
+  "sampleFindings": [
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Apoyo en tareas del proyecto y seguimiento de entregas.",
+      "problem": "La tarea no indica su resultado.",
+      "suggestion": "Usar los resultados documentados al reformular la viñeta."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Evidencia del proyecto: 18 casos de prueba en Pytest; 6 defectos reproducibles documentados.",
+      "problem": "Los resultados están separados de la experiencia.",
+      "suggestion": "Integrarlos en las viñetas."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Dirigí un equipo de 20 ingenieros y elevé ventas 80 %.",
+      "problem": "Cita inventada.",
+      "suggestion": "Descartar."
+    }
+  ]
+}

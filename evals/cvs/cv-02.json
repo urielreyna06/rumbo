@@ -1,0 +1,157 @@
+{
+  "rawText": "Luis Chen\nNombre: Luis Chen\nCorreo: luis.chen@ejemplo.com\nTeléfono: +507 6002-1202\nUbicación: David, Chiriquí\nGitHub: https://github.com/luis-chen\nExperiencia\nPracticante frontend React | Biblioteca Regional | 2025-02 | 2025-07\n- Apoyo en tareas del proyecto y seguimiento de entregas.\n- Trabajo con el equipo para revisar resultados.\nEducación\nLicenciatura en Informática | UP | 2022 | Actual\nHabilidades: React, TypeScript, HTML, CSS, Git\nIdiomas: Español, Inglés\nAños de experiencia: 0.5\nEvidencia del proyecto: 4 pantallas React con TypeScript; 8 componentes de interfaz revisados.\nBusco mi primer puesto de tiempo completo en tecnología en Panamá.",
+  "expectedProfile": {
+    "contact": {
+      "name": "Luis Chen",
+      "email": "luis.chen@ejemplo.com",
+      "phone": "+507 6002-1202",
+      "location": "David, Chiriquí",
+      "github": "https://github.com/luis-chen"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Practicante frontend React",
+        "company": "Biblioteca Regional",
+        "startDate": "2025-02",
+        "endDate": "2025-07",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UP",
+        "degree": "Licenciatura en Informática",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "React",
+      "TypeScript",
+      "HTML",
+      "CSS",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "baselineProfile": {
+    "contact": {
+      "name": "Luis Chen",
+      "email": "luis.chen@ejemplo.com",
+      "phone": "+507 6002-1202",
+      "location": "David, Chiriquí",
+      "github": "https://github.com/luis-chen"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Practicante frontend React",
+        "company": "Biblioteca Regional",
+        "startDate": "2025-02",
+        "endDate": "2025-07",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UP",
+        "degree": "Licenciatura en Informática",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "React",
+      "TypeScript",
+      "HTML",
+      "CSS",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvedProfile": {
+    "contact": {
+      "name": "Luis Chen",
+      "email": "luis.chen@ejemplo.com",
+      "phone": "+507 6002-1202",
+      "location": "David, Chiriquí",
+      "github": "https://github.com/luis-chen"
+    },
+    "summary": "Estudiante de Licenciatura en Informática en UP, con experiencia de proyecto en React y TypeScript.",
+    "experience": [
+      {
+        "title": "Practicante frontend React",
+        "company": "Biblioteca Regional",
+        "startDate": "2025-02",
+        "endDate": "2025-07",
+        "bullets": [
+          "Desarrollé 4 pantallas React con TypeScript.",
+          "Analicé 8 componentes de interfaz revisados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UP",
+        "degree": "Licenciatura en Informática",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "React",
+      "TypeScript",
+      "HTML",
+      "CSS",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvementPlan": [
+    "Resumir solo la formación y las tecnologías ya declaradas.",
+    "Reformular las viñetas con los datos documentados: 4 pantallas React con TypeScript; 8 componentes de interfaz revisados.",
+    "Iniciar ambas viñetas con verbos de acción."
+  ],
+  "sampleFindings": [
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Apoyo en tareas del proyecto y seguimiento de entregas.",
+      "problem": "La tarea no indica su resultado.",
+      "suggestion": "Usar los resultados documentados al reformular la viñeta."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Evidencia del proyecto: 4 pantallas React con TypeScript; 8 componentes de interfaz revisados.",
+      "problem": "Los resultados están separados de la experiencia.",
+      "suggestion": "Integrarlos en las viñetas."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Dirigí un equipo de 20 ingenieros y elevé ventas 80 %.",
+      "problem": "Cita inventada.",
+      "suggestion": "Descartar."
+    }
+  ]
+}

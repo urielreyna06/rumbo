@@ -1,0 +1,157 @@
+{
+  "rawText": "Elena Díaz\nNombre: Elena Díaz\nCorreo: elena.diaz@ejemplo.com\nTeléfono: +507 6009-1209\nUbicación: Ciudad de Panamá\nGitHub: https://github.com/elena-diaz\nExperiencia\nProyecto académico de software | Laboratorio USMA | 2025-01 | 2025-05\n- Apoyo en tareas del proyecto y seguimiento de entregas.\n- Trabajo con el equipo para revisar resultados.\nEducación\nLicenciatura en Ingeniería de Software | USMA | 2022 | Actual\nHabilidades: Python, Flask, HTML, CSS, Git\nIdiomas: Español, Inglés\nAños de experiencia: 0.5\nEvidencia del proyecto: 2 módulos Flask construidos; 7 pruebas manuales registradas.\nBusco mi primer puesto de tiempo completo en tecnología en Panamá.",
+  "expectedProfile": {
+    "contact": {
+      "name": "Elena Díaz",
+      "email": "elena.diaz@ejemplo.com",
+      "phone": "+507 6009-1209",
+      "location": "Ciudad de Panamá",
+      "github": "https://github.com/elena-diaz"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Proyecto académico de software",
+        "company": "Laboratorio USMA",
+        "startDate": "2025-01",
+        "endDate": "2025-05",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "USMA",
+        "degree": "Licenciatura en Ingeniería de Software",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Python",
+      "Flask",
+      "HTML",
+      "CSS",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "baselineProfile": {
+    "contact": {
+      "name": "Elena Díaz",
+      "email": "elena.diaz@ejemplo.com",
+      "phone": "+507 6009-1209",
+      "location": "Ciudad de Panamá",
+      "github": "https://github.com/elena-diaz"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Proyecto académico de software",
+        "company": "Laboratorio USMA",
+        "startDate": "2025-01",
+        "endDate": "2025-05",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "USMA",
+        "degree": "Licenciatura en Ingeniería de Software",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Python",
+      "Flask",
+      "HTML",
+      "CSS",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvedProfile": {
+    "contact": {
+      "name": "Elena Díaz",
+      "email": "elena.diaz@ejemplo.com",
+      "phone": "+507 6009-1209",
+      "location": "Ciudad de Panamá",
+      "github": "https://github.com/elena-diaz"
+    },
+    "summary": "Estudiante de Licenciatura en Ingeniería de Software en USMA, con experiencia de proyecto en Python y Flask.",
+    "experience": [
+      {
+        "title": "Proyecto académico de software",
+        "company": "Laboratorio USMA",
+        "startDate": "2025-01",
+        "endDate": "2025-05",
+        "bullets": [
+          "Desarrollé 2 módulos Flask construidos.",
+          "Analicé 7 pruebas manuales registradas."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "USMA",
+        "degree": "Licenciatura en Ingeniería de Software",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Python",
+      "Flask",
+      "HTML",
+      "CSS",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvementPlan": [
+    "Resumir solo la formación y las tecnologías ya declaradas.",
+    "Reformular las viñetas con los datos documentados: 2 módulos Flask construidos; 7 pruebas manuales registradas.",
+    "Iniciar ambas viñetas con verbos de acción."
+  ],
+  "sampleFindings": [
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Apoyo en tareas del proyecto y seguimiento de entregas.",
+      "problem": "La tarea no indica su resultado.",
+      "suggestion": "Usar los resultados documentados al reformular la viñeta."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Evidencia del proyecto: 2 módulos Flask construidos; 7 pruebas manuales registradas.",
+      "problem": "Los resultados están separados de la experiencia.",
+      "suggestion": "Integrarlos en las viñetas."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Dirigí un equipo de 20 ingenieros y elevé ventas 80 %.",
+      "problem": "Cita inventada.",
+      "suggestion": "Descartar."
+    }
+  ]
+}

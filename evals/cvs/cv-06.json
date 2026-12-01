@@ -1,0 +1,157 @@
+{
+  "rawText": "José Pineda\nNombre: José Pineda\nCorreo: jose.pineda@ejemplo.com\nTeléfono: +507 6006-1206\nUbicación: David, Chiriquí\nGitHub: https://github.com/jose-pineda\nExperiencia\nPracticante DevOps | Nube del Istmo | 2025-04 | 2025-10\n- Apoyo en tareas del proyecto y seguimiento de entregas.\n- Trabajo con el equipo para revisar resultados.\nEducación\nLicenciatura en Redes Informáticas | UP | 2022 | Actual\nHabilidades: Docker, Linux, GitHub Actions, Bash, Git\nIdiomas: Español, Inglés\nAños de experiencia: 0.5\nEvidencia del proyecto: 2 pipelines GitHub Actions configurados; 4 servicios Docker verificados.\nBusco mi primer puesto de tiempo completo en tecnología en Panamá.",
+  "expectedProfile": {
+    "contact": {
+      "name": "José Pineda",
+      "email": "jose.pineda@ejemplo.com",
+      "phone": "+507 6006-1206",
+      "location": "David, Chiriquí",
+      "github": "https://github.com/jose-pineda"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Practicante DevOps",
+        "company": "Nube del Istmo",
+        "startDate": "2025-04",
+        "endDate": "2025-10",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UP",
+        "degree": "Licenciatura en Redes Informáticas",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Docker",
+      "Linux",
+      "GitHub Actions",
+      "Bash",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "baselineProfile": {
+    "contact": {
+      "name": "José Pineda",
+      "email": "jose.pineda@ejemplo.com",
+      "phone": "+507 6006-1206",
+      "location": "David, Chiriquí",
+      "github": "https://github.com/jose-pineda"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Practicante DevOps",
+        "company": "Nube del Istmo",
+        "startDate": "2025-04",
+        "endDate": "2025-10",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UP",
+        "degree": "Licenciatura en Redes Informáticas",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Docker",
+      "Linux",
+      "GitHub Actions",
+      "Bash",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvedProfile": {
+    "contact": {
+      "name": "José Pineda",
+      "email": "jose.pineda@ejemplo.com",
+      "phone": "+507 6006-1206",
+      "location": "David, Chiriquí",
+      "github": "https://github.com/jose-pineda"
+    },
+    "summary": "Estudiante de Licenciatura en Redes Informáticas en UP, con experiencia de proyecto en Docker y Linux.",
+    "experience": [
+      {
+        "title": "Practicante DevOps",
+        "company": "Nube del Istmo",
+        "startDate": "2025-04",
+        "endDate": "2025-10",
+        "bullets": [
+          "Implementé 2 pipelines GitHub Actions configurados.",
+          "Analicé 4 servicios Docker verificados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UP",
+        "degree": "Licenciatura en Redes Informáticas",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Docker",
+      "Linux",
+      "GitHub Actions",
+      "Bash",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvementPlan": [
+    "Resumir solo la formación y las tecnologías ya declaradas.",
+    "Reformular las viñetas con los datos documentados: 2 pipelines GitHub Actions configurados; 4 servicios Docker verificados.",
+    "Iniciar ambas viñetas con verbos de acción."
+  ],
+  "sampleFindings": [
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Apoyo en tareas del proyecto y seguimiento de entregas.",
+      "problem": "La tarea no indica su resultado.",
+      "suggestion": "Usar los resultados documentados al reformular la viñeta."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Evidencia del proyecto: 2 pipelines GitHub Actions configurados; 4 servicios Docker verificados.",
+      "problem": "Los resultados están separados de la experiencia.",
+      "suggestion": "Integrarlos en las viñetas."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Dirigí un equipo de 20 ingenieros y elevé ventas 80 %.",
+      "problem": "Cita inventada.",
+      "suggestion": "Descartar."
+    }
+  ]
+}

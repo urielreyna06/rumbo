@@ -1,0 +1,157 @@
+{
+  "rawText": "Diego Ríos\nNombre: Diego Ríos\nCorreo: diego.rios@ejemplo.com\nTeléfono: +507 6004-1204\nUbicación: La Chorrera, Panamá Oeste\nGitHub: https://github.com/diego-rios\nExperiencia\nDesarrollador móvil en práctica | Salud Vecinal | 2025-01 | 2025-05\n- Apoyo en tareas del proyecto y seguimiento de entregas.\n- Trabajo con el equipo para revisar resultados.\nEducación\nIngeniería de Software | USMA | 2022 | Actual\nHabilidades: Kotlin, Android, SQLite, Git, Figma\nIdiomas: Español, Inglés\nAños de experiencia: 0.5\nEvidencia del proyecto: 3 vistas Android con Kotlin; 10 consultas SQLite verificadas.\nBusco mi primer puesto de tiempo completo en tecnología en Panamá.",
+  "expectedProfile": {
+    "contact": {
+      "name": "Diego Ríos",
+      "email": "diego.rios@ejemplo.com",
+      "phone": "+507 6004-1204",
+      "location": "La Chorrera, Panamá Oeste",
+      "github": "https://github.com/diego-rios"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Desarrollador móvil en práctica",
+        "company": "Salud Vecinal",
+        "startDate": "2025-01",
+        "endDate": "2025-05",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "USMA",
+        "degree": "Ingeniería de Software",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Kotlin",
+      "Android",
+      "SQLite",
+      "Git",
+      "Figma"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "baselineProfile": {
+    "contact": {
+      "name": "Diego Ríos",
+      "email": "diego.rios@ejemplo.com",
+      "phone": "+507 6004-1204",
+      "location": "La Chorrera, Panamá Oeste",
+      "github": "https://github.com/diego-rios"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Desarrollador móvil en práctica",
+        "company": "Salud Vecinal",
+        "startDate": "2025-01",
+        "endDate": "2025-05",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "USMA",
+        "degree": "Ingeniería de Software",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Kotlin",
+      "Android",
+      "SQLite",
+      "Git",
+      "Figma"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvedProfile": {
+    "contact": {
+      "name": "Diego Ríos",
+      "email": "diego.rios@ejemplo.com",
+      "phone": "+507 6004-1204",
+      "location": "La Chorrera, Panamá Oeste",
+      "github": "https://github.com/diego-rios"
+    },
+    "summary": "Estudiante de Ingeniería de Software en USMA, con experiencia de proyecto en Kotlin y Android.",
+    "experience": [
+      {
+        "title": "Desarrollador móvil en práctica",
+        "company": "Salud Vecinal",
+        "startDate": "2025-01",
+        "endDate": "2025-05",
+        "bullets": [
+          "Desarrollé 3 vistas Android con Kotlin.",
+          "Analicé 10 consultas SQLite verificadas."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "USMA",
+        "degree": "Ingeniería de Software",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Kotlin",
+      "Android",
+      "SQLite",
+      "Git",
+      "Figma"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvementPlan": [
+    "Resumir solo la formación y las tecnologías ya declaradas.",
+    "Reformular las viñetas con los datos documentados: 3 vistas Android con Kotlin; 10 consultas SQLite verificadas.",
+    "Iniciar ambas viñetas con verbos de acción."
+  ],
+  "sampleFindings": [
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Apoyo en tareas del proyecto y seguimiento de entregas.",
+      "problem": "La tarea no indica su resultado.",
+      "suggestion": "Usar los resultados documentados al reformular la viñeta."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Evidencia del proyecto: 3 vistas Android con Kotlin; 10 consultas SQLite verificadas.",
+      "problem": "Los resultados están separados de la experiencia.",
+      "suggestion": "Integrarlos en las viñetas."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Dirigí un equipo de 20 ingenieros y elevé ventas 80 %.",
+      "problem": "Cita inventada.",
+      "suggestion": "Descartar."
+    }
+  ]
+}

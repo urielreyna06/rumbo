@@ -1,0 +1,157 @@
+{
+  "rawText": "Ana Moreno\nNombre: Ana Moreno\nCorreo: ana.moreno@ejemplo.com\nTeléfono: +507 6001-1201\nUbicación: Ciudad de Panamá\nGitHub: https://github.com/ana-moreno\nExperiencia\nPracticante backend Node.js | Cooperativa Istmeña | 2025-01 | 2025-06\n- Apoyo en tareas del proyecto y seguimiento de entregas.\n- Trabajo con el equipo para revisar resultados.\nEducación\nLicenciatura en Desarrollo de Software | UTP | 2022 | Actual\nHabilidades: Node.js, JavaScript, Express, PostgreSQL, Git\nIdiomas: Español, Inglés\nAños de experiencia: 0.5\nEvidencia del proyecto: 3 rutas REST con Node.js y Express; 12 consultas PostgreSQL revisadas.\nBusco mi primer puesto de tiempo completo en tecnología en Panamá.",
+  "expectedProfile": {
+    "contact": {
+      "name": "Ana Moreno",
+      "email": "ana.moreno@ejemplo.com",
+      "phone": "+507 6001-1201",
+      "location": "Ciudad de Panamá",
+      "github": "https://github.com/ana-moreno"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Practicante backend Node.js",
+        "company": "Cooperativa Istmeña",
+        "startDate": "2025-01",
+        "endDate": "2025-06",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Licenciatura en Desarrollo de Software",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Node.js",
+      "JavaScript",
+      "Express",
+      "PostgreSQL",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "baselineProfile": {
+    "contact": {
+      "name": "Ana Moreno",
+      "email": "ana.moreno@ejemplo.com",
+      "phone": "+507 6001-1201",
+      "location": "Ciudad de Panamá",
+      "github": "https://github.com/ana-moreno"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Practicante backend Node.js",
+        "company": "Cooperativa Istmeña",
+        "startDate": "2025-01",
+        "endDate": "2025-06",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Licenciatura en Desarrollo de Software",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Node.js",
+      "JavaScript",
+      "Express",
+      "PostgreSQL",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvedProfile": {
+    "contact": {
+      "name": "Ana Moreno",
+      "email": "ana.moreno@ejemplo.com",
+      "phone": "+507 6001-1201",
+      "location": "Ciudad de Panamá",
+      "github": "https://github.com/ana-moreno"
+    },
+    "summary": "Estudiante de Licenciatura en Desarrollo de Software en UTP, con experiencia de proyecto en Node.js y JavaScript.",
+    "experience": [
+      {
+        "title": "Practicante backend Node.js",
+        "company": "Cooperativa Istmeña",
+        "startDate": "2025-01",
+        "endDate": "2025-06",
+        "bullets": [
+          "Desarrollé 3 rutas REST con Node.js y Express.",
+          "Analicé 12 consultas PostgreSQL revisadas."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Licenciatura en Desarrollo de Software",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Node.js",
+      "JavaScript",
+      "Express",
+      "PostgreSQL",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvementPlan": [
+    "Resumir solo la formación y las tecnologías ya declaradas.",
+    "Reformular las viñetas con los datos documentados: 3 rutas REST con Node.js y Express; 12 consultas PostgreSQL revisadas.",
+    "Iniciar ambas viñetas con verbos de acción."
+  ],
+  "sampleFindings": [
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Apoyo en tareas del proyecto y seguimiento de entregas.",
+      "problem": "La tarea no indica su resultado.",
+      "suggestion": "Usar los resultados documentados al reformular la viñeta."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Evidencia del proyecto: 3 rutas REST con Node.js y Express; 12 consultas PostgreSQL revisadas.",
+      "problem": "Los resultados están separados de la experiencia.",
+      "suggestion": "Integrarlos en las viñetas."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Dirigí un equipo de 20 ingenieros y elevé ventas 80 %.",
+      "problem": "Cita inventada.",
+      "suggestion": "Descartar."
+    }
+  ]
+}

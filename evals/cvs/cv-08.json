@@ -1,0 +1,157 @@
+{
+  "rawText": "Carlos Vega\nNombre: Carlos Vega\nCorreo: carlos.vega@ejemplo.com\nTeléfono: +507 6008-1208\nUbicación: Colón\nGitHub: https://github.com/carlos-vega\nExperiencia\nAsistente de redes | Centro Comunitario | 2025-02 | 2025-06\n- Apoyo en tareas del proyecto y seguimiento de entregas.\n- Trabajo con el equipo para revisar resultados.\nEducación\nIngeniería en Redes y Telecomunicaciones | UTP | 2022 | Actual\nHabilidades: Linux, TCP/IP, Wireshark, Python, Git\nIdiomas: Español, Inglés\nAños de experiencia: 0.5\nEvidencia del proyecto: 6 equipos de red inventariados; 4 diagnósticos Wireshark registrados.\nBusco mi primer puesto de tiempo completo en tecnología en Panamá.",
+  "expectedProfile": {
+    "contact": {
+      "name": "Carlos Vega",
+      "email": "carlos.vega@ejemplo.com",
+      "phone": "+507 6008-1208",
+      "location": "Colón",
+      "github": "https://github.com/carlos-vega"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Asistente de redes",
+        "company": "Centro Comunitario",
+        "startDate": "2025-02",
+        "endDate": "2025-06",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Ingeniería en Redes y Telecomunicaciones",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Linux",
+      "TCP/IP",
+      "Wireshark",
+      "Python",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "baselineProfile": {
+    "contact": {
+      "name": "Carlos Vega",
+      "email": "carlos.vega@ejemplo.com",
+      "phone": "+507 6008-1208",
+      "location": "Colón",
+      "github": "https://github.com/carlos-vega"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Asistente de redes",
+        "company": "Centro Comunitario",
+        "startDate": "2025-02",
+        "endDate": "2025-06",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Ingeniería en Redes y Telecomunicaciones",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Linux",
+      "TCP/IP",
+      "Wireshark",
+      "Python",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvedProfile": {
+    "contact": {
+      "name": "Carlos Vega",
+      "email": "carlos.vega@ejemplo.com",
+      "phone": "+507 6008-1208",
+      "location": "Colón",
+      "github": "https://github.com/carlos-vega"
+    },
+    "summary": "Estudiante de Ingeniería en Redes y Telecomunicaciones en UTP, con experiencia de proyecto en Linux y TCP/IP.",
+    "experience": [
+      {
+        "title": "Asistente de redes",
+        "company": "Centro Comunitario",
+        "startDate": "2025-02",
+        "endDate": "2025-06",
+        "bullets": [
+          "Analicé 6 equipos de red inventariados.",
+          "Analicé 4 diagnósticos Wireshark registrados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Ingeniería en Redes y Telecomunicaciones",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Linux",
+      "TCP/IP",
+      "Wireshark",
+      "Python",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvementPlan": [
+    "Resumir solo la formación y las tecnologías ya declaradas.",
+    "Reformular las viñetas con los datos documentados: 6 equipos de red inventariados; 4 diagnósticos Wireshark registrados.",
+    "Iniciar ambas viñetas con verbos de acción."
+  ],
+  "sampleFindings": [
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Apoyo en tareas del proyecto y seguimiento de entregas.",
+      "problem": "La tarea no indica su resultado.",
+      "suggestion": "Usar los resultados documentados al reformular la viñeta."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Evidencia del proyecto: 6 equipos de red inventariados; 4 diagnósticos Wireshark registrados.",
+      "problem": "Los resultados están separados de la experiencia.",
+      "suggestion": "Integrarlos en las viñetas."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Dirigí un equipo de 20 ingenieros y elevé ventas 80 %.",
+      "problem": "Cita inventada.",
+      "suggestion": "Descartar."
+    }
+  ]
+}

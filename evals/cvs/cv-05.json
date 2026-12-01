@@ -1,0 +1,157 @@
+{
+  "rawText": "Valeria Gómez\nNombre: Valeria Gómez\nCorreo: valeria.gomez@ejemplo.com\nTeléfono: +507 6005-1205\nUbicación: Ciudad de Panamá\nGitHub: https://github.com/valeria-gomez\nExperiencia\nAuxiliar de datos | Observatorio Académico | 2025-02 | 2025-09\n- Apoyo en tareas del proyecto y seguimiento de entregas.\n- Trabajo con el equipo para revisar resultados.\nEducación\nLicenciatura en Ingeniería de Datos | UTP | 2022 | Actual\nHabilidades: Python, Pandas, SQL, Power BI, Git\nIdiomas: Español, Inglés\nAños de experiencia: 0.5\nEvidencia del proyecto: 5 tablas limpiadas con Pandas; 2 tableros Power BI revisados.\nBusco mi primer puesto de tiempo completo en tecnología en Panamá.",
+  "expectedProfile": {
+    "contact": {
+      "name": "Valeria Gómez",
+      "email": "valeria.gomez@ejemplo.com",
+      "phone": "+507 6005-1205",
+      "location": "Ciudad de Panamá",
+      "github": "https://github.com/valeria-gomez"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Auxiliar de datos",
+        "company": "Observatorio Académico",
+        "startDate": "2025-02",
+        "endDate": "2025-09",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Licenciatura en Ingeniería de Datos",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Python",
+      "Pandas",
+      "SQL",
+      "Power BI",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "baselineProfile": {
+    "contact": {
+      "name": "Valeria Gómez",
+      "email": "valeria.gomez@ejemplo.com",
+      "phone": "+507 6005-1205",
+      "location": "Ciudad de Panamá",
+      "github": "https://github.com/valeria-gomez"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Auxiliar de datos",
+        "company": "Observatorio Académico",
+        "startDate": "2025-02",
+        "endDate": "2025-09",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Licenciatura en Ingeniería de Datos",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Python",
+      "Pandas",
+      "SQL",
+      "Power BI",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvedProfile": {
+    "contact": {
+      "name": "Valeria Gómez",
+      "email": "valeria.gomez@ejemplo.com",
+      "phone": "+507 6005-1205",
+      "location": "Ciudad de Panamá",
+      "github": "https://github.com/valeria-gomez"
+    },
+    "summary": "Estudiante de Licenciatura en Ingeniería de Datos en UTP, con experiencia de proyecto en Python y Pandas.",
+    "experience": [
+      {
+        "title": "Auxiliar de datos",
+        "company": "Observatorio Académico",
+        "startDate": "2025-02",
+        "endDate": "2025-09",
+        "bullets": [
+          "Analicé 5 tablas limpiadas con Pandas.",
+          "Analicé 2 tableros Power BI revisados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Licenciatura en Ingeniería de Datos",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Python",
+      "Pandas",
+      "SQL",
+      "Power BI",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvementPlan": [
+    "Resumir solo la formación y las tecnologías ya declaradas.",
+    "Reformular las viñetas con los datos documentados: 5 tablas limpiadas con Pandas; 2 tableros Power BI revisados.",
+    "Iniciar ambas viñetas con verbos de acción."
+  ],
+  "sampleFindings": [
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Apoyo en tareas del proyecto y seguimiento de entregas.",
+      "problem": "La tarea no indica su resultado.",
+      "suggestion": "Usar los resultados documentados al reformular la viñeta."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Evidencia del proyecto: 5 tablas limpiadas con Pandas; 2 tableros Power BI revisados.",
+      "problem": "Los resultados están separados de la experiencia.",
+      "suggestion": "Integrarlos en las viñetas."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Dirigí un equipo de 20 ingenieros y elevé ventas 80 %.",
+      "problem": "Cita inventada.",
+      "suggestion": "Descartar."
+    }
+  ]
+}
