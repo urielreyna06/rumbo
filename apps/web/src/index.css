@@ -122,9 +122,6 @@ body {
   .rumbo-main-wrap {
     padding-bottom: 84px;
   }
-  .rumbo-hdr-orientativo {
-    display: none;
-  }
 }
 
 @keyframes rumbo-pop {

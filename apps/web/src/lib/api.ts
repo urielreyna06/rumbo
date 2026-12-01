@@ -903,6 +903,7 @@ export function isDemoMode(): boolean {
 }
 
 const API_BASE = "/api/v1";
+const DEMO_ENABLED = import.meta.env.VITE_DEMO === "true";
 
 async function requestJson<T>(
   path: string,
@@ -925,17 +926,22 @@ async function requestJson<T>(
 
     const contentType = res.headers.get("content-type") ?? "";
     if (!contentType.includes("application/json")) {
-      // Backend proxy not running (e.g., Vite serving index.html or 502 plain text)
-      usingDemoFallback = true;
-      return await fallback();
+      if (DEMO_ENABLED) {
+        usingDemoFallback = true;
+        return await fallback();
+      }
+      throw new ApiError(
+        res.status || 503,
+        "API_UNAVAILABLE",
+        "La API de Rumbo no respondió JSON. Verifica que el backend esté activo."
+      );
     }
 
     const payload = await res.json();
     if (!res.ok) {
       const code = payload?.error?.code ?? "API_ERROR";
       const message = payload?.error?.message ?? "No se pudo completar la solicitud.";
-      // Real API returned a domain error (400/404/413/415/422/429/502/503) — propagate it!
-      if (res.status < 500 || code !== "API_ERROR") {
+      if (!DEMO_ENABLED || res.status < 500 || code !== "API_ERROR") {
         usingDemoFallback = false;
         throw new ApiError(res.status, code, message);
       }
@@ -947,8 +953,15 @@ async function requestJson<T>(
     return payload as T;
   } catch (err) {
     if (err instanceof ApiError) throw err;
-    usingDemoFallback = true;
-    return await fallback();
+    if (DEMO_ENABLED) {
+      usingDemoFallback = true;
+      return await fallback();
+    }
+    throw new ApiError(
+      503,
+      "API_UNAVAILABLE",
+      "No se pudo conectar con la API de Rumbo. Ningún cambio fue guardado."
+    );
   }
 }
 
@@ -1061,6 +1074,13 @@ export const api = {
   },
 
   async saveProfile(profile: Profile): Promise<{ version: CvVersion; profile: Profile }> {
+    if (hasPendingBrackets(JSON.stringify(profile))) {
+      throw new ApiError(
+        422,
+        "UNRESOLVED_PLACEHOLDERS",
+        "Reemplaza los datos entre [corchetes] con tu información real antes de guardar (BR-01)."
+      );
+    }
     return requestJson<{ version: CvVersion; profile: Profile }>(
       "/cv/current/profile",
       { method: "PATCH", body: JSON.stringify({ profile }) },

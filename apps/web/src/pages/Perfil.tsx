@@ -685,7 +685,8 @@ export function Perfil() {
                     </span>
                   </div>
                   <span className="text-[14px] font-semibold text-ink">
-                    {v.score ?? "—"}
+                    {v.score ?? "—"}{" "}
+                    <span className="text-[11px] font-normal text-ink-3">orientativo</span>
                   </span>
                 </li>
               ))}

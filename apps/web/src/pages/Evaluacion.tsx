@@ -532,7 +532,8 @@ export function Evaluacion() {
                           />
                         </div>
                         <span className="text-[14px] font-semibold min-w-6 text-right text-ink">
-                          {v.score ?? "—"}
+                          {v.score ?? "—"}{" "}
+                          <span className="text-[11px] font-normal text-ink-3">orientativo</span>
                         </span>
                       </div>
                     </div>

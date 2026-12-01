@@ -101,6 +101,20 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Ninguna. |
 | Lecciones | Importar los tokens exactos de `design/tokens.css` garantiza paridad visual con el lienzo sin duplicar paletas. |
 
+### #6 · 2026-12-01 · Revisor (revisión cruzada Fase 3 + corrección de numeración de PRs)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | Revisor (Codex sobre PR #1 y PR #2; Muse Code sobre PR #3; Claude Code sobre PR #4) |
+| Herramienta y modelo | Codex · `gpt-6-sol`, Muse Code · `muse-wonder-1.0`, Claude Code · `claude-opus-5-5` |
+| Issue / PR | PR #1 (`feat/m2-mcp-server`), PR #2 (`feat/m3-crawler-service`), PR #3 (`feat/m1-m4-web-ui`), PR #4 (`feat/m1-m2-api`) |
+| Rama | Revisión en modo solo lectura sobre diffs de PRs #1–#4 |
+| Tarea | Corrección de correspondencia de PRs de entradas `#2`–`#5` (sin reescribir historial) y revisión de código independiente PRD §7.2 |
+| Resumen del prompt | Auditar cada PR en una sesión independiente del autor contra `specs/api.md`, `specs/data-model.md`, `specs/business-rules.md` y `design/README.md`, publicando comentarios en GitHub. |
+| Resultado | **Corrección de trazabilidad:** las entradas `#2`–`#5` corresponden realmente a PR #4 (`apps/api`), PR #1 (`apps/mcp`), PR #2 (`services/crawler`) y PR #3 (`apps/web`). Los 4 PRs recibieron veredicto `REQUEST_CHANGES` con hallazgos bloqueantes concretos (cooldown BR-08 y rango RF-08 en MCP; orden `COPY app` en Dockerfile, `robots.txt` fail-closed, fallback RNF-05 y tilde «Híbrido» en Crawler; etiqueta «orientativo» móvil/versiones, resaltado `[corchetes]`, bloqueo en Perfil y flag `VITE_DEMO` en Web; `activeVersion()` más reciente, `/health` degradado 200 y `ai.analyze` en `/crawl` en API). |
+| Correcciones humanas | Ninguna; todos los bloqueantes se corrigen en commits dedicados por rama antes del gate de merge humano. |
+| Lecciones | La revisión cruzada entre distintos modelos y la ejecución real de `pytest` detectaron defectos reales que pasaron desapercibidos en las sesiones de autoría. |
+
 ## Resumen al cierre
 
 Se completa el 13 de diciembre (PRD §7.1).

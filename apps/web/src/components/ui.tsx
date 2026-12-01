@@ -289,6 +289,7 @@ export function BeforeAfterEditor({
   saving?: boolean;
 }) {
   const needsData = hasPendingBrackets(value);
+  const bracketMatches = value.match(/\[[^\]]+\]/g) ?? [];
   const empty = value.trim().length === 0;
   const blocked = needsData || empty || saving;
 
@@ -321,10 +322,24 @@ export function BeforeAfterEditor({
       </div>
 
       {needsData && (
-        <p className="m-0 flex items-center gap-1.5 text-[13px] text-sev-mid">
-          <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-          Reemplaza lo que está entre [corchetes] con tus datos reales. Rumbo no inventa cifras.
-        </p>
+        <div className="flex flex-col gap-1.5 p-2.5 rounded-[8px] border border-sev-mid bg-sev-mid-soft">
+          <p className="m-0 flex items-center gap-1.5 text-[13px] font-medium text-sev-mid">
+            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+            Reemplaza lo que está entre [corchetes] con tus datos reales. Rumbo no inventa cifras.
+          </p>
+          {bracketMatches.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {bracketMatches.map((token, idx) => (
+                <mark
+                  key={`${token}-${idx}`}
+                  className="px-1.5 py-0.5 rounded bg-sev-mid/20 text-ink font-mono text-[12px] font-semibold"
+                >
+                  {token}
+                </mark>
+              ))}
+            </div>
+          )}
+        </div>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
