@@ -1,17 +1,31 @@
 import { expect, test } from "@playwright/test";
+import { resolve } from "node:path";
 
 test.describe("Rumbo E2E — O5 y reglas UI", () => {
-  test("O5: tarjeta recorre las 4 columnas del Kanban y se respetan BR-03 y BR-06", async ({ page }) => {
-    // 1. Inicio carga conectado a la API real (/api/v1/health)
+  test("BR-03: un PDF real muestra el puntaje ATS orientativo", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Empieza con tu CV" })).toBeVisible();
 
-    // 2. Radar: verificar BR-06 (nunca existe un botón "Postular")
+    const uploadResponse = page.waitForResponse((response) =>
+      response.url().endsWith("/api/v1/cv") && response.request().method() === "POST"
+    );
+    await page.getByLabel("Seleccionar archivo PDF de CV").setInputFiles(
+      resolve(import.meta.dirname, "../evals/demo-cv-daniela-rios.pdf")
+    );
+    const response = await uploadResponse;
+    expect(response.status(), await response.text()).toBe(201);
+    const result = await response.json();
+    expect(result.ats.label).toBe("orientativo");
+    const uploadResult = page.getByRole("status");
+    await expect(uploadResult.getByText("Puntaje orientativo", { exact: true })).toBeVisible();
+    await expect(uploadResult.getByText(String(result.ats.score), { exact: true })).toBeVisible();
+  });
+
+  test("O5 y BR-06: Radar, cuatro columnas del Kanban y Ajustes", async ({ page }) => {
     await page.goto("/radar");
     await expect(page.getByRole("heading", { name: /Radar/i })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Postular$/i })).toHaveCount(0);
 
-    // 3. Tablero (O5): crear una postulación en "Por aplicar" y recorrer las 4 columnas
     await page.goto("/tablero");
     await expect(page.getByRole("heading", { name: "Tablero" })).toBeVisible();
 
@@ -21,23 +35,20 @@ test.describe("Rumbo E2E — O5 y reglas UI", () => {
     await page.locator("#n-url").fill("https://empleos.example.pa/vacantes/e2e-o5");
     await page.getByRole("button", { name: /Crear en/i }).click();
 
-    // Columna 1: Por aplicar
-    const card = page.locator("article", { hasText: "Desarrollador Fullstack Jr." }).first();
-    await expect(card).toBeVisible();
+    const cardIn = (column: string) => page.getByRole("region", { name: new RegExp(`^${column},`) })
+      .locator("article", { hasText: "Desarrollador Fullstack Jr." });
+    await expect(cardIn("Por aplicar")).toBeVisible();
 
-    // Mover a Columna 2: Aplicada
-    await card.getByRole("button", { name: "Mover a Aplicada" }).click();
-    await expect(card.getByRole("button", { name: "Mover a Entrevista" })).toBeVisible();
+    await cardIn("Por aplicar").getByRole("button", { name: "Mover a Aplicada" }).click();
+    await expect(cardIn("Aplicada")).toBeVisible();
 
-    // Mover a Columna 3: Entrevista
-    await card.getByRole("button", { name: "Mover a Entrevista" }).click();
-    await expect(card.getByRole("button", { name: "Mover a Descartada" })).toBeVisible();
+    await cardIn("Aplicada").getByRole("button", { name: "Mover a Entrevista" }).click();
+    await expect(cardIn("Entrevista")).toBeVisible();
 
-    // Mover a Columna 4: Descartada
-    await card.getByRole("button", { name: "Mover a Descartada" }).click();
-    await expect(card.getByRole("button", { name: "Última columna" })).toBeDisabled();
+    await cardIn("Entrevista").getByRole("button", { name: "Mover a Descartada" }).click();
+    await expect(cardIn("Descartada")).toBeVisible();
+    await expect(cardIn("Descartada").getByRole("button", { name: "Última columna" })).toBeDisabled();
 
-    // 4. Ajustes: verificar salud de la API real
     await page.goto("/ajustes");
     await expect(page.getByRole("heading", { name: "Ajustes" })).toBeVisible();
   });
