@@ -292,3 +292,45 @@ def test_jobspy_row_to_job_maps_indeed_row() -> None:
     assert job.modality == "remoto"
     assert job.source == "indeed"
     assert job.posted_at is not None and job.posted_at.day == 5
+
+
+def test_scrapling_robots_txt_fails_closed_on_fetch_error(monkeypatch) -> None:
+    import pytest
+    from app.adapters import scrapling_adapter as mod
+
+    class _FailingFetcher:
+        @staticmethod
+        def get(_url: str, timeout: int = 15):
+            raise ConnectionError("network down")
+
+    monkeypatch.setattr(mod, "_load_fetcher", lambda: _FailingFetcher)
+    adapter = ScraplingPortalAdapter(portal_url="https://empleos.example.pa/buscar")
+    with pytest.raises(mod.RobotsDisallowedError):
+        adapter._check_robots_sync("https://empleos.example.pa/buscar")
+
+
+def test_crawl_falls_back_to_panama_fixtures_when_live_source_fails() -> None:
+    from app.adapters.base import JobSourceAdapter
+
+    class _FailingAdapter(JobSourceAdapter):
+        name = "scrapling"
+
+        async def fetch(self, *, query: str, location: str, limit: int) -> list[NormalizedJob]:
+            raise RuntimeError("portal unavailable")
+
+    client = _client(adapters={"scrapling": _FailingAdapter()})
+    response = client.post(
+        "/crawl",
+        json={
+            "query": "python",
+            "source": "scrapling",
+            "portal_url": "https://empleos.example.pa/buscar",
+            "limit": 5,
+        },
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["fallback_used"] is True
+    assert body["source"] == "fixture"
+    assert body["warning"] is not None
+    assert body["returned"] == 5

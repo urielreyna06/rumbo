@@ -9,6 +9,7 @@ robots.txt disallows the path, the source is abandoned for that run.
 from __future__ import annotations
 
 import asyncio
+import unicodedata
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
@@ -53,7 +54,8 @@ def _load_selector() -> object | None:
 
 
 def _modality(text: str | None) -> Modality | None:
-    lowered = (text or "").lower()
+    normalized = unicodedata.normalize("NFKD", text or "")
+    lowered = "".join(ch for ch in normalized if not unicodedata.combining(ch)).lower()
     if "remoto" in lowered or "remote" in lowered:
         return "remoto"
     if "hibr" in lowered or "hybrid" in lowered:
@@ -161,13 +163,27 @@ class ScraplingPortalAdapter(JobSourceAdapter):
         robots_url = f"{parts.scheme}://{parts.netloc}/robots.txt"
         try:
             response = fetcher.get(robots_url, timeout=15)  # type: ignore[attr-defined]
-        except Exception:
-            return  # No reachable robots.txt: nothing disallows the fetch.
+        except Exception as exc:
+            raise RobotsDisallowedError(
+                f"No se pudo verificar robots.txt de {parts.netloc}; "
+                "fuente descartada por política fail-closed (arquitectura §5)."
+            ) from exc
+        status = getattr(response, "status", None) or getattr(response, "status_code", 200)
+        if isinstance(status, int) and status >= 400:
+            raise RobotsDisallowedError(
+                f"robots.txt de {parts.netloc} respondió HTTP {status}; "
+                "fuente descartada por política fail-closed (arquitectura §5)."
+            )
         body = getattr(response, "html_content", None) or getattr(
             response, "body", ""
         )
         text = body.decode("utf-8", "ignore") if isinstance(body, bytes) else str(body)
-        if text and not self.robots_allows(text, url):
+        if not text.strip():
+            raise RobotsDisallowedError(
+                f"robots.txt de {parts.netloc} llegó vacío; "
+                "fuente descartada por política fail-closed (arquitectura §5)."
+            )
+        if not self.robots_allows(text, url):
             raise RobotsDisallowedError(
                 f"robots.txt de {parts.netloc} no permite {parts.path}; "
                 "fuente descartada (arquitectura §5)."

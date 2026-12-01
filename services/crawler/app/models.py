@@ -42,4 +42,9 @@ class CrawlResponse(BaseModel):
     source: str
     found: int = Field(ge=0, description="Jobs returned by the source before dedup/cap")
     returned: int = Field(ge=0, description="Jobs after BR-07 dedup and BR-08 cap (<= 50)")
+    fallback_used: bool = Field(
+        default=False,
+        description="True when live source failed and Panama demo fixtures were returned (RNF-05)",
+    )
+    warning: str | None = Field(default=None)
     jobs: list[NormalizedJob] = Field(default_factory=list)

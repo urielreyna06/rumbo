@@ -114,31 +114,50 @@ def create_app(
             return response
 
         injected: dict[str, JobSourceAdapter] | None = request.app.state.adapters
+        limit = min(payload.limit, MAX_JOBS_PER_RUN)
+        fallback_used = False
+        warning: str | None = None
+        effective_source = payload.source
         try:
             adapter = (
                 injected[payload.source]
                 if injected is not None and payload.source in injected
                 else _build_adapter(payload)
             )
-            limit = min(payload.limit, MAX_JOBS_PER_RUN)
             raw_jobs = await adapter.fetch(
                 query=payload.query, location=payload.location, limit=limit
             )
         except ValueError as exc:
             return _error(400, "VALIDATION_ERROR", str(exc))
-        except _SOURCE_ERRORS as exc:
-            return _error(502, "CRAWLER_SOURCE_ERROR", str(exc))
-        except Exception as exc:  # source/network failures surface as 502, never 500
-            return _error(502, "CRAWLER_SOURCE_ERROR", f"La fuente falló: {exc}")
+        except Exception as exc:
+            if payload.source == "fixture":
+                return _error(502, "CRAWLER_SOURCE_ERROR", f"La fuente falló: {exc}")
+            # RNF-05: graceful fallback to deterministic Panama demo fixtures
+            fallback_adapter = (
+                injected["fixture"]
+                if injected is not None and "fixture" in injected
+                else FixtureJobSourceAdapter()
+            )
+            raw_jobs = await fallback_adapter.fetch(
+                query=payload.query, location=payload.location, limit=limit
+            )
+            fallback_used = True
+            effective_source = "fixture"
+            warning = (
+                f"Fuente '{payload.source}' no disponible ({exc}); "
+                "se devuelven vacantes de demostración de Panamá (RNF-05)."
+            )
 
         # BR-07 dedup by canonical URL + BR-08 hard cap, whatever the source sent.
         jobs = deduplicate_jobs(list(raw_jobs), max_jobs=MAX_JOBS_PER_RUN)[:limit]
         return CrawlResponse(
             query=payload.query,
             location=payload.location,
-            source=payload.source,
+            source=effective_source,
             found=len(raw_jobs),
             returned=len(jobs),
+            fallback_used=fallback_used,
+            warning=warning,
             jobs=jobs,
         )
 
