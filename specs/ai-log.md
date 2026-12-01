@@ -157,15 +157,29 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Uriel exigió ejecutar Docker directamente desde la terminal en vez de diferirlo. |
 | Lecciones | El build real de `docker compose` atrapa discrepancias de contexto y tipos (`vite/client`) que `tsc` local en monorepo no ve; validarlo siempre antes de cerrar una fase. |
 
+### #10 · 2026-12-01 · DevOps y documentación (guion de demo y cierre de métricas)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | DevOps y documentación |
+| Herramienta y modelo | Muse Code · `muse-wonder-1.0` |
+| Issue / PR | — (rama de cierre de Fase 4; PR pendiente de apertura por Uriel) |
+| Rama | `docs/phase4-demo-closure` |
+| Tarea | Crear el guion de demo de la defensa final y cerrar las métricas O1–O6 en `README.md` y en este registro |
+| Resumen del prompt | Crear `docs/DEMO-SCRIPT.md` en español (demo de 5–7 min para la defensa del 2026-12-16, checklist previo con `docker compose up --build -d`, `http://localhost:8080`, `evals/demo-cv-daniela-rios.pdf` y fallback RNF-05 sin `ANTHROPIC_API_KEY`; recorrido por las 6 pantallas y 3 preguntas esperadas sobre BR-05, BR-01 y O6). Agregar a `README.md` la tabla «Resultados verificados (O1–O6)» con los números medidos y completar el «Resumen al cierre» de este archivo sin reescribir entradas anteriores. No ejecutar comandos ni tocar código |
+| Resultado | `docs/DEMO-SCRIPT.md` creado: checklist pre-demo, recorrido minutado por Inicio, Perfil, Evaluación, Radar, Tablero y Ajustes, y 3 respuestas de Q&A (puntaje determinista BR-05, filtro de citas textuales BR-01, flujo multiagente O6). `README.md`: tabla O1–O6 con O1 = 100.0 %, O2 = 100.0 % / 100.0 %, O3 = +34.0 pts (`bun run evals`), O4 = crawler con `19 passed` en `pytest`, O5 = Playwright `e2e/rumbo-o5.spec.ts` (`bun run test:e2e`) y O6 = 7 roles con trazabilidad en Git; mención de `docker compose up --build` en 87.1 s (RNF-01 < 180 s) y enlace al guion. Sin pruebas ejecutadas en esta sesión (solo documentación, por instrucción expresa) |
+| Correcciones humanas | Ninguna |
+| Lecciones | El guion de demo debe ensayarse con el fallback RNF-05 (sin `ANTHROPIC_API_KEY`) además del camino feliz: la degradación sin clave es parte del diseño y puede aparecer en vivo el día de la defensa |
+
 ## Resumen al cierre
 
-Se completa el 13 de diciembre (PRD §7.1).
+Se completa el 13 de diciembre (PRD §7.1). Valores medidos y registrados el 2026-12-01 en las entradas `#7` a `#9` y en la tabla «Resultados verificados (O1–O6)» del `README.md`.
 
 | Indicador | Valor |
 | --- | --- |
-| PRs totales | — |
-| PRs con participación de agente | — (meta ≥ 50 %, O6) |
-| PRs solo humanos | — |
-| Agentes con rol que participaron | — (meta 7, O6) |
-| Costo de IA en tiempo de ejecución (`ai_call`) | — (límite USD 5, L9) |
-| Principales errores de los agentes | — |
+| PRs totales | 5 PRs integrados en `main` (PRs #1–#5) |
+| PRs con participación de agente | 5 de 5 = **100 %** con participación de agente (meta ≥ 50 %, O6) |
+| PRs solo humanos | 0 |
+| Agentes con rol que participaron | **7 roles representados** (meta 7, O6): Producto, UX/UI, Arquitecto, Desarrollador, Revisor, QA y DevOps y documentación |
+| Costo de IA en tiempo de ejecución (`ai_call`) | **USD 0.00** en pruebas locales (límite USD 5, L9): las mediciones O1–O3 y la E2E O5 corren sin llamadas pagadas a modelos |
+| Principales errores de los agentes | Detectados y corregidos en revisión cruzada independiente y en Docker: correspondencia incorrecta entre entradas `#2`–`#5` y PRs #1–#4 (corregida en `#6` sin reescribir historial); veredictos `REQUEST_CHANGES` en los 4 PRs con bloqueantes reales (cooldown BR-08 y rango RF-08 en MCP; orden `COPY app`, `robots.txt` fail-closed, fallback RNF-05 y tilde «Híbrido» en el crawler; etiqueta «orientativo», resaltado `[corchetes]`, bloqueo en Perfil y flag `VITE_DEMO` en Web; `activeVersion()` más reciente, `/health` degradado 200 y `ai.analyze` en API); falsos positivos de `[corchetes]` al pasar `JSON.stringify` al detector en `evals/` (corregido en `#7`); y 2 fallos del build aislado de `apps/web` bajo `docker compose` —rutas del `Dockerfile` para `context: .` y falta de `vite-env.d.ts`— (corregidos en `#9`, build limpio en 87.1 s) |

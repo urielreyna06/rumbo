@@ -26,6 +26,21 @@ Proyecto final de **Tópicos Especiales II (1GS-241, II semestre 2026)** — Uni
 
 Los puntajes (ATS y compatibilidad) son **deterministas**: los calcula un motor de reglas en código, nunca la IA (BR-05). La IA solo extrae, encuentra problemas con cita textual y explica resultados; el backend descarta todo hallazgo cuya cita no exista en el CV (RF-09, objetivo O2).
 
+## Resultados verificados (O1–O6)
+
+Medidos el 2026-12-01 sobre `main` tras integrar los PRs #1–#5. Detalle de sesiones en [specs/ai-log.md](specs/ai-log.md); guion de la defensa en [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md).
+
+| Objetivo | Resultado verificado | Cómo se verificó |
+| --- | --- | --- |
+| O1 · Extracción del perfil | **100.0 %** de campos correctos (meta ≥ 90 %) | `bun run evals` sobre 10 CV sintéticos de Panamá |
+| O2 · Citas verificables | **100.0 %** de citas válidas conservadas y **100.0 %** de citas inventadas rechazadas | `bun run evals` (filtro de citas textuales, BR-01) |
+| O3 · Mejora del CV | **+34.0 pts** promedio tras aplicar el plan (meta ≥ +15 pts) | `bun run evals` (mismo motor de reglas, antes/después) |
+| O4 · Vacantes en Panamá | Crawler FastAPI con JobSpy y Scrapling HTTP que respeta `robots.txt` con fallo cerrado, más fixtures de Panamá | `pytest`: **19 passed** en `services/crawler` |
+| O5 · Seguimiento Kanban | Una tarjeta recorre las 4 columnas (Por aplicar → Aplicada → Entrevista → Descartada) y se verifica BR-06 (sin postulación automática) | Prueba Playwright E2E `e2e/rumbo-o5.spec.ts` con `bun run test:e2e`: 1 passed |
+| O6 · Proceso multiagente | 7 roles de agente con trazabilidad en Git (`Agent:` + `Co-Authored-By:`), revisión cruzada en sesión independiente y registro en `specs/ai-log.md` | Historial de Git y [specs/ai-log.md](specs/ai-log.md) |
+
+Arranque completo verificado con `docker compose up --build`: **87.1 s** en frío para los 5 servicios, dentro de la meta RNF-01 (< 180 s).
+
 ## Arquitectura
 
 Cinco servicios en Docker Compose. La web solo habla con la API; la API orquesta los agentes y accede a datos y al crawler **únicamente a través del servidor MCP** (toda la IA generativa pasa por MCP).
@@ -107,6 +122,8 @@ bun install        # workspaces de Bun (apps/*, packages/*)
 bun test           # pruebas unitarias e integración (TypeScript)
 bun test --coverage  # cobertura; meta ≥ 70 % en packages/scoring (RNF-10)
 bun run typecheck  # TypeScript estricto (RNF-13)
+bun run evals      # evals deterministas O1/O2/O3 (sin llamadas a IA)
+bun run test:e2e   # Playwright E2E (O5): Kanban de 4 columnas + BR-06
 
 # Crawler (Python)
 cd services/crawler
