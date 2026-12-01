@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+/*
+ * Rumbo — tokens de diseño (copia exacta de design/tokens.css para compatibilidad
+ * tanto en monorepo como en builds aislados de Docker en apps/web).
+ */
+
+:root {
+  --bg: #F6F7F9;
+  --sf: #FFFFFF;
+  --sf2: #EFF2F5;
+  --bd: #DCE1E7;
+  --tx: #101828;
+  --tx2: #475467;
+  --tx3: #5D6B7E;
+  --acc: #0B6A8C;
+  --on-acc: #FFFFFF;
+  --acc-s: #E3F0F5;
+  --hi: #B42318;
+  --hi-s: #FDECEA;
+  --md: #A64B06;
+  --md-s: #FEF3E5;
+  --ok: #067647;
+  --ok-s: #E6F5EC;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+}
+
+.dark {
+  --bg: #0D1117;
+  --sf: #151B23;
+  --sf2: #1C2430;
+  --bd: #2E3A48;
+  --tx: #E6EAF0;
+  --tx2: #B4BDC9;
+  --tx3: #929CAA;
+  --acc: #5BB8DC;
+  --on-acc: #0B1015;
+  --acc-s: #11303D;
+  --hi: #F97066;
+  --hi-s: #3B1A18;
+  --md: #F2A54D;
+  --md-s: #3A2913;
+  --ok: #4CCB8A;
+  --ok-s: #0F2E1F;
+  --shadow: none;
+}
+
+@theme inline {
+  --color-canvas: var(--bg);
+  --color-surface: var(--sf);
+  --color-surface-2: var(--sf2);
+  --color-line: var(--bd);
+  --color-ink: var(--tx);
+  --color-ink-2: var(--tx2);
+  --color-ink-3: var(--tx3);
+  --color-accent: var(--acc);
+  --color-accent-soft: var(--acc-s);
+  --color-on-accent: var(--on-acc);
+  --color-sev-high: var(--hi);
+  --color-sev-high-soft: var(--hi-s);
+  --color-sev-mid: var(--md);
+  --color-sev-mid-soft: var(--md-s);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-s);
+
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --text-score: 64px;
+  --text-score--line-height: 72px;
+  --text-h1: 28px;
+  --text-h1--line-height: 36px;
+  --text-h2: 20px;
+  --text-h2--line-height: 28px;
+  --text-body: 15px;
+  --text-body--line-height: 24px;
+  --text-sm: 13px;
+  --text-sm--line-height: 20px;
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  --shadow-card: var(--shadow);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font-sans);
+  background-color: var(--bg);
+  color: var(--tx);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+
+.rumbo-sidebar {
+  width: 240px;
+  flex: 0 0 240px;
+}
+
+.rumbo-bnav {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .rumbo-sidebar {
+    display: none !important;
+  }
+  .rumbo-bnav {
+    display: flex !important;
+  }
+  .rumbo-main-wrap {
+    padding-bottom: 84px;
+  }
+}
+
+@keyframes rumbo-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-rumbo-pop {
+  animation: rumbo-pop 0.5s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

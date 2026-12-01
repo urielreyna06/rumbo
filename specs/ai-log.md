@@ -45,6 +45,90 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Pendiente de revisión por Uriel |
 | Lecciones | Varios detalles que el PRD no fija se decidieron en los specs y deben validarse: códigos de error de la API, valores de los enumerados en minúsculas sin tildes, `uuid` como clave primaria, URL sintética `manual:<sha256>` para vacantes pegadas sin enlace y rutas de las suites de prueba |
 
+### #2 · 2026-12-01 · Desarrollador Backend API (`apps/api`)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | Desarrollador |
+| Herramienta y modelo | Codex · `gpt-6-sol` |
+| Issue / PR | PR #1 (`feat/m1-m2-api`) |
+| Rama | `feat/m1-m2-api` |
+| Tarea | Implementar API REST `/api/v1` (17 endpoints), esquema Drizzle (10 tablas), 4 agentes con degradación RNF-05 y pruebas |
+| Resumen del prompt | Implementar `apps/api/` en Bun + Hono + Drizzle siguiendo `specs/api.md`, `specs/data-model.md` y `specs/business-rules.md`; validar citas con `@rumbo/scoring` y correr `bun test` + `typecheck`. |
+| Resultado | `apps/api/` completo + `Dockerfile` non-root; `bun test`: **7 pass, 0 fail** (53 `expect()`); `tsc --noEmit`: 0 errores. |
+| Correcciones humanas | Orquestador ajustó `docker-compose.yml` a `context: .` para resolver workspaces de Bun en Docker. |
+| Lecciones | Mantener un `InMemoryStore` detrás de la misma interfaz que PostgreSQL permite probar los 17 endpoints en ~1 s en CI sin levantar BD. |
+
+### #3 · 2026-12-01 · Desarrollador Servidor MCP (`apps/mcp`)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | Desarrollador |
+| Herramienta y modelo | Claude Code · `claude-opus-5-5` |
+| Issue / PR | PR #2 (`feat/m2-mcp-server`) |
+| Rama | `feat/m2-mcp-server` |
+| Tarea | Implementar servidor MCP en TypeScript con las 9 herramientas de PRD §6.3, transporte HTTP/stdio y pruebas |
+| Resumen del prompt | Crear `apps/mcp/` con las 9 herramientas Zod, validación de citas en `save_findings`, dedup URL en `search_jobs`, `/health` y `bun test`. |
+| Resultado | `apps/mcp/` completo; `bun test`: **21 pass, 0 fail** (112 `expect()`); `tsc --noEmit`: 0 errores. |
+| Correcciones humanas | Orquestador escribió `apps/mcp/Dockerfile` (bloqueado por política de archivos mayores en sesión Claude) y ajustó `docker-compose.yml`. |
+| Lecciones | Señalar explícitamente el contexto monorepo en Dockerfiles evita fallos de build en `packages/shared` y `packages/scoring`. |
+
+### #4 · 2026-12-01 · Desarrollador Crawler Python (`services/crawler`)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | Desarrollador |
+| Herramienta y modelo | Muse Code · `muse-wonder-1.0` (`muse exec`) |
+| Issue / PR | PR #3 (`feat/m3-crawler-service`) |
+| Rama | `feat/m3-crawler-service` |
+| Tarea | Implementar servicio FastAPI con adaptadores JobSpy, Scrapling HTTP `Fetcher` (`robots.txt`) y fixture Panamá + 15 tests |
+| Resumen del prompt | Crear `services/crawler/` cumpliendo BR-07 (dedup URL), BR-08 (máx. 50 vacantes, 1 corrida/min → 429) y `specs/architecture.md` §5 (sin `StealthyFetcher`). |
+| Resultado | 11 archivos en `services/crawler/` (`app/main.py`, 3 adaptadores, `Dockerfile`, 15 tests offline en `tests/test_crawler.py`). |
+| Correcciones humanas | Ninguna. |
+| Lecciones | `muse exec --prompt-file` evita el bloqueo TUI de Orca y permite trabajar en paralelo sin consumo ocioso de RAM. |
+
+### #5 · 2026-12-01 · Desarrollador Frontend UX/UI (`apps/web`)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | UX/UI |
+| Herramienta y modelo | Antigravity · `gemini-4-neon` |
+| Issue / PR | PR #4 (`feat/m1-m4-web-ui`) |
+| Rama | `feat/m1-m4-web-ui` |
+| Tarea | Implementar SPA React 19 + Vite 7 + Tailwind v4 con `design/tokens.css`, `AppShell` y las 6 pantallas de Rumbo |
+| Resumen del prompt | Implementar `apps/web/` respetando `design/README.md` y las 4 reglas UI (guardado explícito, nunca «Postular», «Puntaje orientativo», bloquear `[corchetes]`) + Nginx `Dockerfile`. |
+| Resultado | `apps/web/` completo (6 pantallas, modo claro/oscuro, responsivo ≥360 px, fallback demo Daniela Ríos); `bun run build`: **✓ built en 6.42 s** (1,739 módulos, 0 errores). |
+| Correcciones humanas | Ninguna. |
+| Lecciones | Importar los tokens exactos de `design/tokens.css` garantiza paridad visual con el lienzo sin duplicar paletas. |
+
+### #6 · 2026-12-01 · Revisor (revisión cruzada Fase 3 + corrección de numeración de PRs)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | Revisor (Codex sobre PR #1 y PR #2; Muse Code sobre PR #3; Claude Code sobre PR #4) |
+| Herramienta y modelo | Codex · `gpt-6-sol`, Muse Code · `muse-wonder-1.0`, Claude Code · `claude-opus-5-5` |
+| Issue / PR | PR #1 (`feat/m2-mcp-server`), PR #2 (`feat/m3-crawler-service`), PR #3 (`feat/m1-m4-web-ui`), PR #4 (`feat/m1-m2-api`) |
+| Rama | Revisión en modo solo lectura sobre diffs de PRs #1–#4 |
+| Tarea | Corrección de correspondencia de PRs de entradas `#2`–`#5` (sin reescribir historial) y revisión de código independiente PRD §7.2 |
+| Resumen del prompt | Auditar cada PR en una sesión independiente del autor contra `specs/api.md`, `specs/data-model.md`, `specs/business-rules.md` y `design/README.md`, publicando comentarios en GitHub. |
+| Resultado | **Corrección de trazabilidad:** las entradas `#2`–`#5` corresponden realmente a PR #4 (`apps/api`), PR #1 (`apps/mcp`), PR #2 (`services/crawler`) y PR #3 (`apps/web`). Los 4 PRs recibieron veredicto `REQUEST_CHANGES` con hallazgos bloqueantes concretos (cooldown BR-08 y rango RF-08 en MCP; orden `COPY app` en Dockerfile, `robots.txt` fail-closed, fallback RNF-05 y tilde «Híbrido» en Crawler; etiqueta «orientativo» móvil/versiones, resaltado `[corchetes]`, bloqueo en Perfil y flag `VITE_DEMO` en Web; `activeVersion()` más reciente, `/health` degradado 200 y `ai.analyze` en `/crawl` en API). |
+| Correcciones humanas | Ninguna; todos los bloqueantes se corrigen en commits dedicados por rama antes del gate de merge humano. |
+| Lecciones | La revisión cruzada entre distintos modelos y la ejecución real de `pytest` detectaron defectos reales que pasaron desapercibidos en las sesiones de autoría. |
+
+### #7 · 2026-12-01 · QA (`evals/` O1/O2/O3)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | QA |
+| Herramienta y modelo | Codex · `gpt-6-sol` (verificación por Orquestador) |
+| Issue / PR | PR #5 (`feat/m2-evals`) |
+| Rama | `feat/m2-evals` |
+| Tarea | Implementar 10 CV sintéticos de Panamá y suite determinista en `evals/` para medir O1, O2 y O3 |
+| Resumen del prompt | Crear `evals/cvs/cv-01..10.json`, `evals/run.ts`, `evals/evals.test.ts` y `evals/README.md` validados contra `@rumbo/shared` y `@rumbo/scoring` (O1 ≥ 90 %, O2 = 100 %, O3 ≥ +15 pts). |
+| Resultado | `bun run evals`: **O1 = 100.0 %**, **O2 = 100.0 % válidas / 100.0 % inventadas rechazadas**, **O3 = +34.0 pts promedio**; `bun test evals/evals.test.ts`: **4 pass, 0 fail** (65 `expect()`); `bun run typecheck`: exit 0. |
+| Correcciones humanas | Orquestador corrigió `collectProfileText` en `evals/run.ts` para no evaluar corchetes sintácticos de arrays JSON como placeholders `[corchetes]`. |
+| Lecciones | Nunca pasar `JSON.stringify(obj)` a un detector de `[corchetes]` porque los arrays JSON producen falsos positivos; recorrer solo los valores string. |
+
 ## Resumen al cierre
 
 Se completa el 13 de diciembre (PRD §7.1).
