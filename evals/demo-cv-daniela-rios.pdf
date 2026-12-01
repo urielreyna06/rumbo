@@ -1,0 +1,63 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 2998 >>
+stream
+BT /F1 16 Tf 42 754 Td (Daniela Ríos) Tj ET
+BT /F1 9 Tf 42 732 Td (Ciudad de Panamá, Panamá | daniela.rios@example.com | +507 6123-4567) Tj ET
+BT /F1 9 Tf 42 716 Td (github.com/danielarios | linkedin.com/in/danielarios) Tj ET
+BT /F1 11 Tf 42 694 Td (Contacto) Tj ET
+BT /F1 9 Tf 42 677 Td (Disponible para prácticas profesionales en desarrollo de software en Ciudad de Panamá.) Tj ET
+BT /F1 11 Tf 42 655 Td (Resumen) Tj ET
+BT /F1 9 Tf 42 638 Td (Estudiante de Ingeniería de Software en la Universidad Tecnológica de Panamá \(UTP\), con interés) Tj ET
+BT /F1 9 Tf 42 625 Td (en aplicaciones web y calidad de software. He participado en proyectos académicos con equipos) Tj ET
+BT /F1 9 Tf 42 612 Td (pequeños, desde el levantamiento de requisitos hasta las pruebas y la documentación. Busco una) Tj ET
+BT /F1 9 Tf 42 599 Td (práctica donde pueda aportar código claro, aprender de revisiones técnicas y resolver) Tj ET
+BT /F1 9 Tf 42 586 Td (necesidades reales de usuarios.) Tj ET
+BT /F1 11 Tf 42 564 Td (Experiencia) Tj ET
+BT /F1 9 Tf 42 547 Td (Proyecto académico: sistema de reservas para tutorías | UTP | marzo 2025 - noviembre 2025) Tj ET
+BT /F1 9 Tf 42 531 Td (Desarrollé una interfaz con React y TypeScript para registrar solicitudes y consultar horarios) Tj ET
+BT /F1 9 Tf 42 518 Td (disponibles. Implementé validaciones de formularios y pruebas de componentes; el equipo redujo) Tj ET
+BT /F1 9 Tf 42 505 Td (de 12 a 4 los errores detectados en la demostración final. Documenté las rutas principales y) Tj ET
+BT /F1 9 Tf 42 492 Td (preparé una guía de instalación para mis compañeros.) Tj ET
+BT /F1 9 Tf 42 476 Td (Voluntariado tecnológico | comunidad estudiantil UTP | enero 2024 - diciembre 2024) Tj ET
+BT /F1 9 Tf 42 460 Td (Colaboré en talleres introductorios de programación para 25 estudiantes. Organicé materiales,) Tj ET
+BT /F1 9 Tf 42 447 Td (respondí dudas sobre Git y Python, y registré sugerencias para mejorar los ejercicios) Tj ET
+BT /F1 9 Tf 42 434 Td (siguientes.) Tj ET
+BT /F1 11 Tf 42 412 Td (Educación) Tj ET
+BT /F1 9 Tf 42 395 Td (Licenciatura en Ingeniería de Software | Universidad Tecnológica de Panamá | 2022 - actualidad) Tj ET
+BT /F1 9 Tf 42 379 Td (Cursos relevantes: estructuras de datos, bases de datos, ingeniería de requisitos, pruebas de) Tj ET
+BT /F1 9 Tf 42 366 Td (software y desarrollo web. Proyecto de curso: aplicación de seguimiento de tareas con API y base) Tj ET
+BT /F1 9 Tf 42 353 Td (de datos relacional.) Tj ET
+BT /F1 11 Tf 42 331 Td (Habilidades) Tj ET
+BT /F1 9 Tf 42 314 Td (TypeScript, JavaScript, React, HTML, CSS, Python, SQL, PostgreSQL, Git, Docker, pruebas) Tj ET
+BT /F1 9 Tf 42 301 Td (unitarias, documentación técnica y trabajo en equipo. Puedo leer requisitos, proponer tareas) Tj ET
+BT /F1 9 Tf 42 288 Td (pequeñas, revisar cambios y comunicar avances con claridad.) Tj ET
+BT /F1 11 Tf 42 266 Td (Idiomas) Tj ET
+BT /F1 9 Tf 42 249 Td (Español nativo. Inglés intermedio para lectura de documentación técnica y comunicación escrita.) Tj ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000338 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+3387
+%%EOF
