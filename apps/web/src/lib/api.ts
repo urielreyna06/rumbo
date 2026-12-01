@@ -1074,7 +1074,15 @@ export const api = {
   },
 
   async saveProfile(profile: Profile): Promise<{ version: CvVersion; profile: Profile }> {
-    if (hasPendingBrackets(JSON.stringify(profile))) {
+    const collectStrings = (v: unknown): string =>
+      typeof v === "string"
+        ? v
+        : Array.isArray(v)
+          ? v.map(collectStrings).join("\n")
+          : v && typeof v === "object"
+            ? Object.values(v).map(collectStrings).join("\n")
+            : "";
+    if (hasPendingBrackets(collectStrings(profile))) {
       throw new ApiError(
         422,
         "UNRESOLVED_PLACEHOLDERS",

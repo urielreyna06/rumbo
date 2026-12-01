@@ -115,6 +115,20 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Ninguna; todos los bloqueantes se corrigen en commits dedicados por rama antes del gate de merge humano. |
 | Lecciones | La revisión cruzada entre distintos modelos y la ejecución real de `pytest` detectaron defectos reales que pasaron desapercibidos en las sesiones de autoría. |
 
+### #7 · 2026-12-01 · QA (`evals/` O1/O2/O3)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | QA |
+| Herramienta y modelo | Codex · `gpt-6-sol` (verificación por Orquestador) |
+| Issue / PR | PR #5 (`feat/m2-evals`) |
+| Rama | `feat/m2-evals` |
+| Tarea | Implementar 10 CV sintéticos de Panamá y suite determinista en `evals/` para medir O1, O2 y O3 |
+| Resumen del prompt | Crear `evals/cvs/cv-01..10.json`, `evals/run.ts`, `evals/evals.test.ts` y `evals/README.md` validados contra `@rumbo/shared` y `@rumbo/scoring` (O1 ≥ 90 %, O2 = 100 %, O3 ≥ +15 pts). |
+| Resultado | `bun run evals`: **O1 = 100.0 %**, **O2 = 100.0 % válidas / 100.0 % inventadas rechazadas**, **O3 = +34.0 pts promedio**; `bun test evals/evals.test.ts`: **4 pass, 0 fail** (65 `expect()`); `bun run typecheck`: exit 0. |
+| Correcciones humanas | Orquestador corrigió `collectProfileText` en `evals/run.ts` para no evaluar corchetes sintácticos de arrays JSON como placeholders `[corchetes]`. |
+| Lecciones | Nunca pasar `JSON.stringify(obj)` a un detector de `[corchetes]` porque los arrays JSON producen falsos positivos; recorrer solo los valores string. |
+
 ## Resumen al cierre
 
 Se completa el 13 de diciembre (PRD §7.1).
