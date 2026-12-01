@@ -96,7 +96,7 @@ Las pruebas que dependen de la IA usan respuestas grabadas (fixtures) en CI.
 | O2 | 100 % de los hallazgos citan una línea existente | Validación automática de citas | `EVAL` (`evals/review`), `U-API` (RF-09) |
 | O3 | +15 puntos promedio tras aplicar el plan | Antes y después en los 10 CV | `EVAL` (`evals/improvement`) |
 | O4 | ≥ 20 vacantes reales por búsqueda; ≥ 6 de las 10 primeras relevantes | Corrida del crawler y revisión manual | `crawl_run` + `MANUAL` (reporte de D1) |
-| O5 | Una tarjeta recorre las 4 columnas | Prueba E2E | `E2E` (`e2e/tablero.spec.ts`) |
+| O5 | Una tarjeta recorre las 4 columnas | Prueba E2E | `E2E` (`e2e/rumbo-o5.spec.ts`) |
 | O6 | 7 agentes con rol; ≥ 50 % de los PRs con participación de agente | Historial de Git y AI Development Log | Trailers `Agent:` en `git log`, resumen final de `specs/ai-log.md` |
 
 ## 5. Definición de terminado

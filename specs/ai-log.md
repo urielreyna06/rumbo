@@ -183,3 +183,17 @@ Se completa el 13 de diciembre (PRD §7.1). Valores medidos y registrados el 202
 | Agentes con rol que participaron | **7 roles representados** (meta 7, O6): Producto, UX/UI, Arquitecto, Desarrollador, Revisor, QA y DevOps y documentación |
 | Costo de IA en tiempo de ejecución (`ai_call`) | **USD 0.00** en pruebas locales (límite USD 5, L9): las mediciones O1–O3 y la E2E O5 corren sin llamadas pagadas a modelos |
 | Principales errores de los agentes | Detectados y corregidos en revisión cruzada independiente y en Docker: correspondencia incorrecta entre entradas `#2`–`#5` y PRs #1–#4 (corregida en `#6` sin reescribir historial); veredictos `REQUEST_CHANGES` en los 4 PRs con bloqueantes reales (cooldown BR-08 y rango RF-08 en MCP; orden `COPY app`, `robots.txt` fail-closed, fallback RNF-05 y tilde «Híbrido» en el crawler; etiqueta «orientativo», resaltado `[corchetes]`, bloqueo en Perfil y flag `VITE_DEMO` en Web; `activeVersion()` más reciente, `/health` degradado 200 y `ai.analyze` en API); falsos positivos de `[corchetes]` al pasar `JSON.stringify` al detector en `evals/` (corregido en `#7`); y 2 fallos del build aislado de `apps/web` bajo `docker compose` —rutas del `Dockerfile` para `context: .` y falta de `vite-env.d.ts`— (corregidos en `#9`, build limpio en 87.1 s) |
+
+### #11 · 2026-12-01 · Producto (medición O4 y decisión D1)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | Producto |
+| Herramienta y modelo | Codex · GPT-6 |
+| Issue / PR | B1 (O4); PR #8 pendiente |
+| Rama | `docs/o4-crawl-report` |
+| Tarea | Medir O4, documentar D1 y corregir la ruta E2E de O5 |
+| Resumen del prompt | Intentar una búsqueda JobSpy en Indeed Panamá con `desarrollador software`, `Panama` y límite 30, respetando `robots.txt` y BR-08; si falla, medir el fixture RNF-05 y evaluar la relevancia para Daniela Ríos. Editar solo el reporte, la ruta E2E y esta entrada; no hacer commit ni push. |
+| Resultado | `docs/O4-CRAWL-REPORT.md`: JobSpy bloqueado por `https://apis.indeed.com/robots.txt` (`Disallow: /`), sin POST ni vacantes reales; preflight 0.628806 s. Fixture: 17 `found`, 17 `returned`, 0.007280 s y 7/10 relevantes. O4 no cumplido; D1 pendiente de fuente real permitida. `specs/acceptance-criteria.md`: O5 apunta a `e2e/rumbo-o5.spec.ts`. |
+| Correcciones humanas | Ninguna |
+| Lecciones | Comprobar el `robots.txt` del host real usado por JobSpy (`apis.indeed.com`) antes de acceder; distinguir los resultados del fixture de vacantes reales y del registro persistido `crawl_run`. |
