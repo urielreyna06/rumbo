@@ -143,6 +143,20 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Uriel autorizó explícitamente el merge de PRs #1–#5 («te autorizo procede»). |
 | Lecciones | Declarar `@rumbo/shared` y `@rumbo/scoring` como `workspace:*` en el `package.json` raíz permite que scripts en `evals/` resuelvan módulos del workspace de forma idéntica en local y CI. |
 
+### #9 · 2026-12-01 · DevOps (smoke test real `docker compose up --build`)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | DevOps |
+| Herramienta y modelo | Antigravity · `gemini-4-neon` |
+| Issue / PR | `main` |
+| Rama | `main` |
+| Tarea | Ejecutar build y arranque real de los 5 contenedores (`db`, `crawler`, `mcp`, `api`, `web`) y validar RNF-01 + persistencia en PostgreSQL 17 |
+| Resumen del prompt | Iniciar Docker Desktop, correr `docker compose up --build -d`, validar `GET /`, `GET /api/v1/health` y `POST /api/v1/applications` en PostgreSQL 17, corregir cualquier fallo de build y apagar el stack. |
+| Resultado | Se detectaron y corrigieron 2 fallos reales del build aislado de `apps/web`: rutas `apps/web/...` en `apps/web/Dockerfile` para `context: .` y `apps/web/src/vite-env.d.ts` (`/// <reference types="vite/client" />`). Re-ejecución limpia: **5/5 servicios arriba en 87.1 s** (meta RNF-01 < 180 s), `GET /` `200`, `GET /api/v1/health` `200` (`api/db/mcp/crawler: ok`), `POST /api/v1/applications` `201` persistido en PostgreSQL 17; teardown completo con `docker compose down -v` y `docker desktop stop`. |
+| Correcciones humanas | Uriel exigió ejecutar Docker directamente desde la terminal en vez de diferirlo. |
+| Lecciones | El build real de `docker compose` atrapa discrepancias de contexto y tipos (`vite/client`) que `tsc` local en monorepo no ve; validarlo siempre antes de cerrar una fase. |
+
 ## Resumen al cierre
 
 Se completa el 13 de diciembre (PRD §7.1).
