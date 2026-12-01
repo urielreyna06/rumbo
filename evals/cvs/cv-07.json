@@ -1,0 +1,157 @@
+{
+  "rawText": "Sofía Herrera\nNombre: Sofía Herrera\nCorreo: sofia.herrera@ejemplo.com\nTeléfono: +507 6007-1207\nUbicación: Arraiján, Panamá Oeste\nGitHub: https://github.com/sofia-herrera\nExperiencia\nPracticante fullstack | Mercado Local | 2025-01 | 2025-07\n- Apoyo en tareas del proyecto y seguimiento de entregas.\n- Trabajo con el equipo para revisar resultados.\nEducación\nLicenciatura en Desarrollo de Software | UTP | 2022 | Actual\nHabilidades: React, Node.js, TypeScript, PostgreSQL, Git\nIdiomas: Español, Inglés\nAños de experiencia: 0.5\nEvidencia del proyecto: 3 formularios React y Node.js entregados; 9 consultas PostgreSQL probadas.\nBusco mi primer puesto de tiempo completo en tecnología en Panamá.",
+  "expectedProfile": {
+    "contact": {
+      "name": "Sofía Herrera",
+      "email": "sofia.herrera@ejemplo.com",
+      "phone": "+507 6007-1207",
+      "location": "Arraiján, Panamá Oeste",
+      "github": "https://github.com/sofia-herrera"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Practicante fullstack",
+        "company": "Mercado Local",
+        "startDate": "2025-01",
+        "endDate": "2025-07",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Licenciatura en Desarrollo de Software",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "React",
+      "Node.js",
+      "TypeScript",
+      "PostgreSQL",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "baselineProfile": {
+    "contact": {
+      "name": "Sofía Herrera",
+      "email": "sofia.herrera@ejemplo.com",
+      "phone": "+507 6007-1207",
+      "location": "Arraiján, Panamá Oeste",
+      "github": "https://github.com/sofia-herrera"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Practicante fullstack",
+        "company": "Mercado Local",
+        "startDate": "2025-01",
+        "endDate": "2025-07",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Licenciatura en Desarrollo de Software",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "React",
+      "Node.js",
+      "TypeScript",
+      "PostgreSQL",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvedProfile": {
+    "contact": {
+      "name": "Sofía Herrera",
+      "email": "sofia.herrera@ejemplo.com",
+      "phone": "+507 6007-1207",
+      "location": "Arraiján, Panamá Oeste",
+      "github": "https://github.com/sofia-herrera"
+    },
+    "summary": "Estudiante de Licenciatura en Desarrollo de Software en UTP, con experiencia de proyecto en React y Node.js.",
+    "experience": [
+      {
+        "title": "Practicante fullstack",
+        "company": "Mercado Local",
+        "startDate": "2025-01",
+        "endDate": "2025-07",
+        "bullets": [
+          "Desarrollé 3 formularios React y Node.js entregados.",
+          "Analicé 9 consultas PostgreSQL probadas."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UTP",
+        "degree": "Licenciatura en Desarrollo de Software",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "React",
+      "Node.js",
+      "TypeScript",
+      "PostgreSQL",
+      "Git"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvementPlan": [
+    "Resumir solo la formación y las tecnologías ya declaradas.",
+    "Reformular las viñetas con los datos documentados: 3 formularios React y Node.js entregados; 9 consultas PostgreSQL probadas.",
+    "Iniciar ambas viñetas con verbos de acción."
+  ],
+  "sampleFindings": [
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Apoyo en tareas del proyecto y seguimiento de entregas.",
+      "problem": "La tarea no indica su resultado.",
+      "suggestion": "Usar los resultados documentados al reformular la viñeta."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Evidencia del proyecto: 3 formularios React y Node.js entregados; 9 consultas PostgreSQL probadas.",
+      "problem": "Los resultados están separados de la experiencia.",
+      "suggestion": "Integrarlos en las viñetas."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Dirigí un equipo de 20 ingenieros y elevé ventas 80 %.",
+      "problem": "Cita inventada.",
+      "suggestion": "Descartar."
+    }
+  ]
+}

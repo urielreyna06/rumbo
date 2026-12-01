@@ -1,0 +1,157 @@
+{
+  "rawText": "Rafael Ortega\nNombre: Rafael Ortega\nCorreo: rafael.ortega@ejemplo.com\nTeléfono: +507 6010-1210\nUbicación: Penonomé, Coclé\nGitHub: https://github.com/rafael-ortega\nExperiencia\nProyecto de transición a software | Taller universitario | 2025-03 | 2025-08\n- Apoyo en tareas del proyecto y seguimiento de entregas.\n- Trabajo con el equipo para revisar resultados.\nEducación\nLicenciatura en Informática | UP | 2022 | Actual\nHabilidades: Python, SQL, Excel, Git, Linux\nIdiomas: Español, Inglés\nAños de experiencia: 0.5\nEvidencia del proyecto: 3 scripts Python para datos creados; 11 registros SQL verificados.\nBusco mi primer puesto de tiempo completo en tecnología en Panamá.",
+  "expectedProfile": {
+    "contact": {
+      "name": "Rafael Ortega",
+      "email": "rafael.ortega@ejemplo.com",
+      "phone": "+507 6010-1210",
+      "location": "Penonomé, Coclé",
+      "github": "https://github.com/rafael-ortega"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Proyecto de transición a software",
+        "company": "Taller universitario",
+        "startDate": "2025-03",
+        "endDate": "2025-08",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UP",
+        "degree": "Licenciatura en Informática",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Excel",
+      "Git",
+      "Linux"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "baselineProfile": {
+    "contact": {
+      "name": "Rafael Ortega",
+      "email": "rafael.ortega@ejemplo.com",
+      "phone": "+507 6010-1210",
+      "location": "Penonomé, Coclé",
+      "github": "https://github.com/rafael-ortega"
+    },
+    "summary": "",
+    "experience": [
+      {
+        "title": "Proyecto de transición a software",
+        "company": "Taller universitario",
+        "startDate": "2025-03",
+        "endDate": "2025-08",
+        "bullets": [
+          "Apoyo en tareas del proyecto y seguimiento de entregas.",
+          "Trabajo con el equipo para revisar resultados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UP",
+        "degree": "Licenciatura en Informática",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Excel",
+      "Git",
+      "Linux"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvedProfile": {
+    "contact": {
+      "name": "Rafael Ortega",
+      "email": "rafael.ortega@ejemplo.com",
+      "phone": "+507 6010-1210",
+      "location": "Penonomé, Coclé",
+      "github": "https://github.com/rafael-ortega"
+    },
+    "summary": "Estudiante de Licenciatura en Informática en UP, con experiencia de proyecto en Python y SQL.",
+    "experience": [
+      {
+        "title": "Proyecto de transición a software",
+        "company": "Taller universitario",
+        "startDate": "2025-03",
+        "endDate": "2025-08",
+        "bullets": [
+          "Desarrollé 3 scripts Python para datos creados.",
+          "Analicé 11 registros SQL verificados."
+        ]
+      }
+    ],
+    "education": [
+      {
+        "institution": "UP",
+        "degree": "Licenciatura en Informática",
+        "startDate": "2022",
+        "endDate": "Actual"
+      }
+    ],
+    "skills": [
+      "Python",
+      "SQL",
+      "Excel",
+      "Git",
+      "Linux"
+    ],
+    "languages": [
+      "Español",
+      "Inglés"
+    ],
+    "yearsExperience": 0.5
+  },
+  "improvementPlan": [
+    "Resumir solo la formación y las tecnologías ya declaradas.",
+    "Reformular las viñetas con los datos documentados: 3 scripts Python para datos creados; 11 registros SQL verificados.",
+    "Iniciar ambas viñetas con verbos de acción."
+  ],
+  "sampleFindings": [
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Apoyo en tareas del proyecto y seguimiento de entregas.",
+      "problem": "La tarea no indica su resultado.",
+      "suggestion": "Usar los resultados documentados al reformular la viñeta."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Evidencia del proyecto: 3 scripts Python para datos creados; 11 registros SQL verificados.",
+      "problem": "Los resultados están separados de la experiencia.",
+      "suggestion": "Integrarlos en las viñetas."
+    },
+    {
+      "dimension": "evidencia",
+      "severity": "media",
+      "quote": "Dirigí un equipo de 20 ingenieros y elevé ventas 80 %.",
+      "problem": "Cita inventada.",
+      "suggestion": "Descartar."
+    }
+  ]
+}
