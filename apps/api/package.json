@@ -1,0 +1,25 @@
+{
+  "name": "@rumbo/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts",
+    "test": "bun test test/api.test.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@rumbo/shared": "workspace:*",
+    "@rumbo/scoring": "workspace:*",
+    "hono": "^4.10.0",
+    "zod": "^4.1.0",
+    "drizzle-orm": "^0.44.0",
+    "postgres": "^3.4.7",
+    "pdf-parse": "^1.1.1",
+    "@modelcontextprotocol/sdk": "^1.27.0"
+  },
+  "devDependencies": {
+    "@types/pdf-parse": "^1.1.5"
+  }
+}
