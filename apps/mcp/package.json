@@ -1,0 +1,19 @@
+{
+  "name": "@rumbo/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "start": "bun src/index.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.24.0",
+    "@rumbo/scoring": "workspace:*",
+    "@rumbo/shared": "workspace:*",
+    "postgres": "^3.4.7",
+    "zod": "^4.1.0"
+  }
+}
