@@ -5,6 +5,7 @@ import { Check, ExternalLink, Loader2, Minus, SearchX } from "lucide-react";
 import { type JobItem, type Modality, api, bandFromScore } from "../lib/api";
 import { Button, CategoryBar, InlineAlert, Skeleton, bandStyle } from "../components/ui";
 import { TailorModal } from "../components/TailorModal";
+import { SavedSearchToggle } from "../components/SavedSearchToggle";
 
 const MODALITY_LABELS: Record<Modality, string> = {
   presencial: "Presencial",
@@ -183,6 +184,8 @@ export function Radar() {
           </Button>
         </div>
       </form>
+
+      <SavedSearchToggle key={`${query}\u0000${location}`} query={query} location={location} />
 
       {/* Paste a job panel */}
       {pasteOpen && (
