@@ -2,6 +2,7 @@ import { afterAll, describe, expect, spyOn, test } from "bun:test";
 import { createApp } from "../src/index";
 import { createMemoryStore, type Store } from "../src/db/store";
 import * as aiService from "../src/services/ai";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { validateFindings } from "@rumbo/scoring";
 
 const JSON_HEADERS = { "content-type": "application/json" };
@@ -18,13 +19,15 @@ async function seeded() {
 function request(app: ReturnType<typeof createApp>, method: string, path: string, value?: unknown) {
   return app.request(`http://localhost/api/v1${path}`, { method, headers: JSON_HEADERS, ...(value === undefined ? {} : { body: JSON.stringify(value) }) });
 }
-function pdf(text: string): File {
+function pdf(text: string, pageCount = 1): File {
   const escape = text.replaceAll("\\", "\\\\").replaceAll("(", "\\(").replaceAll(")", "\\)");
   const stream = `BT /F1 12 Tf 40 750 Td (${escape}) Tj ET`;
+  const fontId = pageCount + 3;
+  const contentId = pageCount + 4;
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+    `<< /Type /Pages /Kids [${Array.from({ length: pageCount }, (_, index) => `${index + 3} 0 R`).join(" ")}] /Count ${pageCount} >>`,
+    ...Array.from({ length: pageCount }, () => `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 ${fontId} 0 R >> >> /Contents ${contentId} 0 R >>`),
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
     `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
   ];
@@ -107,6 +110,85 @@ describe("API v1", () => {
     expect(scannedResponse.status).toBe(422);
     expect((await scannedResponse.json()).error.code).toBe("PDF_SCANNED");
     expect(await store.list("cvDocument")).toHaveLength(0);
+  });
+
+  test("RF-01 rejects a PDF over 5 MB before inserting a CV", async () => {
+    const store = createMemoryStore();
+    const form = new FormData();
+    form.set("file", new File(["%PDF-", new Uint8Array(5 * 1024 * 1024 - 4)], "large.pdf", { type: "application/pdf" }));
+    const response = await createApp(store).request("http://localhost/api/v1/cv", { method: "POST", body: form });
+    expect(response.status).toBe(413);
+    expect((await response.json()).error.code).toBe("FILE_TOO_LARGE");
+    expect(await store.list("cvDocument")).toHaveLength(0);
+  });
+
+  test("RF-01 rejects a five-page PDF before inserting a CV", async () => {
+    const store = createMemoryStore();
+    const form = new FormData();
+    form.set("file", pdf(cvText, 5));
+    const response = await createApp(store).request("http://localhost/api/v1/cv", { method: "POST", body: form });
+    expect(response.status).toBe(422);
+    expect((await response.json()).error.code).toBe("PDF_TOO_MANY_PAGES");
+    expect(await store.list("cvDocument")).toHaveLength(0);
+  });
+
+  test("BR-04 retries invalid AI output and saves no invalid profile or findings", async () => {
+    const connect = spyOn(Client.prototype, "connect").mockImplementation(async () => {});
+    const listTools = spyOn(Client.prototype, "listTools").mockImplementation(async () => ({ tools: [] }));
+    const close = spyOn(Client.prototype, "close").mockImplementation(async () => {});
+    const fetchMock = spyOn(globalThis, "fetch").mockImplementation(Object.assign(async () =>
+      new Response(JSON.stringify({ content: [{ type: "text", text: "{}" }], usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200 }),
+      { preconnect: () => {} }
+    ));
+    const originalKey = process.env.ANTHROPIC_API_KEY;
+    process.env.ANTHROPIC_API_KEY = "test-key-never-sent";
+    try {
+      const store = createMemoryStore();
+      const app = createApp(store);
+      const form = new FormData();
+      form.set("file", pdf(cvText));
+      const upload = await app.request("http://localhost/api/v1/cv", { method: "POST", body: form });
+      expect(upload.status).toBe(201);
+      expect((await upload.json()).ai_ok).toBe(false);
+      expect((await store.list("cvVersion"))[0]?.profileJson).toBeNull();
+      expect(await store.list("aiCall")).toHaveLength(2);
+      const versionId = String((await store.list("cvVersion"))[0]?.id);
+      const review = await request(app, "POST", `/cv/versions/${versionId}/evaluate`);
+      expect(review.status).toBe(201);
+      expect((await review.json()).review.ok).toBe(false);
+      expect(await store.list("finding")).toHaveLength(0);
+      expect(await store.list("aiCall")).toHaveLength(4);
+      const job = await store.insert("job", { id: crypto.randomUUID(), url: "https://example.com/invalid-ai", title: "Dev", company: "Acme", description: "TypeScript", location: null, modality: "remoto", requiredSkillsJson: ["TypeScript"], source: "manual", postedAt: null, fetchedAt: new Date().toISOString() });
+      const explanation = await request(app, "POST", `/jobs/${job.id}/explain`);
+      expect(explanation.status).toBe(502);
+      expect((await explanation.json()).error.code).toBe("AI_INVALID_OUTPUT");
+      expect((await store.list("jobMatch"))[0]?.explanationJson).toBeNull();
+      expect(await store.list("aiCall")).toHaveLength(6);
+      expect((await store.list("aiCall")).every((row) => row.ok === false)).toBe(true);
+      expect(fetchMock).toHaveBeenCalledTimes(6);
+    } finally {
+      if (originalKey === undefined) delete process.env.ANTHROPIC_API_KEY;
+      else process.env.ANTHROPIC_API_KEY = originalKey;
+      fetchMock.mockRestore();
+      close.mockRestore();
+      listTools.mockRestore();
+      connect.mockRestore();
+    }
+  });
+
+  test("RF-12 returns the updated score and delta within two seconds", async () => {
+    const { app, store, version } = await seeded();
+    const previous = await request(app, "POST", `/cv/versions/${version.id}/evaluate`);
+    expect(previous.status).toBe(201);
+    const previousScore = (await previous.json()).evaluation.score;
+    const start = performance.now();
+    const response = await request(app, "PUT", "/cv/current/text", { text: `${cvText} logro medible 25%` });
+    const result = await response.json();
+    const elapsedMs = performance.now() - start;
+    expect(response.status).toBe(201);
+    expect(result.ats.score).toBe((await store.list("atsEvaluation")).at(-1)?.score);
+    expect(result.delta).toBe(result.ats.score - previousScore);
+    expect(elapsedMs).toBeLessThan(2000);
   });
 
   test("valid PDF uploads with deterministic score when AI is unavailable", async () => {
