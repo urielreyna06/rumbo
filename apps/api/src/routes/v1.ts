@@ -5,6 +5,7 @@ import { ApplicationStatusSchema, ProfileSchema, type Profile, type Job } from "
 import { evaluateAts, hasUnresolvedPlaceholders, isScannedPdfText, scoreJobMatch } from "@rumbo/scoring";
 import type { Store, Row } from "../db/store";
 import { AiFailure, createAi } from "../services/ai";
+import { extractProfileHeuristic, reviewCvHeuristic } from "../services/fallback";
 
 const ID = z.uuid();
 const EMPTY_PROFILE: Profile = { contact: {}, summary: "", experience: [], education: [], skills: [], languages: [], yearsExperience: 0 };
@@ -64,7 +65,7 @@ export function createV1(store: Store) {
     const findings = by(await store.list("finding"), "evaluationId", row.id).map(findingView);
     const severity = { alta: 0, media: 1, baja: 2 } as Record<string, number>;
     const plan = [...findings].sort((a, b) => severity[String(a.severity)]! - severity[String(b.severity)]!).map((finding) => ({ finding_id: finding.id, severity: finding.severity, category: finding.dimension === "evidencia" ? "quantified" : "readability", action: finding.suggestion }));
-    return { evaluation: { id: row.id, cv_version_id: row.cvVersionId, score: row.score, band: String(row.band).toLowerCase(), label: "orientativo", breakdown: row.breakdownJson, created_at: row.createdAt }, findings, plan,
+    return { evaluation: { id: row.id, cv_version_id: row.cvVersionId, score: row.score, band: String(row.band).toLowerCase(), label: "orientativo", breakdown: row.breakdownJson, created_at: row.createdAt }, findings, plan, ...(row.aiMode ? { ai_mode: row.aiMode } : {}),
       review: { ok: row.reviewOk ?? findings.length > 0, discarded_quotes: row.discardedQuotes ?? 0, ...(row.reviewOk === false ? { error_code: "AI_UNAVAILABLE" } : {}) } };
   }
 
@@ -87,13 +88,15 @@ export function createV1(store: Store) {
     try { parsed = await pdfParse(bytes); } catch { return error("UNSUPPORTED_FORMAT", "No se pudo leer el PDF.", 415); }
     if (parsed.numpages > 4) error("PDF_TOO_MANY_PAGES", "El PDF supera cuatro páginas.", 422);
     if (isScannedPdfText(parsed.text)) error("PDF_SCANNED", "Este PDF parece escaneado; sube uno con texto seleccionable.", 422);
-    const profile = await ai.extract(parsed.text);
+    const extracted = await ai.extractWithStatus(parsed.text);
+    const useHeuristic = !extracted.profile && extracted.failureCode !== "AI_INVALID_OUTPUT";
+    const profile = useHeuristic ? extractProfileHeuristic(parsed.text) : extracted.profile;
     const storagePath = `${process.env.UPLOAD_DIR ?? "uploads"}/${newId()}.pdf`;
     if (store.kind === "postgres") await Bun.write(storagePath, bytes);
     const cv = await store.insert("cvDocument", { id: newId(), filename: file.name, storagePath, uploadedAt: ISO() });
     const version = await store.insert("cvVersion", { id: newId(), cvId: cv.id, number: 1, text: parsed.text, profileJson: profile, source: "upload", createdAt: ISO() });
     const ats = await saveScore(version, parsed.numpages);
-    return c.json({ cv: { id: cv.id, filename: cv.filename, uploaded_at: cv.uploadedAt }, version: versionView(version), profile, ats: { score: ats.score, band: String(ats.band).toLowerCase(), label: "orientativo" }, ai_ok: profile !== null }, 201);
+    return c.json({ cv: { id: cv.id, filename: cv.filename, uploaded_at: cv.uploadedAt }, version: versionView(version), profile, ats: { score: ats.score, band: String(ats.band).toLowerCase(), label: "orientativo" }, ai_ok: extracted.profile !== null, ai_mode: useHeuristic ? "heuristic" : "llm" }, 201);
   });
   app.get("/cv/current", async (c) => {
     const { cv, version } = await current();
@@ -128,8 +131,10 @@ export function createV1(store: Store) {
     if (!version) error("NOT_FOUND", "Versión no encontrada.", 404);
     const score = await saveScore(version);
     const review = await ai.review(String(version.text));
-    const row = { ...score, reviewOk: review.ok, discardedQuotes: review.discardedCount };
-    for (const finding of review.findings) await store.insert("finding", { ...finding, id: newId(), evaluationId: score.id });
+    const useHeuristic = !review.findings.length && review.failureCode !== "AI_INVALID_OUTPUT";
+    const findings = useHeuristic ? reviewCvHeuristic(String(version.text), (version.profileJson as Profile | null) ?? extractProfileHeuristic(String(version.text))) : review.findings;
+    const row = { ...score, reviewOk: useHeuristic || review.ok, discardedQuotes: review.discardedCount, aiMode: useHeuristic ? "heuristic" : "llm" };
+    for (const finding of findings) await store.insert("finding", { ...finding, id: newId(), evaluationId: score.id });
     return c.json(await evaluationView(row), 201);
   });
   app.get("/evaluations/:id", async (c) => {

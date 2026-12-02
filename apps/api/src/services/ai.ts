@@ -78,9 +78,13 @@ export function createAi(store: Store, options: { key?: string; mcpUrl?: string;
   }
   return {
     async extract(text: string): Promise<Profile | null> { try { return await call("extractor", text, ProfileSchema); } catch { return null; } },
-    async review(text: string): Promise<{ findings: Finding[]; discardedCount: number; ok: boolean }> {
+    async extractWithStatus(text: string): Promise<{ profile: Profile | null; failureCode?: AiFailure["code"] }> {
+      try { return { profile: await call("extractor", text, ProfileSchema) }; }
+      catch (error) { return { profile: null, failureCode: error instanceof AiFailure ? error.code : "AI_UNAVAILABLE" }; }
+    },
+    async review(text: string): Promise<{ findings: Finding[]; discardedCount: number; ok: boolean; failureCode?: AiFailure["code"] }> {
       try { const findings = await call("reviewer", text, FindingsSchema); return { findings: validateFindings(text, findings).valid, discardedCount: validateFindings(text, findings).discardedCount, ok: true }; }
-      catch { return { findings: [], discardedCount: 0, ok: false }; }
+      catch (error) { return { findings: [], discardedCount: 0, ok: false, failureCode: error instanceof AiFailure ? error.code : "AI_UNAVAILABLE" }; }
     },
     async analyze(job: Job): Promise<{ requiredSkills: string[]; requiredYears?: number | undefined } | null> {
       try { return await call("job_analyst", JSON.stringify(job), SkillsSchema); } catch { return null; }
