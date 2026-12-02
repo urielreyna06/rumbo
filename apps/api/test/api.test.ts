@@ -4,6 +4,8 @@ import { createMemoryStore, type Store } from "../src/db/store";
 import * as aiService from "../src/services/ai";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { validateFindings } from "@rumbo/scoring";
+import { ProfileSchema } from "@rumbo/shared";
+import { extractProfileHeuristic, reviewCvHeuristic } from "../src/services/fallback";
 
 const JSON_HEADERS = { "content-type": "application/json" };
 const log = spyOn(console, "info").mockImplementation(() => {});
@@ -42,6 +44,25 @@ function pdf(text: string, pageCount = 1): File {
 }
 
 describe("API v1", () => {
+  test("heuristic extracts listed CV facts and cites exact source lines", () => {
+    const rawText = [
+      "Ana Moreno", "Nombre: Ana Moreno", "Correo: ana@ejemplo.com", "Teléfono: +507 6001-1201",
+      "Ubicación: Panamá", "Experiencia", "Analista de datos | Empresa Uno | 2024-01 | Actual",
+      "- Analicé reportes para el equipo.", "Educación", "Licenciatura | Universidad Nacional | 2020 | 2024",
+      "Habilidades: Python, SQL", "Idiomas: Español, Inglés", "Años de experiencia: 2",
+    ].join("\n");
+    const extracted = extractProfileHeuristic(rawText);
+    expect(ProfileSchema.safeParse(extracted).success).toBe(true);
+    expect(extracted.contact.email).toBe("ana@ejemplo.com");
+    expect(extracted.experience[0]?.bullets).toEqual(["Analicé reportes para el equipo."]);
+    expect(extracted.skills).toContain("Python");
+    expect(extracted.skills).not.toContain("React");
+    const findings = reviewCvHeuristic(rawText, extracted);
+    expect(findings.length).toBeGreaterThanOrEqual(3);
+    expect(findings.length).toBeLessThanOrEqual(8);
+    for (const finding of findings) expect(rawText.split("\n")).toContain(finding.quote);
+    expect(validateFindings(rawText, findings).discardedCount).toBe(0);
+  });
   test("health and all empty read paths have request IDs", async () => {
     const app = createApp(createMemoryStore());
     const health = await request(app, "GET", "/health");
@@ -199,9 +220,21 @@ describe("API v1", () => {
     expect(response.status).toBe(201);
     const result = await response.json();
     expect(result.ai_ok).toBe(false);
+    expect(result.ai_mode).toBe("heuristic");
+    expect(ProfileSchema.safeParse(result.profile).success).toBe(true);
+    expect(result.profile).not.toBeNull();
     expect(result.ats.label).toBe("orientativo");
     expect(await store.list("cvDocument")).toHaveLength(1);
     expect(await store.list("atsEvaluation")).toHaveLength(1);
+    const evaluation = await request(app, "POST", `/cv/versions/${result.version.id}/evaluate`);
+    expect(evaluation.status).toBe(201);
+    const reviewed = await evaluation.json();
+    expect(reviewed.ai_mode).toBe("heuristic");
+    expect(reviewed.findings.length).toBeGreaterThanOrEqual(3);
+    expect(reviewed.findings.length).toBeLessThanOrEqual(8);
+    const savedText = String((await store.list("cvVersion"))[0]?.text);
+    for (const finding of reviewed.findings) expect(savedText.split(/\r?\n/u)).toContain(finding.quote);
+    expect(reviewed.plan).toHaveLength(reviewed.findings.length);
   });
 
   test("citation filter discards quotes absent from the CV", () => {
@@ -221,7 +254,8 @@ describe("API v1", () => {
     expect(evaluate.status).toBe(201);
     const result = await evaluate.json();
     expect(result.evaluation.label).toBe("orientativo");
-    expect(result.review.ok).toBe(false);
+    expect(result.review.ok).toBe(true);
+    expect(result.ai_mode).toBe("heuristic");
     expect((await request(app, "GET", `/evaluations/${result.evaluation.id}`)).status).toBe(200);
     const finding = await store.insert("finding", { id: crypto.randomUUID(), evaluationId: result.evaluation.id, dimension: "evidencia", severity: "alta", quote: "palabra1", problem: "Falta evidencia", suggestion: "Añade [X]", status: "abierto" });
     expect((await request(app, "PATCH", `/findings/${finding.id}`, { status: "descartado" })).status).toBe(200);
