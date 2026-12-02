@@ -9,6 +9,7 @@ import {
   type Severity,
   api,
 } from "../lib/api";
+import { VersionDiff } from "../components/VersionDiff";
 import {
   BeforeAfterEditor,
   Button,
@@ -541,6 +542,7 @@ export function Evaluacion() {
                 );
               })}
             </ol>
+            {versions.length >= 2 && <VersionDiff versions={versions} />}
           </section>
         </aside>
       </div>
