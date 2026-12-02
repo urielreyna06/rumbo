@@ -21,6 +21,39 @@ test.describe("Rumbo E2E — O5 y reglas UI", () => {
     await expect(uploadResult.getByText(String(result.ats.score), { exact: true })).toBeVisible();
   });
 
+  test("BR-02: editar el perfil sin guardar conserva solo la versión v1", async ({ page }) => {
+    await page.goto("/");
+    const uploadResponse = page.waitForResponse((response) =>
+      response.url().endsWith("/api/v1/cv") && response.request().method() === "POST"
+    );
+    await page.getByLabel("Seleccionar archivo PDF de CV").setInputFiles(
+      resolve(import.meta.dirname, "../evals/demo-cv-daniela-rios.pdf")
+    );
+    expect((await uploadResponse).status()).toBe(201);
+
+    // The E2E server has no AI key, so provide only the extracted profile for editing.
+    await page.route("**/api/v1/cv/current", async (route) => {
+      const response = await route.fetch();
+      const current = await response.json();
+      await route.fulfill({ response, json: {
+        ...current,
+        profile: { contact: { name: "Daniela Ríos", links: [] }, summary: "Desarrolladora", experience: [], education: [], skills: [], languages: [], yearsExperience: 0, low_confidence: [] },
+      } });
+    });
+    await page.goto("/perfil");
+    const versions = page.getByRole("heading", { name: "Versiones" }).locator("..").locator("li");
+    await expect(versions).toHaveCount(1);
+    await expect(versions.first()).toContainText("v1");
+    await page.getByLabel("Nombre completo").fill("Nombre sin guardar");
+    await expect(page.getByRole("status").getByText("Cambios sin guardar")).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Nombre completo")).toHaveValue("Daniela Ríos");
+    await expect(versions).toHaveCount(1);
+    await expect(versions.first()).toContainText("v1");
+    const history = await (await page.request.get("http://127.0.0.1:3001/api/v1/cv/versions")).json();
+    expect(history.versions.map((version: { number: number }) => version.number)).toEqual([1]);
+  });
+
   test("O5 y BR-06: Radar, cuatro columnas del Kanban y Ajustes", async ({ page }) => {
     await page.goto("/radar");
     await expect(page.getByRole("heading", { name: /Radar/i })).toBeVisible();
