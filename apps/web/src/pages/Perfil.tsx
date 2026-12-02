@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Check } from "lucide-react";
 import { type Profile, api } from "../lib/api";
 import { Button, InlineAlert, Skeleton, SkillChip } from "../components/ui";
+import { EnglishCvModal } from "../components/EnglishCvModal";
 
 const LOW_CONF_HINTS: Record<string, { short: string; detail: string }> = {
   "contact.phone": {
@@ -49,6 +50,7 @@ export function Perfil() {
   const [dirty, setDirty] = useState(false);
   const [savedVersion, setSavedVersion] = useState<number | null>(null);
   const [newSkill, setNewSkill] = useState("");
+  const [englishOpen, setEnglishOpen] = useState(false);
 
   useEffect(() => {
     if (currentCv?.profile && !dirty) {
@@ -154,6 +156,9 @@ export function Perfil() {
               </Button>
             </>
           )}
+          <Button variant="secondary" onClick={() => setEnglishOpen(true)}>
+            Versión en inglés (EN)
+          </Button>
           <Button
             onClick={() => saveMutation.mutate(draft)}
             disabled={!dirty || saveMutation.isPending}
@@ -713,6 +718,7 @@ export function Perfil() {
           )}
         </aside>
       </div>
+      <EnglishCvModal open={englishOpen} onClose={() => setEnglishOpen(false)} />
     </main>
   );
 }
