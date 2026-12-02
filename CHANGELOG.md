@@ -11,6 +11,39 @@ este archivo se actualiza en cada tag.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [1.0.1] - 2026-12-01
+
+Endurecimiento posterior a la auditoría de aceptación (`docs/ACCEPTANCE-AUDIT.md`, recomendaciones R2 y R3), sin cambios de funcionalidad para el usuario.
+
+### Added
+
+- **CI R2 — evals en el job `bun`:** el workflow ejecuta `bun run evals` en cada push y PR a `main`, verificando en CI los umbrales O1 ≥ 90 %, O2 = 100 % y O3 ≥ +15 pts (`.github/workflows/ci.yml`).
+- **CI R2 — build del frontend:** el job `bun` ejecuta `bun run --cwd apps/web build`, atrapando regresiones de TypeScript/Vite de `apps/web` en CI y no solo en el build de Docker.
+- **CI R2 — umbral de cobertura RNF-10:** además de `bun test --coverage packages apps evals`, un paso dedicado corre `bun test --coverage packages/scoring` y falla si la cobertura de líneas de `packages/scoring` baja del 70 %.
+- **Pruebas R3 de requisitos Must:** casos RF-01 de rechazo `413` (archivo > 5 MB) y `422` (> 4 páginas), reintento de IA de BR-04 (salida inválida: 2 llamadas, error `AI_INVALID_OUTPUT` y 0 filas persistidas) y caso E2E de BR-02 (aplicar un hallazgo sin guardar explícitamente deja 0 versiones nuevas).
+
+### Changed
+
+- El script raíz `typecheck` incluye `apps/web`, cerrando la exclusión señalada en R2 (RNF-11/RNF-13): el typecheck de CI cubre los paquetes compartidos, la API, el MCP y el frontend.
+
+### Security
+
+- **CI R2 — escaneo de secretos sin dependencias externas:** el job `secrets` mantiene la verificación de que ningún `.env` está versionado (RNF-06) y agrega un escaneo determinista por expresiones regulares de patrones conocidos de claves y llaves privadas sobre los archivos listados por `git ls-files`. No usa acciones externas ni tokens adicionales, por lo que no introduce flakiness en repositorios privados.
+
+## [1.0.0] - 2026-12-01
+
+### Added
+
 - Plantillas de issue y pull request alineadas con el PRD §7.3 (`.github/`).
 - Workflow de CI con permisos mínimos: typecheck y pruebas con Bun, pytest del crawler cuando está presente y verificación de que `.env` no está en el repositorio (`.github/workflows/ci.yml`).
 - **M1–M4 integrados en `main` (PRs #1–#4):** servidor MCP con 9 herramientas (`apps/mcp`), servicio crawler FastAPI con JobSpy/Scrapling HTTP/fixtures Panamá (`services/crawler`), interfaz React 19 + Tailwind v4 con las 6 pantallas (`apps/web`) y API REST `/api/v1` con 17 endpoints + esquema Drizzle de 10 tablas (`apps/api`).
@@ -44,5 +77,7 @@ Versión lista para la Fase 1 (requerimientos, backlog y arquitectura, 28–29 n
 
 - `.env` fuera del repositorio (`.gitignore`) y verificación automática en CI (RNF-06); solo `.env.example` se versiona.
 
-[Unreleased]: https://github.com/OWNER/REPO/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/OWNER/REPO/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/OWNER/REPO/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/OWNER/REPO/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/OWNER/REPO/releases/tag/v0.1.0

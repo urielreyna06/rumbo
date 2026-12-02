@@ -197,3 +197,17 @@ Se completa el 13 de diciembre (PRD §7.1). Valores medidos y registrados el 202
 | Resultado | `docs/O4-CRAWL-REPORT.md`: JobSpy bloqueado por `https://apis.indeed.com/robots.txt` (`Disallow: /`), sin POST ni vacantes reales; preflight 0.628806 s. Fixture: 17 `found`, 17 `returned`, 0.007280 s y 7/10 relevantes. O4 no cumplido; D1 pendiente de fuente real permitida. `specs/acceptance-criteria.md`: O5 apunta a `e2e/rumbo-o5.spec.ts`. |
 | Correcciones humanas | Ninguna |
 | Lecciones | Comprobar el `robots.txt` del host real usado por JobSpy (`apis.indeed.com`) antes de acceder; distinguir los resultados del fixture de vacantes reales y del registro persistido `crawl_run`. |
+
+### #12 · 2026-12-01 · DevOps y QA (endurecimiento v1.0.1: CI R2 y pruebas R3)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | DevOps y documentación (rol DevOps y QA para el endurecimiento) |
+| Herramienta y modelo | Muse Code · `muse-wonder-1.0` |
+| Issue / PR | Endurecimiento `v1.0.1` R2/R3 desde `docs/ACCEPTANCE-AUDIT.md`; PR pendiente de apertura |
+| Rama | `ci/v101-r2-hardening` |
+| Tarea | Endurecer la CI (R2) y documentar la versión `1.0.1`, tocando solo `.github/workflows/ci.yml`, `CHANGELOG.md` y `specs/ai-log.md` |
+| Resumen del prompt | Leer la CI, la auditoría de aceptación, el changelog, este registro y `package.json`. Sin ejecutar comandos de shell ni tocar código o pruebas: agregar a la CI los evals, el build web, el umbral de cobertura de scoring y el escaneo de secretos; mover `[Unreleased]` a `1.0.0`, crear la sección `1.0.1` y anexar esta entrada sin reescribir las anteriores. |
+| Resultado | `.github/workflows/ci.yml`: el job `bun` (en `ubuntu-latest`, con `permissions: contents: read` sin cambios) conserva `bun test --coverage packages apps evals` y suma `bun run evals` (O1 ≥ 90 %, O2 = 100 %, O3 ≥ +15 pts), `bun run --cwd apps/web build` y un paso RNF-10 que corre `bun test --coverage packages/scoring` y falla si la cobertura de líneas baja del 70 %; el job `secrets` conserva la verificación de `.env` no versionado (RNF-06) y suma un escaneo determinista por expresiones regulares de patrones de secretos sobre `git ls-files`, sin acciones externas ni tokens. `CHANGELOG.md`: nueva sección `[1.0.1] - 2026-12-01` (CI R2, pruebas R3 de RF-01 `413`/`422`, BR-04 y BR-02 E2E, y `apps/web` en el `typecheck` raíz) y sección `[1.0.0] - 2026-12-01` con los ítems que estaban en `[Unreleased]`, que queda vacía. Sin comandos ejecutados en esta sesión por instrucción expresa; la verificación queda a cargo de la propia CI al abrir el PR. |
+| Correcciones humanas | Ninguna |
+| Lecciones | Un escaneo de secretos con expresiones regulares propias sobre `git ls-files` es determinista y no depende de acciones externas ni de tokens en repositorios privados; los patrones dentro del propio workflow deben escribirse con clases de caracteres y excluir ese archivo para no auto-detectarse. |
