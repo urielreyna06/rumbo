@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ExternalLink, Loader2, Minus, SearchX } from "lucide-react";
 import { type JobItem, type Modality, api, bandFromScore } from "../lib/api";
 import { Button, CategoryBar, InlineAlert, Skeleton, bandStyle } from "../components/ui";
+import { TailorModal } from "../components/TailorModal";
 
 const MODALITY_LABELS: Record<Modality, string> = {
   presencial: "Presencial",
@@ -35,6 +36,7 @@ export function Radar() {
     remoto: true,
   });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [tailorJobId, setTailorJobId] = useState<string | null>(null);
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteTitle, setPasteTitle] = useState("");
@@ -525,8 +527,11 @@ export function Radar() {
               </div>
             )}
 
-            {/* Actions: NEVER a "Postular" button — only Guardar en el tablero + external source link */}
+            {/* Acciones de la vacante: adaptar CV, guardar en el tablero y consultar la fuente. */}
             <div className="flex gap-2.5 flex-wrap items-center">
+              <Button variant="secondary" onClick={() => setTailorJobId(selectedJob.id)} disabled={!currentCv?.version}>
+                Adaptar CV a esta vacante
+              </Button>
               {!savedIds[selectedJob.id] ? (
                 <Button
                   onClick={() => saveToBoardMutation.mutate(selectedJob.id)}
@@ -567,6 +572,7 @@ export function Radar() {
           </article>
         </div>
       )}
+      {tailorJobId && <TailorModal jobId={tailorJobId} onClose={() => setTailorJobId(null)} />}
     </main>
   );
 }
