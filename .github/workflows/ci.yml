@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   bun:
-    name: Bun · typecheck + tests
+    name: Bun · typecheck + tests + evals + build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -43,6 +43,30 @@ jobs:
       - name: Pruebas con cobertura
         if: hashFiles('package.json') != ''
         run: bun test --coverage packages apps evals
+
+      - name: Evals O1/O2/O3 (R2)
+        if: hashFiles('package.json') != ''
+        run: bun run evals
+
+      - name: Build de apps/web
+        if: hashFiles('package.json') != ''
+        run: bun run --cwd apps/web build
+
+      - name: Cobertura de packages/scoring ≥ 70 % (RNF-10)
+        if: hashFiles('package.json') != ''
+        run: |
+          set -o pipefail
+          bun test --coverage packages/scoring 2>&1 | tee coverage-scoring.txt
+          line_pct="$(awk -F'|' '/All files/ { gsub(/ /, "", $3); print $3 }' coverage-scoring.txt | tail -n 1)"
+          if [ -z "$line_pct" ]; then
+            echo "::error::No se pudo leer el porcentaje de lineas de 'All files' en la salida de cobertura de Bun."
+            exit 1
+          fi
+          echo "Cobertura de lineas de packages/scoring: ${line_pct}% (umbral RNF-10: 70%)."
+          awk -v pct="$line_pct" 'BEGIN { exit (pct + 0 >= 70 ? 0 : 1) }' || {
+            echo "::error::Cobertura de packages/scoring ${line_pct}% por debajo del umbral RNF-10 (70%)."
+            exit 1
+          }
 
   crawler:
     name: Python · crawler pytest
@@ -79,7 +103,7 @@ jobs:
         run: echo "::notice::services/crawler aun no existe; se omite pytest (Fase 1)."
 
   secrets:
-    name: Secretos · .env no versionado
+    name: Secretos · .env no versionado + escaneo de patrones
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -94,3 +118,15 @@ jobs:
             exit 1
           fi
           echo "OK: ningun .env esta tracked (solo se permite .env.example)."
+
+      - name: Escaneo determinista de patrones de secretos (RNF-06)
+        run: |
+          # Patrones con clases de caracteres para no auto-detectar este workflow.
+          pattern='sk[-]ant[-]|ghp[_]|AKIA[0-9A-Z]{16}|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY'
+          matches="$(git ls-files -z | grep -zv '^\.github/workflows/ci\.yml$' | xargs -0 grep -I -n -E "$pattern" 2>/dev/null || true)"
+          if [ -n "$matches" ]; then
+            echo "::error::Posible(s) secreto(s) en archivos versionados:"
+            echo "$matches"
+            exit 1
+          fi
+          echo "OK: sin patrones de secretos conocidos en archivos tracked."
