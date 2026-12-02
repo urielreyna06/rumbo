@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { DndContext, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { ChevronLeft, ChevronRight, ExternalLink, GripVertical, Plus } from "lucide-react";
@@ -10,6 +10,7 @@ import {
   bandFromScore,
 } from "../lib/api";
 import { Button, InlineAlert, Skeleton, bandStyle } from "../components/ui";
+import { InterviewDrawer } from "../components/InterviewDrawer";
 
 const COLUMNS: {
   key: AppStatus;
@@ -95,6 +96,8 @@ export function Tablero() {
   const [notesDraft, setNotesDraft] = useState<string | null>(null);
   const [notesStatus, setNotesStatus] = useState("");
   const [newOpen, setNewOpen] = useState(false);
+  const [interviewApp, setInterviewApp] = useState<ApplicationItem | null>(null);
+  const closeInterview = useCallback(() => setInterviewApp(null), []);
   const [newCompany, setNewCompany] = useState("");
   const [newTitle, setNewTitle] = useState("");
   const [newUrl, setNewUrl] = useState("");
@@ -284,6 +287,14 @@ export function Tablero() {
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
+        <button
+          type="button"
+          onClick={() => setInterviewApp(card)}
+          aria-label={`Practicar entrevista: ${card.title} en ${card.company}`}
+          className="self-start px-2.5 py-1 rounded-[6px] border border-accent text-accent text-[12px] font-semibold hover:bg-accent-soft"
+        >
+          Practicar entrevista
+        </button>
       </article>
     );
   }
@@ -590,6 +601,7 @@ export function Tablero() {
           )}
         </aside>
       </div>
+      <InterviewDrawer open={interviewApp !== null} onClose={closeInterview} application={interviewApp} />
     </main>
   );
 }
