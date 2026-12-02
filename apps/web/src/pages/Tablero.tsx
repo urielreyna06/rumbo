@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, ExternalLink, Plus } from "lucide-react";
+import { DndContext, PointerSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
+import { ChevronLeft, ChevronRight, ExternalLink, GripVertical, Plus } from "lucide-react";
 import {
   type AppStatus,
   type ApplicationItem,
+  type ApplicationsResponse,
   api,
   bandFromScore,
 } from "../lib/api";
@@ -58,8 +60,36 @@ function statusLabel(st: AppStatus): string {
   return COLUMNS.find((c) => c.key === st)?.name ?? st;
 }
 
+function DraggableCard({ card, colIndex, renderCard }: {
+  card: ApplicationItem;
+  colIndex: number;
+  renderCard: (card: ApplicationItem, colIndex: number, drag: ReturnType<typeof useDraggable>) => React.ReactNode;
+}) {
+  const drag = useDraggable({ id: card.id, data: { status: card.status } });
+  return renderCard(card, colIndex, drag);
+}
+
+function DroppableColumn({ id, name, count, children }: {
+  id: AppStatus;
+  name: string;
+  count: string | number;
+  children: React.ReactNode;
+}) {
+  const { isOver, setNodeRef } = useDroppable({ id });
+  return (
+    <section
+      ref={setNodeRef}
+      aria-label={`${name}, ${count} tarjetas`}
+      className={`flex flex-col gap-2.5 p-3 rounded-[14px] bg-surface-2 min-h-[420px] ${isOver ? "ring-2 ring-accent/40" : ""}`}
+    >
+      {children}
+    </section>
+  );
+}
+
 export function Tablero() {
   const queryClient = useQueryClient();
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileCol, setMobileCol] = useState<AppStatus>("por_aplicar");
   const [notesDraft, setNotesDraft] = useState<string | null>(null);
@@ -97,10 +127,40 @@ export function Tablero() {
   const moveMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: AppStatus }) =>
       api.updateApplication(id, { status }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["applications"] });
+    onMutate: async ({ id, status }) => {
+      await queryClient.cancelQueries({ queryKey: ["applications"] });
+      const previous = queryClient.getQueryData<ApplicationsResponse>(["applications"]);
+      queryClient.setQueryData<ApplicationsResponse>(["applications"], (current) => {
+        if (!current) return current;
+        const card = Object.values(current.columns).flat().find((item) => item.id === id);
+        if (!card || card.status === status) return current;
+        return {
+          ...current,
+          columns: {
+            ...current.columns,
+            [card.status]: current.columns[card.status].filter((item) => item.id !== id),
+            [status]: [...current.columns[status], { ...card, status }],
+          },
+        };
+      });
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) queryClient.setQueryData(["applications"], context.previous);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: ["applications"] });
     },
   });
+
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    if (!over) return;
+    const targetCol = COLUMNS.find((col) => col.key === over.id)?.key;
+    const sourceCol = active.data.current?.status as AppStatus | undefined;
+    if (targetCol && sourceCol && targetCol !== sourceCol) {
+      moveMutation.mutate({ id: String(active.id), status: targetCol });
+    }
+  }
 
   const notesMutation = useMutation({
     mutationFn: ({ id, notes }: { id: string; notes: string }) =>
@@ -141,7 +201,7 @@ export function Tablero() {
     createMutation.mutate();
   }
 
-  function renderCard(card: ApplicationItem, colIndex: number) {
+  function renderCard(card: ApplicationItem, colIndex: number, drag?: ReturnType<typeof useDraggable>) {
     const scoreBand =
       card.match_score !== null ? bandStyle(bandFromScore(card.match_score)) : null;
     const isSelected = card.id === selectedId;
@@ -151,10 +211,24 @@ export function Tablero() {
     return (
       <article
         key={card.id}
-        className={`flex flex-col gap-2.5 p-3.5 rounded-[10px] bg-surface shadow-card ${
+        ref={drag?.setNodeRef}
+        style={drag?.transform ? { transform: `translate3d(${drag.transform.x}px, ${drag.transform.y}px, 0)`, zIndex: 10 } : undefined}
+        className={`relative flex flex-col gap-2.5 p-3.5 rounded-[10px] bg-surface shadow-card ${
           isSelected ? "border-2 border-accent" : "border border-line"
         }`}
       >
+        {drag && (
+          <span
+            {...drag.listeners}
+            {...drag.attributes}
+            aria-hidden="true"
+            tabIndex={-1}
+            className="absolute top-2 right-2 p-1 text-ink-3 cursor-grab active:cursor-grabbing touch-none"
+            title="Arrastrar tarjeta"
+          >
+            <GripVertical className="w-4 h-4" aria-hidden="true" />
+          </span>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -163,7 +237,7 @@ export function Tablero() {
             setNotesStatus("");
           }}
           aria-label={`Ver detalle: ${card.title} en ${card.company}`}
-          className="flex flex-col gap-1 p-0 border-0 bg-transparent text-ink text-left cursor-pointer"
+          className={`flex flex-col gap-1 p-0 border-0 bg-transparent text-ink text-left cursor-pointer ${drag ? "pr-6" : ""}`}
         >
           <span className="flex justify-between gap-2 w-full items-center">
             <span className="text-[13px] font-medium text-ink-2 truncate">{card.company}</span>
@@ -337,15 +411,17 @@ export function Tablero() {
       <div className="flex flex-wrap gap-5 items-start">
         {/* Desktop 4-column Kanban */}
         <div className="hidden md:block flex-[999_1_720px] min-w-0 overflow-x-auto">
+          <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragEnd={handleDragEnd}>
           <div className="grid grid-cols-4 gap-3.5 min-w-[760px]">
             {COLUMNS.map((col, colIdx) => {
               const cards = data?.columns[col.key] ?? [];
               const count = isLoading || isError ? "–" : cards.length;
               return (
-                <section
+                <DroppableColumn
                   key={col.key}
-                  aria-label={`${col.name}, ${count} tarjetas`}
-                  className="flex flex-col gap-2.5 p-3 rounded-[14px] bg-surface-2 min-h-[420px]"
+                  id={col.key}
+                  name={col.name}
+                  count={count}
                 >
                   <div className="flex justify-between items-center px-1.5 py-1">
                     <h2 className="m-0 flex items-center gap-2 text-[14px] font-semibold text-ink">
@@ -374,11 +450,14 @@ export function Tablero() {
                     </p>
                   )}
 
-                  {!isLoading && !isError && cards.map((card) => renderCard(card, colIdx))}
-                </section>
+                  {!isLoading && !isError && cards.map((card) => (
+                    <DraggableCard key={card.id} card={card} colIndex={colIdx} renderCard={renderCard} />
+                  ))}
+                </DroppableColumn>
               );
             })}
           </div>
+          </DndContext>
         </div>
 
         {/* Mobile single active column */}
