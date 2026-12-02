@@ -6,6 +6,7 @@ import { evaluateAts, hasUnresolvedPlaceholders, isScannedPdfText, scoreJobMatch
 import type { Store, Row } from "../db/store";
 import { AiFailure, createAi } from "../services/ai";
 import { extractProfileHeuristic, reviewCvHeuristic } from "../services/fallback";
+import { probeServiceHealth } from "../services/health";
 
 const ID = z.uuid();
 const EMPTY_PROFILE: Profile = { contact: {}, summary: "", experience: [], education: [], skills: [], languages: [], yearsExperience: 0 };
@@ -72,8 +73,12 @@ export function createV1(store: Store) {
   app.get("/health", async (c) => {
     const db = await store.ready();
     const calls = db ? await store.list("aiCall").catch(() => []) : [];
+    const [mcp, crawler] = await Promise.all([
+      probeServiceHealth(process.env.MCP_URL),
+      probeServiceHealth(process.env.CRAWLER_URL ?? process.env.MCP_URL),
+    ]);
     const month = ISO().slice(0, 7);
-    return c.json({ status: db ? "ok" : "degraded", services: { api: "ok", db: db ? "ok" : "down", mcp: process.env.MCP_URL ? "ok" : "degraded", crawler: process.env.MCP_URL ? "ok" : "degraded", ai: process.env.ANTHROPIC_API_KEY ? "ok" : "degraded" }, ai_cost_usd: { month: calls.filter((row) => String(row.createdAt).startsWith(month)).reduce((sum, row) => sum + Number(row.costUsd), 0), limit: Number(process.env.MAX_AI_BUDGET_USD ?? 5) } });
+    return c.json({ status: db ? "ok" : "degraded", services: { api: "ok", db: db ? "ok" : "down", mcp, crawler, ai: process.env.ANTHROPIC_API_KEY ? "ok" : "degraded" }, ai_cost_usd: { month: calls.filter((row) => String(row.createdAt).startsWith(month)).reduce((sum, row) => sum + Number(row.costUsd), 0), limit: Number(process.env.MAX_AI_BUDGET_USD ?? 5) } });
   });
   app.post("/cv", async (c) => {
     const length = Number(c.req.header("content-length") ?? 0);

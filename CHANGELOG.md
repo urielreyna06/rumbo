@@ -21,6 +21,15 @@ este archivo se actualiza en cada tag.
 
 ### Security
 
+## [1.1.0] - 2026-12-01
+
+### Added
+
+- **HU-01 (`#11`, PR #22):** fallback determinista RNF-05 completo (`apps/api/src/services/fallback.ts`) que extrae perfil editable y genera 3–8 hallazgos con citas literales verificadas y `[corchetes]` incluso sin `ANTHROPIC_API_KEY`.
+- **HU-02 (`#12`, PR #23):** arrastrar y soltar en el Tablero Kanban (`@dnd-kit/core`, RF-25) con actualización optimista, rollback ante error y botones de teclado intactos.
+- **HU-03 (`#13`, PR #21):** ping real con timeout en `GET /api/v1/health` (`probeServiceHealth`) y comparador visual línea a línea `VersionDiff` (`v1 → v2`) con etiqueta «orientativo» en `/evaluacion`.
+- **HU-04 (`#14`, PR #24):** adaptadores públicos HTTP JSON (`RemotiveAdapter`, `ArbeitnowAdapter`, `MultiSourceAdapter`) en `services/crawler/` (28 pruebas offline) y corrida real en vivo documentada en `docs/O4-CRAWL-REPORT.md` (20 vacantes reales en 3.08 s).
+
 ## [1.0.1] - 2026-12-01
 
 Endurecimiento posterior a la auditoría de aceptación (`docs/ACCEPTANCE-AUDIT.md`, recomendaciones R2 y R3), sin cambios de funcionalidad para el usuario.

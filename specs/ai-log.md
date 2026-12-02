@@ -171,6 +171,20 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Ninguna |
 | Lecciones | El guion de demo debe ensayarse con el fallback RNF-05 (sin `ANTHROPIC_API_KEY`) además del camino feliz: la degradación sin clave es parte del diseño y puede aparecer en vivo el día de la defensa |
 
+### #13 · 2026-12-01 · Desarrollador y UX/UI (Milestone `v1.1.0`: HU-01 a HU-04)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | Desarrollador / UX/UI (Codex en HU-01, HU-02 y HU-04; Muse Code en HU-03; integración por Orquestador) |
+| Herramienta y modelo | Codex · `gpt-6-sol`, Muse Code · `muse-wonder-1.0`, Antigravity · `gemini-4-neon` |
+| Issue / PR | Issues `#11`–`#14` · PRs `#21`–`#24` |
+| Rama | `feat/hu01-deterministic-fallback`, `feat/hu02-kanban-dnd`, `feat/hu03-health-ping-version-diff`, `feat/hu04-live-job-sources` → `main` (`v1.1.0`) |
+| Tarea | Implementar y verificar el Milestone `v1.1.0` completo (fallback determinista RNF-05, Kanban DnD RF-25, ping real `/health` + `VersionDiff` y fuentes públicas Remotive/Arbeitnow + `multi`) |
+| Resumen del prompt | Delegar las 4 HUs en worktrees hermanos sin solapamiento de archivos, respetar BR-01..BR-08, validar con `typecheck`, `bun run test`, `bun run --cwd apps/web build`, `pytest` y `test:e2e`, y etiquetar `v1.1.0`. |
+| Resultado | PRs `#21`–`#24` fusionados en `main` cerrando `#11`–`#14`; `probeServiceHealth` conectado en `GET /health`; `bun run test`: **56 pass, 0 fail**; `services/crawler` `pytest`: **28 passed**; corrida en vivo O4: **20 vacantes reales en 3.08 s**; `bun run --cwd apps/web build` y `typecheck` (5 proyectos): exit 0; tag `v1.1.0` publicado. |
+| Correcciones humanas | Uriel aprobó el backlog estructurado (`HU-01`–`HU-10`) y pidió usar Milestones de release + labels técnicos en lugar de `ola-1`/`ola-2`. |
+| Lecciones | Separar estrictamente los archivos por worktree permitió fusionar 4 PRs en paralelo con 0 conflictos y conectar `probeServiceHealth` en 2 líneas tras el merge. |
+
 ## Resumen al cierre
 
 Se completa el 13 de diciembre (PRD §7.1). Valores medidos y registrados el 2026-12-01 en las entradas `#7` a `#9` y en la tabla «Resultados verificados (O1–O6)» del `README.md`.
