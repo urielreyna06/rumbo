@@ -21,6 +21,14 @@ este archivo se actualiza en cada tag.
 
 ### Security
 
+## [1.2.0] - 2026-12-02
+
+### Added
+
+- **HU-05 (`#15`, PR #26):** adaptador de CV por vacante (`POST /api/v1/jobs/:id/tailor`, `apps/api/src/services/tailor.ts`, `TailorModal.tsx` en Radar) respetando BR-01/BR-02 y bloqueo de `[corchetes]`.
+- **HU-06 (`#16`, PR #25):** versión del CV en inglés (`POST /api/v1/cv/current/translate`, `apps/api/src/services/translate.ts`, `EnglishCvModal.tsx` en Perfil) preservando fechas y empresas exactas sin sobrescribir el CV en español.
+- **HU-07 (`#17`, PR #27):** simulador de entrevistas ES/EN (`POST/GET /api/v1/interviews`, `0002_interview_session.sql`, `interview.ts`, `InterviewDrawer.tsx` en Tablero) con 5 preguntas (3 técnicas + 2 conductuales STAR) y evaluación determinista RNF-05.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

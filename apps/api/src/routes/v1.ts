@@ -7,6 +7,9 @@ import type { Store, Row } from "../db/store";
 import { AiFailure, createAi } from "../services/ai";
 import { extractProfileHeuristic, reviewCvHeuristic } from "../services/fallback";
 import { probeServiceHealth } from "../services/health";
+import { tailorCvForJob } from "../services/tailor";
+import { translateCvToEnglish } from "../services/translate";
+import { createInterviewService } from "../services/interview";
 
 const ID = z.uuid();
 const EMPTY_PROFILE: Profile = { contact: {}, summary: "", experience: [], education: [], skills: [], languages: [], yearsExperience: 0 };
@@ -27,6 +30,7 @@ const latest = (rows: Row[]) => [...rows].sort((a, b) => Number(b.number) - Numb
 export function createV1(store: Store) {
   const app = new Hono();
   const ai = createAi(store);
+  const interviews = createInterviewService();
   async function current(): Promise<{ cv: Row; version: Row }> {
     const cv = [...await store.list("cvDocument")].sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)))[0];
     if (!cv) error("NO_ACTIVE_CV", "No hay un CV activo.", 404);
@@ -243,6 +247,47 @@ export function createV1(store: Store) {
     if (input.status) await store.insert("applicationEvent", { id: newId(), applicationId: id, fromStatus: prior.status, toStatus: input.status, at: ISO() });
     const events = by(await store.list("applicationEvent"), "applicationId", id).sort((a, b) => String(a.at).localeCompare(String(b.at))).map((item) => ({ from_status: item.fromStatus, to_status: item.toStatus, at: item.at }));
     return c.json({ application: { ...row, job_id: row!.jobId, created_at: row!.createdAt, updated_at: row!.updatedAt }, events });
+  });
+  app.post("/jobs/:id/tailor", async (c) => {
+    const id = uuid(c.req.param("id"));
+    const job = await store.get("job", id);
+    if (!job) error("NOT_FOUND", "Vacante no encontrada.", 404);
+    const { version } = await current();
+    const input: Job & { id: string } = { id: String(job.id), url: String(job.url), title: String(job.title), company: String(job.company), location: job.location as string | null, modality: job.modality as Job["modality"], description: String(job.description), requiredSkills: job.requiredSkillsJson as string[] | null, source: String(job.source) };
+    const result = await tailorCvForJob({ cvText: String(version.text), profile: (version.profileJson as Profile | null) ?? EMPTY_PROFILE, job: input });
+    return c.json(result);
+  });
+  app.post("/cv/current/translate", async (c) => {
+    await body(c, z.object({ target_lang: z.literal("en").default("en") }));
+    const { version } = await current();
+    const result = await translateCvToEnglish({ cvText: String(version.text), profile: (version.profileJson as Profile | null) ?? EMPTY_PROFILE });
+    return c.json(result);
+  });
+  app.post("/interviews", async (c) => {
+    const input = await body(c, z.object({ application_id: z.string().min(1), job_id: z.string().nullable().optional(), role_title: z.string().min(1), company: z.string().min(1), language: z.enum(["es", "en"]).default("es"), matched_skills: z.array(z.string()).optional(), gap_skills: z.array(z.string()).optional() }));
+    const version = await activeVersion();
+    const profile = (version?.profileJson as Profile | null) ?? EMPTY_PROFILE;
+    const job = input.job_id ? await store.get("job", input.job_id).catch(() => null) : null;
+    const jobSkills = (job?.requiredSkillsJson as string[] | null) ?? [];
+    const profileSkills = new Set(profile.skills.map((s) => s.toLowerCase()));
+    const matched = input.matched_skills ?? jobSkills.filter((s) => profileSkills.has(s.toLowerCase()));
+    const gaps = input.gap_skills ?? jobSkills.filter((s) => !profileSkills.has(s.toLowerCase()));
+    const session = interviews.createSession({ ...input, job_id: input.job_id ?? null, cv_version_id: version ? String(version.id) : null, matched_skills: matched, gap_skills: gaps });
+    return c.json({ session }, 201);
+  });
+  app.get("/interviews/:id", async (c) => {
+    const session = interviews.getSession(c.req.param("id"));
+    if (!session) error("NOT_FOUND", "Sesión de entrevista no encontrada.", 404);
+    return c.json({ session });
+  });
+  app.post("/interviews/:id/answer", async (c) => {
+    const input = await body(c, z.object({ question_id: z.string().min(1), answer: z.string().min(1) }));
+    try {
+      const turn = interviews.submitAnswer(c.req.param("id"), input.question_id, input.answer);
+      return c.json({ turn }, 201);
+    } catch (cause) {
+      error("VALIDATION_ERROR", cause instanceof Error ? cause.message : "No se pudo evaluar la respuesta.", 400);
+    }
   });
   app.delete("/me/data", async (c) => {
     await body(c, z.object({ confirm: z.literal("BORRAR") }));

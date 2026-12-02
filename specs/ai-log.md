@@ -185,6 +185,20 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Uriel aprobó el backlog estructurado (`HU-01`–`HU-10`) y pidió usar Milestones de release + labels técnicos en lugar de `ola-1`/`ola-2`. |
 | Lecciones | Separar estrictamente los archivos por worktree permitió fusionar 4 PRs en paralelo con 0 conflictos y conectar `probeServiceHealth` en 2 líneas tras el merge. |
 
+### #14 · 2026-12-02 · Desarrollador (Milestone `v1.2.0`: HU-05 a HU-07)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | Desarrollador (Codex en HU-05 y HU-07; Muse Code en HU-06; integración de rutas por Orquestador) |
+| Herramienta y modelo | Codex · `gpt-6-sol`, Muse Code · `muse-wonder-1.0`, Antigravity · `gemini-4-neon` |
+| Issue / PR | Issues `#15`–`#17` · PRs `#25`–`#27` |
+| Rama | `feat/hu05-cv-tailor`, `feat/hu06-cv-english`, `feat/hu07-interview-simulator` → `main` (`v1.2.0`) |
+| Tarea | Implementar y conectar el Milestone `v1.2.0` (adaptador de CV por vacante, traducción ES→EN fiel y simulador de entrevistas ES/EN con STAR) |
+| Resumen del prompt | Delegar las 3 HUs en worktrees hermanos sin solapamiento de archivos, respetar BR-01/BR-02/BR-06 y RNF-05, verificar `typecheck`, `bun run test`, `apps/web build`, integrar las 5 rutas en `v1.ts` y etiquetar `v1.2.0`. |
+| Resultado | PRs `#25`–`#27` fusionados en `main` cerrando `#15`–`#17`; 5 nuevos endpoints conectados en `apps/api/src/routes/v1.ts`; `bun run typecheck` (5 proyectos), `bun run test`, `bun run evals` y `apps/web build` en exit 0; tag `v1.2.0` publicado. |
+| Correcciones humanas | Orquestador ajustó un cast de `fetch` en `translate.test.ts` (`as unknown as typeof fetch`). |
+| Lecciones | Aislar servicios nuevos en módulos dedicados y diferir el wiring de `v1.ts` al cierre del milestone mantiene 0 conflictos al fusionar 3 PRs fullstack en paralelo. |
+
 ## Resumen al cierre
 
 Se completa el 13 de diciembre (PRD §7.1). Valores medidos y registrados el 2026-12-01 en las entradas `#7` a `#9` y en la tabla «Resultados verificados (O1–O6)» del `README.md`.
