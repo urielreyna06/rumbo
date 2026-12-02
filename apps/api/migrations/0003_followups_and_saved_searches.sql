@@ -1,0 +1,12 @@
+ALTER TABLE application ADD COLUMN IF NOT EXISTS follow_up_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS saved_search (
+  id UUID PRIMARY KEY,
+  query TEXT NOT NULL,
+  location TEXT NOT NULL DEFAULT 'Panamá',
+  source TEXT NOT NULL DEFAULT 'multi',
+  interval_hours INTEGER NOT NULL DEFAULT 24,
+  enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  last_run_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
