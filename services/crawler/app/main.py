@@ -13,6 +13,8 @@ Adapter selection (``CrawlRequest.source``, default ``fixture``):
 - ``fixture``: deterministic offline Panama demo dataset (no network).
 - ``scrapling``: Scrapling HTTP Fetcher on ``portal_url`` (robots.txt aware).
 - ``jobspy``: python-jobspy / Indeed Panama (optional extra).
+- ``remotive`` / ``arbeitnow``: public JSON APIs over HTTPS.
+- ``multi``: both public APIs; Panama fixtures supplement a sparse result.
 
 Only the HTTP ``Fetcher`` is used; never ``StealthyFetcher`` or browsers.
 """
@@ -31,6 +33,7 @@ from fastapi.responses import JSONResponse
 from app import __version__
 from app.adapters.base import JobSourceAdapter, deduplicate_jobs
 from app.adapters.fixture_adapter import FixtureJobSourceAdapter
+from app.adapters.public_api_adapter import RemotiveAdapter, ArbeitnowAdapter, MultiSourceAdapter
 from app.adapters.jobspy_adapter import JobSpyAdapter, JobSpyUnavailableError
 from app.adapters.scrapling_adapter import (
     RobotsDisallowedError,
@@ -62,6 +65,12 @@ def _build_adapter(payload: CrawlRequest) -> JobSourceAdapter:
         return ScraplingPortalAdapter(portal_url=payload.portal_url)
     if payload.source == "jobspy":
         return JobSpyAdapter()
+    if payload.source == "remotive":
+        return RemotiveAdapter()
+    if payload.source == "arbeitnow":
+        return ArbeitnowAdapter()
+    if payload.source == "multi":
+        return MultiSourceAdapter()
     return FixtureJobSourceAdapter()
 
 
@@ -150,6 +159,9 @@ def create_app(
 
         # BR-07 dedup by canonical URL + BR-08 hard cap, whatever the source sent.
         jobs = deduplicate_jobs(list(raw_jobs), max_jobs=MAX_JOBS_PER_RUN)[:limit]
+        if payload.source == "multi" and any(job.source == "fixture" for job in jobs):
+            fallback_used = True
+            warning = "Las fuentes públicas devolvieron menos de 20 vacantes; se añadieron vacantes de demostración de Panamá."
         return CrawlResponse(
             query=payload.query,
             location=payload.location,

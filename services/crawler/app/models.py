@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 Modality = Literal["presencial", "hibrido", "remoto"]
-SourceName = Literal["fixture", "jobspy", "scrapling"]
+SourceName = Literal["fixture", "jobspy", "scrapling", "remotive", "arbeitnow", "multi"]
 
 
 class CrawlRequest(BaseModel):
@@ -44,7 +44,7 @@ class CrawlResponse(BaseModel):
     returned: int = Field(ge=0, description="Jobs after BR-07 dedup and BR-08 cap (<= 50)")
     fallback_used: bool = Field(
         default=False,
-        description="True when live source failed and Panama demo fixtures were returned (RNF-05)",
+        description="True when Panama demo fixtures were returned after live failure or sparse live results (RNF-05)",
     )
     warning: str | None = Field(default=None)
     jobs: list[NormalizedJob] = Field(default_factory=list)
