@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Check, FileUp, Loader2 } from "lucide-react";
 import { ApiError, type UploadCvResponse, api, bandLabel } from "../lib/api";
 import { Button, bandStyle } from "../components/ui";
@@ -9,6 +9,7 @@ type UploadState = "vacio" | "cargando" | "error" | "exito";
 
 export function Inicio() {
   const queryClient = useQueryClient();
+  const { data: applications } = useQuery({ queryKey: ["applications"], queryFn: () => api.getApplications() });
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [state, setState] = useState<UploadState>("vacio");
   const [dragging, setDragging] = useState(false);
@@ -118,6 +119,16 @@ export function Inicio() {
   const score = result?.ats?.score ?? 68;
   const band = result?.ats?.band ?? "medio";
   const bStyle = bandStyle(band);
+  const now = Date.now();
+  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+  const pendingCount = Object.values(applications?.columns ?? {}).flat().filter((card) => {
+    if (card.status === "descartada") return false;
+    const due = "follow_up_at" in card && typeof card.follow_up_at === "string"
+      ? Date.parse(card.follow_up_at) : NaN;
+    if (Number.isFinite(due) && due <= now) return true;
+    const updated = Date.parse(card.updated_at);
+    return card.status === "aplicada" && Number.isFinite(updated) && now - updated > sevenDaysMs;
+  }).length;
 
   return (
     <main className="w-full max-w-[1120px] mx-auto px-5 sm:px-8 py-10 pb-14 flex flex-wrap gap-8 items-start">
@@ -134,6 +145,13 @@ export function Inicio() {
             líneas conviene mejorar.
           </p>
         </div>
+
+        {pendingCount > 0 && (
+          <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line bg-accent-soft p-3 text-[13px] text-ink">
+            <span>{pendingCount} {pendingCount === 1 ? "postulación necesita" : "postulaciones necesitan"} seguimiento.</span>
+            <Link to="/tablero" className="font-semibold text-accent underline focus-visible:outline-2">Ver tablero</Link>
+          </div>
+        )}
 
         <input
           ref={inputRef}
