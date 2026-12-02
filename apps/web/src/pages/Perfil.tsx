@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Check } from "lucide-react";
 import { type Profile, api } from "../lib/api";
+import { downloadPortfolioHtml, openPrintableResume } from "../lib/exportHtml";
 import { Button, InlineAlert, Skeleton, SkillChip } from "../components/ui";
 import { EnglishCvModal } from "../components/EnglishCvModal";
 
@@ -158,6 +159,12 @@ export function Perfil() {
           )}
           <Button variant="secondary" onClick={() => setEnglishOpen(true)}>
             Versión en inglés (EN)
+          </Button>
+          <Button variant="secondary" onClick={() => openPrintableResume(draft)}>
+            Imprimir / PDF
+          </Button>
+          <Button variant="secondary" onClick={() => downloadPortfolioHtml(draft)}>
+            Portafolio HTML
           </Button>
           <Button
             onClick={() => saveMutation.mutate(draft)}
