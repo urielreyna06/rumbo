@@ -8,7 +8,9 @@ on an offline fixture, and GET /health. No network and no browser binaries.
 from __future__ import annotations
 
 import sys
+import asyncio
 from pathlib import Path
+import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -22,8 +24,9 @@ from app.adapters.base import (  # noqa: E402
 from app.adapters.fixture_adapter import FIXTURE_JOBS, FixtureJobSourceAdapter  # noqa: E402
 from app.adapters.jobspy_adapter import row_to_job  # noqa: E402
 from app.adapters.scrapling_adapter import ScraplingPortalAdapter  # noqa: E402
-from app.main import create_app  # noqa: E402
-from app.models import NormalizedJob  # noqa: E402
+from app.main import _build_adapter, create_app  # noqa: E402
+from app.models import CrawlRequest, NormalizedJob  # noqa: E402
+from app.adapters.public_api_adapter import RemotiveAdapter, ArbeitnowAdapter, MultiSourceAdapter  # noqa: E402
 
 PORTAL_HTML = """
 <html><body>
@@ -334,3 +337,110 @@ def test_crawl_falls_back_to_panama_fixtures_when_live_source_fails() -> None:
     assert body["source"] == "fixture"
     assert body["warning"] is not None
     assert body["returned"] == 5
+
+
+def _mock_client(payload: dict[str, object], *, status: int = 200) -> httpx.AsyncClient:
+    return httpx.AsyncClient(transport=httpx.MockTransport(
+        lambda request: httpx.Response(status, json=payload)
+    ))
+
+
+def test_remotive_normalizes_public_json() -> None:
+    async def run() -> list[NormalizedJob]:
+        async with _mock_client({"jobs": [{"url": "https://remotive.com/jobs/1", "title": "Junior Developer", "company_name": "Acme", "candidate_required_location": "Worldwide", "description": "<p>Python &amp; SQL</p>", "publication_date": "2026-12-01T10:00:00"}]}) as client:
+            return await RemotiveAdapter(client=client).fetch(query="developer", location="Panamá", limit=30)
+    jobs = asyncio.run(run())
+    assert len(jobs) == 1
+    assert jobs[0].source == "remotive"
+    assert jobs[0].modality == "remoto"
+    assert jobs[0].description == "Python & SQL"
+    assert jobs[0].posted_at is not None
+
+
+def test_arbeitnow_filters_and_normalizes_tech_jobs() -> None:
+    rows = [
+        {"url": "https://arbeitnow.com/jobs/1", "title": "Software Developer", "company_name": "Acme", "location": "Berlin", "remote": True, "tags": ["Python"], "description": "<p>Build APIs</p>", "created_at": 1796120000},
+        {"url": "https://arbeitnow.com/jobs/2", "title": "Sales Developer", "company_name": "Other", "location": "Berlin", "remote": False, "tags": ["Sales"], "description": "Sales"},
+    ]
+    async def run() -> list[NormalizedJob]:
+        async with _mock_client({"data": rows}) as client:
+            return await ArbeitnowAdapter(client=client).fetch(query="developer", location="Panamá", limit=30)
+    jobs = asyncio.run(run())
+    assert len(jobs) == 1
+    assert (jobs[0].source, jobs[0].modality, jobs[0].description) == ("arbeitnow", "remoto", "Build APIs")
+
+
+def test_multi_deduplicates_and_caps_without_fixture_when_live_has_20() -> None:
+    remotive = _StubAdapter([_job(f"https://example.com/{i}?utm_source=x", source="remotive") for i in range(20)])
+    arbeitnow = _StubAdapter([_job("https://example.com/0", source="arbeitnow"), _job("https://example.com/20", source="arbeitnow")])
+    fixture = _StubAdapter([_job("https://fixture.invalid/1")])
+    jobs = asyncio.run(MultiSourceAdapter(remotive=remotive, arbeitnow=arbeitnow, fixture=fixture).fetch(query="developer", location="Panamá", limit=30))
+    assert len(jobs) == 21
+    assert all(job.source != "fixture" for job in jobs)
+    capped = asyncio.run(MultiSourceAdapter(remotive=remotive, arbeitnow=arbeitnow, fixture=fixture).fetch(query="developer", location="Panamá", limit=5))
+    assert len(capped) == 5
+
+
+def test_multi_falls_back_when_all_live_sources_error() -> None:
+    class FailingAdapter(_StubAdapter):
+        async def fetch(self, *, query: str, location: str, limit: int) -> list[NormalizedJob]:
+            raise httpx.ConnectError("offline")
+    multi = MultiSourceAdapter(remotive=FailingAdapter([]), arbeitnow=FailingAdapter([]))
+    response = _client(adapters={"multi": multi}).post("/crawl", json={"query": "desarrollador", "source": "multi", "limit": 5})
+    body = response.json()
+    assert response.status_code == 200
+    assert body["fallback_used"] is True
+    assert body["source"] == "fixture"
+    assert body["returned"] == 5
+
+
+def test_multi_supplements_sparse_live_results_and_marks_fixture() -> None:
+    live = _StubAdapter([_job("https://example.com/1", source="remotive")])
+    empty = _StubAdapter([])
+    fixture = _StubAdapter([_job("https://example.com/1?utm_source=duplicate"), _job("https://fixture.example/2")])
+    multi = MultiSourceAdapter(remotive=live, arbeitnow=empty, fixture=fixture)
+    body = _client(adapters={"multi": multi}).post("/crawl", json={"query": "developer", "source": "multi", "limit": 30}).json()
+    assert body["source"] == "multi"
+    assert body["fallback_used"] is True
+    assert body["returned"] == 2
+    assert [job["source"] for job in body["jobs"]] == ["remotive", "fixture"]
+
+
+def test_multi_keeps_successful_source_if_other_errors() -> None:
+    class FailingAdapter(_StubAdapter):
+        async def fetch(self, *, query: str, location: str, limit: int) -> list[NormalizedJob]:
+            raise RuntimeError("offline")
+    good = _StubAdapter([_job(f"https://example.com/{i}", source="arbeitnow") for i in range(20)])
+    jobs = asyncio.run(MultiSourceAdapter(remotive=FailingAdapter([]), arbeitnow=good).fetch(query="developer", location="Panamá", limit=30))
+    assert len(jobs) == 20
+    assert all(job.source == "arbeitnow" for job in jobs)
+
+
+def test_new_sources_are_wired() -> None:
+    for source, expected in (("remotive", RemotiveAdapter), ("arbeitnow", ArbeitnowAdapter), ("multi", MultiSourceAdapter)):
+        assert isinstance(_build_adapter(CrawlRequest(query="developer", source=source)), expected)
+
+
+def test_remotive_invalid_schema_falls_back_to_fixture() -> None:
+    async def run() -> dict[str, object]:
+        async with _mock_client({"jobs": None}) as client:
+            response = _client(adapters={"remotive": RemotiveAdapter(client=client)}).post(
+                "/crawl", json={"query": "desarrollador", "source": "remotive", "limit": 5}
+            )
+            assert response.status_code == 200
+            return response.json()
+    body = asyncio.run(run())
+    assert body["fallback_used"] is True
+    assert body["source"] == "fixture"
+
+
+def test_remotive_skips_unsafe_and_malformed_urls() -> None:
+    rows = [
+        {"url": "javascript:alert(1)", "title": "Developer", "company_name": "Bad"},
+        {"url": "https://jobs.example:bad/vacancy", "title": "Developer", "company_name": "Bad"},
+        {"url": "https://jobs.example/good", "title": "Developer", "company_name": "Good"},
+    ]
+    async def run() -> list[NormalizedJob]:
+        async with _mock_client({"jobs": rows}) as client:
+            return await RemotiveAdapter(client=client).fetch(query="developer", location="Panamá", limit=30)
+    assert [job.url for job in asyncio.run(run())] == ["https://jobs.example/good"]
