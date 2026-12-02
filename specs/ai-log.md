@@ -199,6 +199,20 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Orquestador ajustó un cast de `fetch` en `translate.test.ts` (`as unknown as typeof fetch`). |
 | Lecciones | Aislar servicios nuevos en módulos dedicados y diferir el wiring de `v1.ts` al cierre del milestone mantiene 0 conflictos al fusionar 3 PRs fullstack en paralelo. |
 
+### #15 · 2026-12-02 · Desarrollador y UX/UI (Milestone `v1.2.5`: HU-08 a HU-10 — cierre 10/10 HUs)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | Desarrollador / UX/UI (Codex en HU-08 y HU-10; Muse Code en HU-09; integración de rutas por Orquestador) |
+| Herramienta y modelo | Codex · `gpt-6-sol`, Muse Code · `muse-wonder-1.0`, Antigravity · `gemini-4-neon` |
+| Issue / PR | Issues `#18`–`#20` · PRs `#28`–`#30` |
+| Rama | `feat/hu08-followups-drafts`, `feat/hu09-export-portfolio`, `feat/hu10-saved-searches` → `main` (`v1.2.5`) |
+| Tarea | Completar las últimas 3 HUs del backlog de expansión (recordatorios/borradores copiables BR-06, exportación PDF/portafolio HTML offline y búsquedas programadas opt-in BR-08) |
+| Resumen del prompt | Delegar HU-08, HU-09 y HU-10 en worktrees hermanos sin solapamiento, conectar los 3 endpoints en `v1.ts`, verificar suite completa (`typecheck`, `test`, `evals`, `web build`) y etiquetar `v1.2.5`. |
+| Resultado | PRs `#28`–`#30` fusionados en `main` cerrando `#18`–`#20` (10/10 HUs completas); 3 endpoints nuevos conectados en `v1.ts`; `bun run typecheck` (5 proyectos), `bun run test`, `bun run evals` y `apps/web build` en exit 0; tag `v1.2.5` publicado. |
+| Correcciones humanas | Ninguna. |
+| Lecciones | El patrón de worktrees paralelos por HU + wiring centralizado de rutas al cierre permitió completar 10 HUs (PRs `#21`–`#30`) con 0 conflictos de merge y pruebas en verde en todo momento. |
+
 ## Resumen al cierre
 
 Se completa el 13 de diciembre (PRD §7.1). Valores medidos y registrados el 2026-12-01 en las entradas `#7` a `#9` y en la tabla «Resultados verificados (O1–O6)» del `README.md`.

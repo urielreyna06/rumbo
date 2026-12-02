@@ -21,6 +21,14 @@ este archivo se actualiza en cada tag.
 
 ### Security
 
+## [1.2.5] - 2026-12-02
+
+### Added
+
+- **HU-08 (`#18`, PR #29):** recordatorios de seguimiento y borradores de correo copiables ES/EN (`POST /api/v1/applications/:id/followup-draft`, `0003_followups_and_saved_searches.sql`, `FollowUpModal.tsx`, aviso en `Inicio.tsx`) con `auto_send: false` (BR-06).
+- **HU-09 (`#19`, PR #28):** exportación de CV limpio para imprimir/PDF (`@media print`) y portafolio HTML autocontenido 100 % offline (`apps/web/src/lib/exportHtml.ts`, botones en `Perfil.tsx`, anti-XSS, BR-01).
+- **HU-10 (`#20`, PR #30):** búsquedas programadas opt-in en Radar (`GET/PUT /api/v1/saved-searches`, `savedSearch.ts`, `SavedSearchToggle.tsx`) desactivadas por defecto y respetando BR-07/BR-08.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

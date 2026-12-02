@@ -10,6 +10,8 @@ import { probeServiceHealth } from "../services/health";
 import { tailorCvForJob } from "../services/tailor";
 import { translateCvToEnglish } from "../services/translate";
 import { createInterviewService } from "../services/interview";
+import { generateFollowUpDraft } from "../services/followup";
+import { createSavedSearchService } from "../services/savedSearch";
 
 const ID = z.uuid();
 const EMPTY_PROFILE: Profile = { contact: {}, summary: "", experience: [], education: [], skills: [], languages: [], yearsExperience: 0 };
@@ -31,6 +33,7 @@ export function createV1(store: Store) {
   const app = new Hono();
   const ai = createAi(store);
   const interviews = createInterviewService();
+  const savedSearches = createSavedSearchService();
   async function current(): Promise<{ cv: Row; version: Row }> {
     const cv = [...await store.list("cvDocument")].sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)))[0];
     if (!cv) error("NO_ACTIVE_CV", "No hay un CV activo.", 404);
@@ -288,6 +291,29 @@ export function createV1(store: Store) {
     } catch (cause) {
       error("VALIDATION_ERROR", cause instanceof Error ? cause.message : "No se pudo evaluar la respuesta.", 400);
     }
+  });
+  app.post("/applications/:id/followup-draft", async (c) => {
+    const id = uuid(c.req.param("id"));
+    const row = await store.get("application", id);
+    if (!row) error("NOT_FOUND", "Tarjeta no encontrada.", 404);
+    const input = await body(c, z.object({ tone: z.enum(["breve", "formal"]).default("breve"), language: z.enum(["es", "en"]).default("es") }));
+    const version = await activeVersion();
+    const profile = (version?.profileJson as Profile | null) ?? EMPTY_PROFILE;
+    const candidateName = profile.contact?.name;
+    const draft = generateFollowUpDraft({ company: String(row.company), title: String(row.title), status: String(row.status), tone: input.tone, language: input.language, ...(candidateName ? { candidateName } : {}) });
+    return c.json(draft);
+  });
+  app.get("/saved-searches", (c) => c.json({ searches: savedSearches.list() }));
+  app.put("/saved-searches", async (c) => {
+    const input = await body(c, z.object({ query: z.string().min(1), location: z.string().optional(), source: z.string().optional(), interval_hours: z.number().int().min(1).optional(), enabled: z.boolean().optional() }));
+    const payload = {
+      query: input.query,
+      ...(input.location !== undefined ? { location: input.location } : {}),
+      ...(input.source !== undefined ? { source: input.source } : {}),
+      ...(input.interval_hours !== undefined ? { interval_hours: input.interval_hours } : {}),
+      ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
+    };
+    return c.json({ search: savedSearches.upsert(payload) });
   });
   app.delete("/me/data", async (c) => {
     await body(c, z.object({ confirm: z.literal("BORRAR") }));
