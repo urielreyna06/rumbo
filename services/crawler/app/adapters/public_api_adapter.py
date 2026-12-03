@@ -19,7 +19,43 @@ ARBEITNOW_URL = "https://www.arbeitnow.com/api/job-board-api"
 HTTP_TIMEOUT_SECONDS = 15.0
 MAX_JOBS = 50
 MIN_LIVE_JOBS = 20
-TECH_TERMS = frozenset(("software", "developer", "engineer", "programmer", "frontend", "backend", "full stack", "python", "javascript", "typescript", "devops", "data", "it ", "tech"))
+ROLE_TERMS = ("software", "developer", "programmer", "frontend", "front end", "backend", "back end", "fullstack", "full stack", "web developer", "qa", "test automation")
+STACK_TERMS = ("python", "javascript", "typescript", "node", "react", "sql")
+JUNIOR_TERMS = ("junior", "jr", "entry level", "entry-level", "associate", "trainee", "graduate", "intern")
+SENIOR_TERMS = ("senior", "sr", "lead", "principal", "staff", "director", "head of", "vice president", "vp", "manager")
+NON_SOFTWARE_TERMS = ("sales", "business development", "marketing", "recruit", "human resources", "legal", "medical", "nurse", "customer service", "content", "account executive", "office assistant")
+
+
+def _has_term(text: str, term: str) -> bool:
+    return re.search(rf"(?<!\w){re.escape(term)}(?!\w)", text) is not None
+
+
+def _relevance_score(job: NormalizedJob, query: str) -> int:
+    """Rank job titles for a junior software applicant; description is supporting evidence."""
+    title = job.title.casefold().replace("-", " ")
+    description = job.description.casefold()
+    query_terms = {term for term in STACK_TERMS if _has_term(query.casefold(), term)}
+    is_software = any(_has_term(title, term) for term in ROLE_TERMS)
+    score = 80 if is_software else -80
+    score += 15 * sum(_has_term(title, term) for term in STACK_TERMS)
+    score += 3 * sum(_has_term(description, term) for term in query_terms)
+    score += 8 * sum(_has_term(title, term) for term in query_terms)
+    if any(_has_term(title, term) for term in JUNIOR_TERMS):
+        score += 55
+    if any(_has_term(title, term) for term in SENIOR_TERMS):
+        score -= 130
+    if any(_has_term(title, term) for term in NON_SOFTWARE_TERMS):
+        score -= 150
+    location = (job.location or "").casefold()
+    if any(term in location for term in ("united states only", "usa only", "us only", "europe only", "emea only")):
+        score -= 50
+    if job.modality == "presencial" and location and not any(term in location for term in ("panama", "panamá")):
+        score -= 100
+    return score
+
+
+def _rank_jobs(jobs: list[NormalizedJob], query: str, limit: int) -> list[NormalizedJob]:
+    return sorted(jobs, key=lambda job: (-_relevance_score(job, query), job.url))[:limit]
 
 
 def _plain_text(value: Any) -> str:
@@ -75,17 +111,20 @@ class RemotiveAdapter(JobSourceAdapter):
         self._client = client
 
     async def fetch(self, *, query: str, location: str, limit: int) -> list[NormalizedJob]:
-        data = await _get_json(REMOTIVE_URL, {"category": "software-dev", "search": query, "limit": min(limit, MAX_JOBS)}, self._client)
+        # The public API search is a phrase filter; the whole profile query is too restrictive.
+        search = "developer" if "developer" in query.casefold().split() else "software"
+        data = await _get_json(REMOTIVE_URL, {"category": "software-dev", "search": search, "limit": MAX_JOBS}, self._client)
         rows = data.get("jobs")
         if not isinstance(rows, list):
             raise PublicApiResponseError("Remotive no devolvió una lista de vacantes.")
-        return [NormalizedJob(
+        jobs = [NormalizedJob(
             url=row["url"], title=_plain_text(row["title"]),
             company=_plain_text(row["company_name"]),
             location=_plain_text(row.get("candidate_required_location")) or None,
             modality="remoto", description=_plain_text(row.get("description")),
             source=self.name, posted_at=_date(row.get("publication_date")),
-        ) for row in rows[:min(limit, MAX_JOBS)] if isinstance(row, dict) and _valid_url(row.get("url")) and all(row.get(key) for key in ("title", "company_name"))]
+        ) for row in rows if isinstance(row, dict) and _valid_url(row.get("url")) and all(row.get(key) for key in ("title", "company_name"))]
+        return _rank_jobs(jobs, query, min(limit, MAX_JOBS))
 
 
 class ArbeitnowAdapter(JobSourceAdapter):
@@ -99,16 +138,15 @@ class ArbeitnowAdapter(JobSourceAdapter):
         rows = data.get("data")
         if not isinstance(rows, list):
             raise PublicApiResponseError("Arbeitnow no devolvió una lista de vacantes.")
-        tokens = query.casefold().split()
         jobs: list[NormalizedJob] = []
         for row in rows:
             if not isinstance(row, dict) or not _valid_url(row.get("url")) or not all(row.get(key) for key in ("title", "company_name")):
                 continue
             tags = row.get("tags") if isinstance(row.get("tags"), list) else []
             searchable = f"{row['title']} {' '.join(str(tag) for tag in tags)}".casefold()
-            if "sales developer" in searchable or "business developer" in searchable:
+            if any(_has_term(str(row["title"]).casefold(), term) for term in NON_SOFTWARE_TERMS):
                 continue
-            if not any(term in searchable for term in TECH_TERMS) or not all(token in searchable for token in tokens):
+            if not any(_has_term(searchable, term) for term in ROLE_TERMS + STACK_TERMS + ("engineer",)):
                 continue
             jobs.append(NormalizedJob(
                 url=row["url"], title=_plain_text(row["title"]),
@@ -118,9 +156,7 @@ class ArbeitnowAdapter(JobSourceAdapter):
                 description=_plain_text(row.get("description")),
                 source=self.name, posted_at=_date(row.get("created_at")),
             ))
-            if len(jobs) >= min(limit, MAX_JOBS):
-                break
-        return jobs
+        return _rank_jobs(jobs, query, min(limit, MAX_JOBS))
 
 
 class MultiSourceAdapter(JobSourceAdapter):
@@ -148,5 +184,5 @@ class MultiSourceAdapter(JobSourceAdapter):
         unique_live = deduplicate_jobs(live_jobs)
         if len(unique_live) < MIN_LIVE_JOBS:
             fixture_jobs = await self._fixture.fetch(query=query, location=location, limit=MAX_JOBS)
-            return deduplicate_jobs(unique_live + fixture_jobs, max_jobs=cap)
-        return unique_live[:cap]
+            return _rank_jobs(deduplicate_jobs(unique_live + fixture_jobs), query, cap)
+        return _rank_jobs(unique_live, query, cap)
