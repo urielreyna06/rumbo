@@ -45,6 +45,7 @@ export interface Profile {
   skills: string[];
   languages: ProfileLanguage[];
   low_confidence: string[];
+  yearsExperience?: number;
 }
 
 export type AtsCategoryKey =
@@ -965,6 +966,49 @@ async function requestJson<T>(
   }
 }
 
+type ServerProfile = import("@rumbo/shared").Profile & { low_confidence?: string[] };
+
+function fromServerProfile(profile: ServerProfile | Profile): Profile {
+  if ("links" in profile.contact) return profile as Profile;
+  const source = profile as ServerProfile;
+  return {
+    contact: {
+      name: source.contact.name ?? "",
+      email: source.contact.email,
+      phone: source.contact.phone,
+      location: source.contact.location,
+      links: [source.contact.linkedin, source.contact.github].filter((link): link is string => Boolean(link)),
+    },
+    summary: source.summary,
+    experience: source.experience.map(({ startDate, endDate, ...item }) => ({ ...item, start: startDate, end: endDate })),
+    education: source.education.map(({ startDate, endDate, ...item }) => ({ ...item, start: startDate, end: endDate })),
+    skills: source.skills,
+    languages: source.languages.map((name) => ({ name })),
+    low_confidence: source.low_confidence ?? [],
+    yearsExperience: source.yearsExperience,
+  };
+}
+
+function toServerProfile(profile: Profile): ServerProfile {
+  const [linkedin, github] = profile.contact.links;
+  return {
+    contact: {
+      name: profile.contact.name,
+      email: profile.contact.email,
+      phone: profile.contact.phone,
+      location: profile.contact.location,
+      ...(linkedin ? { linkedin } : {}),
+      ...(github ? { github } : {}),
+    },
+    summary: profile.summary ?? "",
+    experience: profile.experience.map(({ start, end, ...item }) => ({ ...item, startDate: start ?? "", endDate: end ?? "" })),
+    education: profile.education.map(({ start, end, ...item }) => ({ ...item, startDate: start ?? "", endDate: end ?? "" })),
+    skills: profile.skills,
+    languages: profile.languages.map(({ name }) => name),
+    yearsExperience: profile.yearsExperience ?? 0,
+  };
+}
+
 export const api = {
   async getHealth(): Promise<HealthResponse> {
     return requestJson<HealthResponse>("/health", { method: "GET" }, () =>
@@ -1035,7 +1079,7 @@ export const api = {
 
   async getCurrentCv(): Promise<CurrentCvResponse | null> {
     try {
-      return await requestJson<CurrentCvResponse>(
+      const result = await requestJson<Omit<CurrentCvResponse, "profile"> & { profile: ServerProfile | Profile | null }>(
         "/cv/current",
         { method: "GET" },
         () => {
@@ -1057,6 +1101,7 @@ export const api = {
           };
         }
       );
+      return { ...result, profile: result.profile ? fromServerProfile(result.profile) : null };
     } catch (err) {
       if (err instanceof ApiError && err.code === "NO_ACTIVE_CV") {
         return null;
@@ -1089,9 +1134,9 @@ export const api = {
         "Reemplaza los datos entre [corchetes] con tu información real antes de guardar (BR-01)."
       );
     }
-    return requestJson<{ version: CvVersion; profile: Profile }>(
+    const result = await requestJson<{ version: CvVersion; profile: ServerProfile | Profile }>(
       "/cv/current/profile",
-      { method: "PATCH", body: JSON.stringify({ profile }) },
+      { method: "PATCH", body: JSON.stringify({ profile: toServerProfile(profile) }) },
       async () => {
         await new Promise((r) => setTimeout(r, 350));
         const nextNum = (demoStore.versions[0]?.number ?? 0) + 1;
@@ -1110,6 +1155,7 @@ export const api = {
         return { version: nextVer, profile: structuredClone(demoStore.profile) };
       }
     );
+    return { ...result, profile: fromServerProfile(result.profile) };
   },
 
   async evaluateVersion(versionId: string): Promise<EvaluationResponse> {
