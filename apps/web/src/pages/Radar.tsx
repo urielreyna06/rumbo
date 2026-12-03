@@ -13,12 +13,14 @@ const MODALITY_LABELS: Record<Modality, string> = {
   remoto: "Remoto",
 };
 
-function daysSince(iso: string): number {
+function daysSince(iso: string | null): number {
+  if (!iso) return 0;
   const diff = Date.now() - new Date(iso).getTime();
   return Math.max(0, Math.floor(diff / 86_400_000));
 }
 
-function formatDaysAgo(iso: string): string {
+function formatDaysAgo(iso: string | null): string {
+  if (!iso) return "Sin fecha";
   const d = daysSince(iso);
   if (d === 0) return "Hoy";
   if (d === 1) return "Hace 1 día";

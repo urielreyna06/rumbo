@@ -1,0 +1,133 @@
+import { expect, test, type Page } from "@playwright/test";
+import { resolve } from "node:path";
+
+const API = "http://127.0.0.1:3001/api/v1";
+const CV = resolve(import.meta.dirname, "../evals/demo-cv-daniela-rios.pdf");
+
+async function uploadDemoCv(page: Page) {
+  await page.goto("/");
+  const responsePromise = page.waitForResponse((response) =>
+    response.url().endsWith("/api/v1/cv") && response.request().method() === "POST"
+  );
+  await page.getByLabel("Seleccionar archivo PDF de CV").setInputFiles(CV);
+  const response = await responsePromise;
+  expect(response.status(), await response.text()).toBe(201);
+  const result = await response.json();
+  expect(result.ai_mode).toBe("heuristic");
+  expect(result.profile.contact.name?.trim().length).toBeGreaterThan(0);
+  expect(result.profile.skills.length).toBeGreaterThan(0);
+  return result;
+}
+
+test.describe("Rumbo v1.2.5: flujos reales en Chrome", () => {
+  test.describe.configure({ mode: "serial" });
+
+  test("HU-01, HU-06, HU-09: perfil offline y versión inglesa", async ({ page }) => {
+    const uploaded = await uploadDemoCv(page);
+    await page.goto("/perfil");
+    await expect(page.getByLabel("Nombre completo")).toHaveValue(uploaded.profile.contact.name);
+    await expect(page.getByRole("heading", { name: /Habilidades/ })).toContainText(String(uploaded.profile.skills.length));
+    await expect(page.getByRole("button", { name: "Imprimir / PDF" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Portafolio HTML" })).toBeEnabled();
+
+    const translationPromise = page.waitForResponse((response) =>
+      response.url().endsWith("/api/v1/cv/current/translate") && response.request().method() === "POST"
+    );
+    await page.getByRole("button", { name: "Versión en inglés (EN)" }).click();
+    const translation = await translationPromise;
+    expect(translation.status(), await translation.text()).toBe(200);
+    const dialog = page.getByRole("dialog", { name: "Versión en inglés (EN)" });
+    await expect(dialog.getByLabel("CV en inglés (solo lectura)")).not.toHaveValue("");
+    await expect(dialog.getByText(/Fechas y empresas conservadas|Revisa: algunas fechas o empresas/)).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Copiar CV en inglés" })).toBeEnabled();
+
+  });
+
+  test("HU-05, HU-10: Radar adapta una vacante y bloquea marcadores pendientes", async ({ page }) => {
+    await uploadDemoCv(page);
+    await page.goto("/radar");
+    const savedSearch = page.getByRole("switch", { name: /Actualizar esta búsqueda automáticamente/ });
+    await expect(savedSearch).not.toBeChecked();
+    await expect(savedSearch).toBeEnabled();
+    await expect(page.getByRole("button", { name: /^Postular$/i })).toHaveCount(0);
+
+    const title = `Desarrollador TypeScript React ${Date.now()}`;
+    const jobResponse = page.waitForResponse((response) =>
+      response.url().endsWith("/api/v1/jobs/manual") && response.request().method() === "POST"
+    );
+    await page.getByRole("button", { name: "Pegar una vacante" }).click();
+    await page.locator("#paste-title").fill(title);
+    await page.locator("#paste-company").fill("Prueba Rumbo");
+    await page.locator("#paste-txt").fill("Buscamos TypeScript, React y Docker para desarrollar aplicaciones web.");
+    await page.getByRole("button", { name: "Calcular compatibilidad" }).click();
+    const created = await jobResponse;
+    expect(created.status(), await created.text()).toBe(201);
+    const { job } = await created.json();
+    await expect(page.getByRole("list", { name: "Vacantes" }).getByRole("button", { name: new RegExp(title) })).toBeVisible();
+    await expect(page.locator("#t-det")).toHaveText(title);
+
+    const tailorResponse = page.waitForResponse((response) =>
+      response.url().endsWith(`/api/v1/jobs/${job.id}/tailor`) && response.request().method() === "POST"
+    );
+    await page.getByRole("button", { name: "Adaptar CV a esta vacante" }).click();
+    const tailored = await tailorResponse;
+    expect(tailored.status(), await tailored.text()).toBe(200);
+    const proposal = await tailored.json();
+    const dialog = page.getByRole("dialog", { name: "Adaptar CV a esta vacante" });
+    const draft = dialog.getByLabel("Propuesta para esta vacante");
+    await expect(draft).toHaveValue(proposal.proposed_text);
+    expect(proposal.proposed_text.trim().length).toBeGreaterThan(0);
+    await draft.fill(`${proposal.proposed_text}\n[experiencia real por confirmar]`);
+    await expect(dialog.getByRole("button", { name: "Guardar como nueva versión" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: /^Postular$/i })).toHaveCount(0);
+  });
+
+  test("HU-07, HU-08: entrevista STAR y borrador de seguimiento sin envío", async ({ page }) => {
+    await page.goto("/tablero");
+    const title = `Desarrollador Fullstack ${Date.now()}`;
+    const createResponse = page.waitForResponse((response) =>
+      response.url().endsWith("/api/v1/applications") && response.request().method() === "POST"
+    );
+    await page.getByRole("button", { name: "Nueva postulación" }).click();
+    await page.locator("#n-emp").fill("Prueba Rumbo");
+    await page.locator("#n-pue").fill(title);
+    await page.getByRole("button", { name: /Crear en/ }).click();
+    const created = await createResponse;
+    expect(created.status(), await created.text()).toBe(201);
+    const { application } = await created.json();
+    const card = page.getByRole("region", { name: /^Por aplicar,/ }).locator("article", { hasText: title });
+    await expect(card).toBeVisible();
+
+    await card.getByRole("button", { name: /Practicar entrevista:/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Practicar entrevista" });
+    await expect(dialog.getByRole("button", { name: "Español" })).toHaveAttribute("aria-pressed", "true");
+    const sessionResponse = page.waitForResponse((response) =>
+      response.url().endsWith("/api/v1/interviews") && response.request().method() === "POST"
+    );
+    await dialog.getByRole("button", { name: "Iniciar práctica" }).click();
+    const sessionCreated = await sessionResponse;
+    expect(sessionCreated.status(), await sessionCreated.text()).toBe(201);
+    const { session } = await sessionCreated.json();
+    expect(session.language).toBe("es");
+    await expect(dialog.getByText("Pregunta 1", { exact: false })).toBeVisible();
+
+    const answerResponse = page.waitForResponse((response) =>
+      response.url().endsWith(`/api/v1/interviews/${session.id}/answer`) && response.request().method() === "POST"
+    );
+    await dialog.getByLabel("Tu respuesta").fill("En mi proyecto universitario, la aplicación tardaba en cargar. Mi tarea fue optimizarla. Medí el tiempo, reduje consultas repetidas y el resultado fue una carga más rápida.");
+    await dialog.getByRole("button", { name: "Evaluar respuesta" }).click();
+    const answered = await answerResponse;
+    expect(answered.status(), await answered.text()).toBe(201);
+    await expect(dialog.locator('[aria-label="Lista STAR"]')).toContainText("Situación");
+    await expect(dialog.locator('[aria-label="Lista STAR"]')).toContainText("Resultado");
+    await expect(dialog.getByText(/Evaluación orientativa:/)).toBeVisible();
+
+    const followup = await page.request.post(`${API}/applications/${application.id}/followup-draft`, {
+      data: { tone: "breve", language: "es" },
+    });
+    expect(followup.status(), await followup.text()).toBe(200);
+    const draft = await followup.json();
+    expect(draft.auto_send).toBe(false);
+    expect(draft.body).toContain("[Nombre del reclutador]");
+  });
+});
