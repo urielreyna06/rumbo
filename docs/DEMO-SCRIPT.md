@@ -23,13 +23,13 @@ Hacer esto 15 minutos antes de empezar. No improvisar con el stack apagado.
 - [ ] Dejar abiertas en pestañas separadas: la app en `http://localhost:8080`, este guion y, si hace falta, la terminal con `docker compose ps`.
 - [ ] Cerrar notificaciones y programas que no se usen. Subir el brillo y el zoom del navegador a 110 %.
 
-### Fallback si `ANTHROPIC_API_KEY` no está configurada (RNF-05)
+### Fallback si `ANTHROPIC_API_KEY` no está configurada (RNF-05, HU-01)
 
-Si la clave de Anthropic no está en `.env`, Rumbo sigue funcionando: el puntaje ATS orientativo, la compatibilidad con vacantes y el Tablero Kanban operan igual, porque son reglas en código. Solo fallan la extracción automática del perfil y la revisión adversarial con IA.
+Si la clave de Anthropic no está en `.env`, Rumbo sigue funcionando al 100 % para esta demo: desde `v1.1.0` el fallback determinista (RNF-05, HU-01) extrae un perfil editable y genera 3–8 hallazgos con citas literales verificadas desde el propio PDF, sin llamar a ningún modelo. El puntaje ATS orientativo, la compatibilidad con vacantes y el Tablero Kanban también operan igual, porque son reglas en código.
 
-Qué decir si pasa en vivo: «Sin la clave de IA, el sistema degrada según RNF-05: seguimos con el puntaje por reglas, la compatibilidad y el tablero, y mostramos el perfil de ejemplo precargado para no detener la demo».
+Qué decir si pasa en vivo: «Sin la clave de IA, el sistema degrada según RNF-05 y HU-01: el fallback determinista extrae el perfil y la revisión desde este mismo PDF, seguimos con el puntaje por reglas, la compatibilidad y el tablero, y la demo no se detiene».
 
-Plan B concreto: cargar el perfil de ejemplo de Daniela Ríos desde la propia interfaz, saltar a Evaluación para mostrar el puntaje y continuar en Radar y Tablero con normalidad.
+Plan B concreto: subir igual `evals/demo-cv-daniela-rios.pdf`, confirmar el perfil extraído por el fallback y continuar en Evaluación, Radar y Tablero con normalidad.
 
 ## Recorrido paso a paso (5 a 7 minutos)
 
@@ -37,58 +37,66 @@ Plan B concreto: cargar el perfil de ejemplo de Daniela Ríos desde la propia in
 
 Decir: «Rumbo es un copiloto de postulación para personas en Panamá. Reúne en un solo lugar lo que hoy está repartido entre el CV, varios portales de empleo y una hoja de cálculo: saber qué tan listo está tu CV, qué cambiar exactamente, a qué vacantes postular y en qué estado quedó cada postulación. Dos ideas guían todo el diseño: el puntaje es orientativo y lo calcula un motor de reglas, no la IA; y Rumbo nunca postula en nombre de la persona».
 
-### 0:40–1:30 · Pantalla 1: Inicio (subir el CV)
+### 0:40–1:30 · Pantalla 1: Inicio (subir el CV y aviso de seguimientos)
 
 1. En Inicio, subir `evals/demo-cv-daniela-rios.pdf`.
 2. Mostrar que el sistema acepta solo PDF con texto seleccionable, de hasta 5 MB y 4 páginas.
-3. Señalar el mensaje de procesamiento mientras se extrae el texto del documento.
+3. Señalar el mensaje de procesamiento mientras se extrae el texto del documento. Aclarar que funciona al 100 % incluso sin `ANTHROPIC_API_KEY`, gracias al fallback determinista (RNF-05, HU-01).
+4. Si hay seguimientos pendientes, señalar el aviso de seguimientos pendientes en Inicio (HU-08); no abrirlo todavía, se retoma en el Tablero.
 
-Decir: «Todo empieza con el CV real de la persona. Nada se inventa: el sistema trabaja sobre el texto que está en este PDF».
+Decir: «Todo empieza con el CV real de la persona. Nada se inventa: el sistema trabaja sobre el texto que está en este PDF, y si no hay clave de IA, el fallback determinista hace la misma extracción sin detener la demo. Inicio también avisa si quedó un seguimiento pendiente».
 
-### 1:30–2:20 · Pantalla 2: Perfil (perfil estructurado y revisión de baja confianza)
+### 1:30–2:20 · Pantalla 2: Perfil (perfil estructurado, EN y exportación offline)
 
 1. Mostrar el perfil estructurado que se generó: contacto, resumen, experiencia, educación, habilidades e idiomas.
 2. Ir a los campos marcados con baja confianza y mostrar que quedan pendientes de confirmación.
 3. Editar o confirmar un campo en vivo para dejar claro que la persona manda sobre sus datos.
+4. Pulsar **«Versión en inglés (EN)»** (HU-06) y mostrar la versión traducida sin sobrescribir el CV en español, preservando fechas y empresas.
+5. Pulsar **«Imprimir / PDF»** y **«Portafolio HTML»** (HU-09): el portafolio es un HTML autocontenido 100 % offline, sin llamadas externas.
 
-Decir: «La IA extrae y organiza, pero lo que no puede leer con confianza no lo da por hecho: lo marca para que la persona lo revise. El perfil es editable antes de seguir».
+Decir: «La IA extrae y organiza, pero lo que no puede leer con confianza no lo da por hecho: lo marca para que la persona lo revise. El perfil es editable antes de seguir, se puede generar su versión en inglés sin perder el original, e imprimirlo o exportarlo como portafolio HTML que abre sin conexión».
 
-### 2:20–3:40 · Pantalla 3: Evaluación (puntaje, citas y guardado)
+### 2:20–3:40 · Pantalla 3: Evaluación (puntaje, citas, guardado y `VersionDiff`)
 
 1. Mostrar el puntaje ATS con la etiqueta «orientativo» y el desglose por categorías.
-2. Abrir la revisión adversarial y mostrar que cada hallazgo cita textualmente una línea del CV.
-3. Mostrar el guardado de `[corchetes]`: si un texto sugerido contiene marcadores como `[empresa]` o `[logro]`, el sistema lo destaca y bloquea el guardado hasta reemplazarlo por datos reales.
+2. Abrir la revisión adversarial y mostrar los 3–8 hallazgos, cada uno citando textualmente una línea literal del CV.
+3. Mostrar el guardado de `[corchetes]`: si un texto sugerido contiene marcadores como `[empresa]` o `[logro]`, el sistema lo destaca y bloquea el guardado hasta reemplazarlo por datos reales (BR-02).
 4. Aplicar una mejora del plan, guardar y mostrar el antes y el después: puntaje anterior, puntaje nuevo y la nueva versión registrada en el historial.
+5. Abrir el comparador visual **`VersionDiff` (`v1 → v2`)** (HU-03) y recorrer línea a línea qué cambió entre versiones.
 
-Decir: «El número no lo inventa la IA: sale de reglas fijas con pesos publicados. La IA solo señala problemas, y cada señalamiento trae la cita exacta del CV; si la cita no existe en el documento, el backend descarta el hallazgo. Y ningún cambio se guarda sin una acción explícita de la persona: al guardar, el puntaje se recalcula y queda una versión nueva para comparar».
+Decir: «El número no lo inventa la IA: sale de reglas fijas con pesos publicados y siempre se etiqueta “orientativo”. La IA solo señala problemas, y cada señalamiento trae la cita exacta del CV; si la cita no existe en el documento, el backend descarta el hallazgo. Y ningún cambio se guarda sin una acción explícita de la persona: al guardar, el puntaje se recalcula, queda una versión nueva y `VersionDiff` muestra el `v1 → v2` línea a línea».
 
-### 3:40–4:50 · Pantalla 4: Radar (vacantes de Panamá)
+### 3:40–4:50 · Pantalla 4: Radar (vacantes reales, adaptar CV y búsqueda programada)
 
-1. Ejecutar la búsqueda de vacantes de Panamá y esperar los resultados.
+1. Ejecutar la búsqueda con los adaptadores públicos en vivo (`Remotive`/`Arbeitnow`/`multi`, HU-04) y esperar los resultados. Dato verificable: 20 vacantes reales en 3.08 s, documentado en `docs/O4-CRAWL-REPORT.md`.
 2. Abrir el detalle de compatibilidad de la primera vacante: puntaje 0–100 y su desglose (habilidades, similitud, ubicación y experiencia), con coincidencias y brechas.
-3. Recorrer la lista y dejar explícito lo que no aparece: no hay botón «Postular».
+3. Pulsar **«Adaptar CV a esta vacante»** (HU-05) y mostrar la propuesta adaptada respetando BR-01/BR-02: citas verificadas y bloqueo de `[corchetes]` hasta reemplazarlos por datos reales; nada se guarda sin acción explícita.
+4. Mostrar el toggle opt-in de búsquedas programadas cada 24 h (HU-10), desactivado por defecto.
+5. Recorrer la lista y dejar explícito lo que no aparece: hay cero botones «Postular».
 
-Decir: «El Radar ordena las vacantes por compatibilidad con este CV y explica el porqué de cada puntaje. Fíjense en lo que no hay: ningún botón dice Postular. Rumbo recomienda y explica, pero postular es siempre una decisión y una acción de la persona, fuera del sistema (BR-06)».
+Decir: «El Radar trae vacantes reales desde APIs públicas —20 en 3.08 segundos en la medición de `docs/O4-CRAWL-REPORT.md`— y las ordena por compatibilidad explicada con este CV. Desde ahí puedo adaptar el CV a una vacante sin inventar datos: rigen BR-01, BR-02 y los `[corchetes]`, y puedo optar por repetir la búsqueda cada 24 horas. Fíjense en lo que no hay: cero botones dicen Postular. Rumbo recomienda y explica, pero postular es siempre una decisión y una acción de la persona, fuera del sistema (BR-06)».
 
-### 4:50–5:50 · Pantalla 5: Tablero (Kanban de 4 columnas)
+### 4:50–5:50 · Pantalla 5: Tablero (Kanban, entrevista y seguimientos)
 
 1. Enviar una vacante del Radar al Tablero.
-2. Mover la tarjeta por las 4 columnas: Por aplicar → Aplicada → Entrevista → Descartada (o de vuelta, según el caso).
+2. Arrastrar y soltar la tarjeta con `@dnd-kit/core` (HU-02/RF-25) por las 4 columnas: Por aplicar → Aplicada → Entrevista → Descartada (o de vuelta, según el caso). Señalar que los botones accesibles por teclado siguen funcionando junto al arrastre.
 3. Agregar una nota breve en la tarjeta y mostrar el historial de estados.
+4. Pulsar **«Practicar entrevista»** (HU-07) y mostrar el simulador ES/EN con evaluación STAR de las respuestas.
+5. Generar un borrador de seguimiento copiable (HU-08) y pegarlo fuera del sistema; aclarar que no hay auto-envío (BR-06) y que ese pendiente es el que avisa Inicio.
 
-Decir: «El seguimiento deja de vivir en una hoja de cálculo: cada postulación es una tarjeta que avanza por las 4 columnas, con notas e historial de cambios. Esto es exactamente lo que verifica la prueba automática de punta a punta del objetivo O5».
+Decir: «El seguimiento deja de vivir en una hoja de cálculo: cada postulación es una tarjeta que se arrastra con `@dnd-kit/core` sin perder los botones accesibles, con notas e historial. Desde la tarjeta practico la entrevista en español o inglés con evaluación STAR, y preparo un seguimiento copiable que envío yo, nunca el sistema. Esto es lo que verifica la prueba automática de punta a punta del objetivo O5».
 
-### 5:50–6:40 · Pantalla 6: Ajustes (salud, costos y borrado)
+### 5:50–6:40 · Pantalla 6: Ajustes (salud real, costos y borrado)
 
-1. Mostrar el estado de `/health` de los servicios (API, base de datos, MCP y crawler).
-2. Mostrar el medidor de costo de IA acumulado frente al límite de USD 5 del proyecto.
+1. Mostrar el ping real en `GET /api/v1/health` (HU-03) con el estado de los servicios (API, base de datos, MCP y crawler).
+2. Mostrar el medidor de costo de IA acumulado (`ai_call`) frente al límite de USD 5 del proyecto.
 3. Mostrar la opción de borrado total de datos y explicar que elimina CV, evaluaciones y postulaciones de la cuenta local.
 
-Decir: «En Ajustes se ve la operación del sistema: la salud de cada servicio, cuánto ha costado la IA hasta ahora contra el presupuesto de 5 dólares, y el control de los datos de la persona, incluido el borrado completo».
+Decir: «En Ajustes se ve la operación del sistema: un ping real a `GET /api/v1/health`, cuánto ha costado la IA hasta ahora contra el presupuesto de 5 dólares registrado en `ai_call`, y el control de los datos de la persona, incluido el borrado completo».
 
 ### 6:40–7:00 · Cierre
 
-Decir: «En resumen: Rumbo convierte un CV a ciegas en un proceso con evidencia. Puntaje orientativo calculado por reglas, hallazgos que citan el propio CV, vacantes de Panamá ordenadas por compatibilidad explicada y un tablero para no perder ninguna postulación, sin postular nunca por la persona. Los resultados medidos están en el README, en la tabla de objetivos O1 a O6. Gracias; quedamos atentos a sus preguntas».
+Decir: «En resumen: Rumbo convierte un CV a ciegas en un proceso con evidencia. Puntaje orientativo calculado por reglas, hallazgos que citan el propio CV, comparación `v1 → v2`, vacantes reales ordenadas por compatibilidad explicada, CV adaptable e inglés, práctica de entrevista y un tablero para no perder ninguna postulación, sin postular nunca por la persona. Los resultados medidos de `v1.2.5` están en el README, en la tabla de objetivos O1 a O6. Gracias; quedamos atentos a sus preguntas».
 
 ## Preguntas esperadas del profesor
 
