@@ -416,6 +416,52 @@ def test_multi_keeps_successful_source_if_other_errors() -> None:
     assert all(job.source == "arbeitnow" for job in jobs)
 
 
+def test_multi_ranks_junior_software_above_senior_and_non_tech() -> None:
+    poor = [
+        _job("https://example.com/sales", "Sales Director", description="JavaScript CRM", source="remotive"),
+        _job("https://example.com/senior", "Senior Software Engineering Director", description="React Python", source="remotive"),
+        _job("https://example.com/civil", "Graduate Civil Engineer", description="Construction", source="arbeitnow"),
+    ]
+    good = [
+        _job("https://example.com/frontend", "Junior Frontend Developer", description="React TypeScript", source="arbeitnow"),
+        _job("https://example.com/backend", "Entry Level Backend Engineer", description="Python SQL", source="arbeitnow"),
+        _job("https://example.com/software", "Software Developer", description="JavaScript", source="arbeitnow"),
+    ]
+    filler = [_job(f"https://example.com/filler/{i}", "Marketing Specialist", source="remotive") for i in range(18)]
+    jobs = asyncio.run(MultiSourceAdapter(remotive=_StubAdapter(poor + filler), arbeitnow=_StubAdapter(good)).fetch(
+        query="software developer javascript python react", location="Panama", limit=10
+    ))
+    assert {job.url for job in jobs[:2]} == {job.url for job in good[:2]}
+    assert all(job.url not in {poor[0].url, poor[1].url} for job in jobs[:2])
+    assert [job.url for job in jobs].index(good[2].url) < [job.url for job in jobs].index(poor[2].url)
+    assert len(jobs) == 10
+
+
+def test_multi_keeps_onsite_foreign_jobs_below_remote_software_jobs() -> None:
+    foreign = _job("https://example.com/foreign", "Software Developer", location="Berlin", modality="presencial")
+    remote = _job("https://example.com/remote", "Software Developer", location="Worldwide", modality="remoto")
+    filler = [_job(f"https://example.com/{i}", "Software Developer") for i in range(18)]
+    jobs = asyncio.run(MultiSourceAdapter(remotive=_StubAdapter([foreign] + filler), arbeitnow=_StubAdapter([remote])).fetch(
+        query="software developer javascript python react", location="Panama", limit=21
+    ))
+    assert jobs.index(remote.model_copy(update={"url": remote.url})) < jobs.index(foreign.model_copy(update={"url": foreign.url}))
+
+
+def test_arbeitnow_ranks_candidates_after_scanning_full_page() -> None:
+    rows = [
+        {"url": f"https://arbeitnow.com/jobs/{i}", "title": "Sales Developer", "company_name": "Acme", "tags": ["Sales"]}
+        for i in range(30)
+    ] + [{"url": "https://arbeitnow.com/jobs/junior", "title": "Junior React Developer", "company_name": "Acme", "tags": ["JavaScript"], "remote": True}]
+
+    async def run() -> list[NormalizedJob]:
+        async with _mock_client({"data": rows}) as client:
+            return await ArbeitnowAdapter(client=client).fetch(
+                query="software developer javascript python react", location="Panama", limit=1
+            )
+
+    assert [job.title for job in asyncio.run(run())] == ["Junior React Developer"]
+
+
 def test_new_sources_are_wired() -> None:
     for source, expected in (("remotive", RemotiveAdapter), ("arbeitnow", ArbeitnowAdapter), ("multi", MultiSourceAdapter)):
         assert isinstance(_build_adapter(CrawlRequest(query="developer", source=source)), expected)

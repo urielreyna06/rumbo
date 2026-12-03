@@ -60,3 +60,32 @@ Criterio del O4: el trabajo debe ser de desarrollo de software y el nivel debe e
 **Resultado manual: 1/10 provisionalmente relevante; 0/10 con evidencia suficiente de encaje junior.** Aunque la solicitud a Remotive incluyó `category=software-dev`, la respuesta contenía vacantes de atención al cliente, marketing y otras categorías. Esto es un hecho observado en la corrida; no se atribuye una causa al servicio externo.
 
 **Veredicto O4 actualizado:** se logró el umbral de cantidad (20 vacantes reales), pero **O4 sigue abierto**: no se alcanzó ≥ 6/10 de relevancia y esta medición no produjo un registro `crawl_run` en la base de datos. La interfaz y el informe deben distinguir estas vacantes reales de los fixtures de demostración. Las pruebas offline del crawler terminaron con 23 aprobadas antes de esta medición; después de los ajustes posteriores terminaron con 28 aprobadas.
+
+## Medición O4 de `feat/o4-relevance-filter` — 2026-12-03
+
+Se ejecutó **una sola** llamada a `TestClient(create_app()).post('/crawl', json={'query': 'software developer javascript python react', 'location': 'Panama', 'source': 'multi', 'limit': 30})`. Remotive y Arbeitnow se consultaron mediante sus APIs JSON públicas. No se usaron navegador, `StealthyFetcher`, evasión de CAPTCHA, Docker ni WSL2. Los enlaces son anuncios devueltos por las APIs; no se comprobó individualmente que cada anuncio siga abierto al momento de leer este informe.
+
+| Inicio UTC | Fin UTC | Tiempo medido | HTTP | `found` | `returned` | Origen de los 30 entregados | Fallback |
+| --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+| `2026-12-03T17:48:52.459286+00:00` | `2026-12-03T17:48:58.953395+00:00` | 6.494092 s | 200 | 30 | 30 | Remotive 3; Arbeitnow 27; fixtures 0 | `false` |
+
+`found` mide la lista ya limitada por `MultiSourceAdapter`, no todas las filas recibidas de las APIs. El resultado fue deduplicado por URL (BR-07). No se creó un registro `crawl_run` en PostgreSQL; el tiempo es de `TestClient`, no una medición de `finished_at − started_at` de la base de datos. [Remotive documenta que su API devuelve anuncios activos](https://github.com/remotive-com/remote-jobs-api/blob/main/README.md) y [Arbeitnow indica que su API libre contiene principalmente puestos europeos](https://www.arbeitnow.com/blog/job-board-api).
+
+### Revisión manual del top 10 observado
+
+El criterio exige trabajo de desarrollo de software razonablemente accesible para Daniela Ríos, junior de UTP con TypeScript, JavaScript, React, Node.js, Python, SQL, Git y QA. «Provisional» indica que el título y el extracto no permiten confirmar nivel o requisitos completos.
+
+| # | Vacante | Relevante | Motivo |
+| ---: | --- | --- | --- |
+| 1 | [Graduate Fire Engineer — Jensen Hughes](https://www.arbeitnow.co.uk/jobs/companies/jensenhughes/graduate-fire-engineer-2027-start-glasgow-264779) | No | Ingeniería de incendios en Glasgow, no desarrollo de software. |
+| 2 | [Graduate Civil Engineer — Langan](https://www.arbeitnow.co.uk/jobs/companies/langanengineeringandenvironmentalservicesllc/graduate-civil-engineer-london-124210) | No | Ingeniería civil en Londres. |
+| 3 | [Graduate Civil Engineer — Langan](https://www.arbeitnow.co.uk/jobs/companies/langanengineeringandenvironmentalservicesllc/graduate-civil-engineer-london-133464) | No | Segundo anuncio de ingeniería civil en Londres. |
+| 4 | [Graduate Geotechnical Engineer — Langan](https://www.arbeitnow.co.uk/jobs/companies/langanengineeringandenvironmentalservicesllc/graduate-geotechnical-engineer-london-458459) | No | Ingeniería geotécnica en Londres. |
+| 5 | [Full-Stack Developer — Fluence International](https://remotive.com/remote-jobs/software-development/full-stack-developer-2091165) | Sí, provisional | Remoto mundial; React y desarrollo full stack, pero el extracto no confirma nivel junior. |
+| 6 | [Software Engineer, Core Infrastructure & Operations Platform — Genesis](https://www.arbeitnow.fr/jobs/companies/genesis/software-engineer-core-infrastructure-operations-platform-paris-france-202509) | No | Puesto en París centrado en robótica e infraestructura; no consta encaje junior ni acceso desde Panamá. |
+| 7 | [Full Stack Software Engineer — BlitzSimple](https://www.arbeitnow.ch/jobs/companies/blitzsimple-sa/full-stack-software-engineer-produktentwicklung-kundenbetreuung-porza-42868) | No | El anuncio pide remoto en Europa y alemán C1/C2. |
+| 8 | [Software Engineer, Robot Testing — Flink](https://www.arbeitnow.ch/jobs/companies/flink/software-engineer-robot-testing-zurich-378439) | No | Robótica en Zúrich; no consta encaje con el perfil junior web. |
+| 9 | [Forward Deployed AI Engineer — advanced engineering GmbH](https://www.arbeitnow.com/jobs/companies/advanced-engineering-gmbh/forward-deployed-ai-engineer-multi-agent-systems-ai-venture-building-munich-164023) | No | IA aplicada y creación de negocio en Múnich, fuera del perfil y ubicación. |
+| 10 | [Analytics Engineer — Dataiku](https://www.arbeitnow.fr/jobs/companies/dataiku/analytics-engineer-paris-434439) | No | Ingeniería analítica en París, no desarrollo web junior. |
+
+**Resultado observado: 1/10 provisionalmente relevante; 0/10 con nivel junior confirmado. O4 sigue abierto.** Tras esta única corrida se corrigió el falso positivo de `Engineer` genérico y se penalizaron puestos presenciales fuera de Panamá. Esa versión final del ranking **no tiene validación live** por el límite de una corrida; sus pruebas offline sí pasaron (31/31). Un nuevo muestreo autorizado sería necesario para comprobar si logra ≥ 6/10 sin perder las ≥ 20 vacantes reales.
