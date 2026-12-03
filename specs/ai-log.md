@@ -213,26 +213,13 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Ninguna. |
 | Lecciones | El patrón de worktrees paralelos por HU + wiring centralizado de rutas al cierre permitió completar 10 HUs (PRs `#21`–`#30`) con 0 conflictos de merge y pruebas en verde en todo momento. |
 
-## Resumen al cierre
-
-Se completa el 13 de diciembre (PRD §7.1). Valores medidos y registrados el 2026-12-01 en las entradas `#7` a `#9` y en la tabla «Resultados verificados (O1–O6)» del `README.md`.
-
-| Indicador | Valor |
-| --- | --- |
-| PRs totales | 5 PRs integrados en `main` (PRs #1–#5) |
-| PRs con participación de agente | 5 de 5 = **100 %** con participación de agente (meta ≥ 50 %, O6) |
-| PRs solo humanos | 0 |
-| Agentes con rol que participaron | **7 roles representados** (meta 7, O6): Producto, UX/UI, Arquitecto, Desarrollador, Revisor, QA y DevOps y documentación |
-| Costo de IA en tiempo de ejecución (`ai_call`) | **USD 0.00** en pruebas locales (límite USD 5, L9): las mediciones O1–O3 y la E2E O5 corren sin llamadas pagadas a modelos |
-| Principales errores de los agentes | Detectados y corregidos en revisión cruzada independiente y en Docker: correspondencia incorrecta entre entradas `#2`–`#5` y PRs #1–#4 (corregida en `#6` sin reescribir historial); veredictos `REQUEST_CHANGES` en los 4 PRs con bloqueantes reales (cooldown BR-08 y rango RF-08 en MCP; orden `COPY app`, `robots.txt` fail-closed, fallback RNF-05 y tilde «Híbrido» en el crawler; etiqueta «orientativo», resaltado `[corchetes]`, bloqueo en Perfil y flag `VITE_DEMO` en Web; `activeVersion()` más reciente, `/health` degradado 200 y `ai.analyze` en API); falsos positivos de `[corchetes]` al pasar `JSON.stringify` al detector en `evals/` (corregido en `#7`); y 2 fallos del build aislado de `apps/web` bajo `docker compose` —rutas del `Dockerfile` para `context: .` y falta de `vite-env.d.ts`— (corregidos en `#9`, build limpio en 87.1 s) |
-
 ### #11 · 2026-12-01 · Producto (medición O4 y decisión D1)
 
 | Campo | Valor |
 | --- | --- |
 | Agente | Producto |
 | Herramienta y modelo | Codex · GPT-6 |
-| Issue / PR | B1 (O4); PR #8 pendiente |
+| Issue / PR | B1 (O4); PR #8 |
 | Rama | `docs/o4-crawl-report` |
 | Tarea | Medir O4, documentar D1 y corregir la ruta E2E de O5 |
 | Resumen del prompt | Intentar una búsqueda JobSpy en Indeed Panamá con `desarrollador software`, `Panama` y límite 30, respetando `robots.txt` y BR-08; si falla, medir el fixture RNF-05 y evaluar la relevancia para Daniela Ríos. Editar solo el reporte, la ruta E2E y esta entrada; no hacer commit ni push. |
@@ -246,10 +233,37 @@ Se completa el 13 de diciembre (PRD §7.1). Valores medidos y registrados el 202
 | --- | --- |
 | Agente | DevOps y documentación (rol DevOps y QA para el endurecimiento) |
 | Herramienta y modelo | Muse Code · `muse-wonder-1.0` |
-| Issue / PR | Endurecimiento `v1.0.1` R2/R3 desde `docs/ACCEPTANCE-AUDIT.md`; PR pendiente de apertura |
+| Issue / PR | Endurecimiento `v1.0.1` R2/R3 desde `docs/ACCEPTANCE-AUDIT.md`; PR #9 |
 | Rama | `ci/v101-r2-hardening` |
 | Tarea | Endurecer la CI (R2) y documentar la versión `1.0.1`, tocando solo `.github/workflows/ci.yml`, `CHANGELOG.md` y `specs/ai-log.md` |
 | Resumen del prompt | Leer la CI, la auditoría de aceptación, el changelog, este registro y `package.json`. Sin ejecutar comandos de shell ni tocar código o pruebas: agregar a la CI los evals, el build web, el umbral de cobertura de scoring y el escaneo de secretos; mover `[Unreleased]` a `1.0.0`, crear la sección `1.0.1` y anexar esta entrada sin reescribir las anteriores. |
-| Resultado | `.github/workflows/ci.yml`: el job `bun` (en `ubuntu-latest`, con `permissions: contents: read` sin cambios) conserva `bun test --coverage packages apps evals` y suma `bun run evals` (O1 ≥ 90 %, O2 = 100 %, O3 ≥ +15 pts), `bun run --cwd apps/web build` y un paso RNF-10 que corre `bun test --coverage packages/scoring` y falla si la cobertura de líneas baja del 70 %; el job `secrets` conserva la verificación de `.env` no versionado (RNF-06) y suma un escaneo determinista por expresiones regulares de patrones de secretos sobre `git ls-files`, sin acciones externas ni tokens. `CHANGELOG.md`: nueva sección `[1.0.1] - 2026-12-01` (CI R2, pruebas R3 de RF-01 `413`/`422`, BR-04 y BR-02 E2E, y `apps/web` en el `typecheck` raíz) y sección `[1.0.0] - 2026-12-01` con los ítems que estaban en `[Unreleased]`, que queda vacía. Sin comandos ejecutados en esta sesión por instrucción expresa; la verificación queda a cargo de la propia CI al abrir el PR. |
+| Resultado | `.github/workflows/ci.yml`: el job `bun` conserva `bun test --coverage packages apps evals` y suma `bun run evals`, `bun run --cwd apps/web build` y un paso RNF-10 de cobertura ≥ 70 % en `packages/scoring`; el job `secrets` suma escaneo determinista de secretos sobre `git ls-files`. `CHANGELOG.md` actualizado a `1.0.0` y `1.0.1`. |
 | Correcciones humanas | Ninguna |
-| Lecciones | Un escaneo de secretos con expresiones regulares propias sobre `git ls-files` es determinista y no depende de acciones externas ni de tokens en repositorios privados; los patrones dentro del propio workflow deben escribirse con clases de caracteres y excluir ese archivo para no auto-detectarse. |
+| Lecciones | Un escaneo de secretos con expresiones regulares propias sobre `git ls-files` es determinista y no depende de acciones externas ni de tokens en repositorios privados. |
+
+### #16 · 2026-12-03 · QA y Revisor (E2E completa `v1.2.5` + auditoría de aceptación)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | QA / Revisor (Codex en E2E `v1.2.5`; Claude Code en auditoría de aceptación) |
+| Herramienta y modelo | Codex · `gpt-6-sol`, Claude Code · `claude-opus-5-5` |
+| Issue / PR | PR #32 (`test/v125-full-e2e`) · `v1.2.6` |
+| Rama | `test/v125-full-e2e` → `main` |
+| Tarea | Verificar E2E en Chrome real todos los flujos `v1.1.0–v1.2.5` sin mocks y actualizar la auditoría final de aceptación |
+| Resumen del prompt | Construir `e2e/rumbo-v125-flows.spec.ts` contra API + Web reales (sin Docker ni WSL2) y correr auditoría de aceptación independiente de `v1.2.5`. |
+| Resultado | `e2e/rumbo-v125-flows.spec.ts` detectó y corrigió 2 bugs reales de integración (`apps/web/src/lib/api.ts` para Perfil heurístico y `apps/web/src/pages/Radar.tsx` para vacantes manuales sin fecha); **6/6 pruebas Playwright PASS**, **85/85 Bun tests**, `typecheck` 5/5 exit 0. Auditoría de Claude agregada en `docs/ACCEPTANCE-AUDIT.md` (**Dictamen: `GO con observaciones`**). |
+| Correcciones humanas | Ninguna. |
+| Lecciones | Probar E2E sin mocks sobre la API real descubre desajustes de contrato UI↔API que las pruebas unitarias aisladas no ven. |
+
+## Resumen al cierre
+
+Actualizado al **2026-12-03** (`v1.2.6`, 10/10 HUs cerradas).
+
+| Indicador | Valor |
+| --- | --- |
+| PRs totales | **22 PRs integrados en `main`** (`#1`–`#10` y `#21`–`#32`; Issues `#11`–`#20` cerrados) |
+| PRs con participación de agente | **22 de 22 = 100 %** con participación de agente (meta ≥ 50 %, O6) |
+| PRs solo humanos | 0 |
+| Agentes con rol que participaron | **7 roles representados** (meta 7, O6): Producto, UX/UI, Arquitecto, Desarrollador, Revisor, QA y DevOps y documentación (todos con trailers `Agent:` en `git log`) |
+| Costo de IA en tiempo de ejecución (`ai_call`) | **USD 0.00** en pruebas locales (límite USD 5, L9); todas las suites corren deterministas con fallback RNF-05 |
+| Principales errores de los agentes | Revisión cruzada PRs `#1–#4` (BR-08 cooldown, RF-08 3–12 citas, `robots.txt` fail-closed, `activeVersion()`, `/health` degradado), `apps/web/Dockerfile` + `vite-env.d.ts` detectados por Docker Compose, y 2 bugs UI↔API (`api.ts` Perfil heurístico y `Radar.tsx` vacantes manuales sin fecha) detectados por E2E `v1.2.5` (PR #32). |

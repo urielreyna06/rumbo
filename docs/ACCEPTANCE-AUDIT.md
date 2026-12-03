@@ -43,3 +43,51 @@ El código y las pruebas están listos para el tag. Aun así, la definición de 
    - RF-12: puntaje y `delta` en < 2 s, medido.
    - BR-02: el caso sin guardar, en el E2E.
    - Además, `acceptance-criteria.md:99` cita `e2e/tablero.spec.ts`, pero el archivo real es `e2e/rumbo-o5.spec.ts`. Hay que corregir la ruta.
+
+---
+
+## Auditoría Final de Aceptación — Rumbo v1.2.5 (Agent: Revisor / Claude Code)
+
+**Dictamen:** GO con observaciones
+
+Rumbo v1.2.5 puede ir a la defensa, pero no con un "GO" limpio. Funcionalidad, pruebas y CI están en verde: 85/85 pruebas Bun, 28/28 de pytest en el crawler, typecheck de 5 proyectos y build de `apps/web` con exit 0, y la corrida de CI #46988334030 en `success`. Las 10 HU están cerradas. Lo que impide el "GO" limpio es que el propio `docs/O4-CRAWL-REPORT.md:62` declara **O4 abierto**. Según `acceptance-criteria.md:104`, O1–O6 deben estar *medidos y documentados*, y eso ya se cumple. Lo que no se cumple es la meta de relevancia de O4. Esta auditoría es de solo lectura: no se modificó ningún archivo ni se ejecutaron comandos.
+
+### Delta respecto a v1.0.0 (cierres logrados)
+
+- **B1 → cerrado como medición, no como meta.** Una corrida real con `source=multi` (Remotive + Arbeitnow) trajo 20 vacantes reales en 3.08 s y ninguna de fixtures, así que la cantidad ✅ se cumple. La relevancia manual dio **1/10 provisional** (0/10 con encaje junior), frente a la meta de ≥ 6/10 ❌. La corrida se hizo con `TestClient` y no quedó ninguna fila en `crawl_run`. La ruta de Indeed quedó descartada por `robots.txt` y está documentada.
+- **B2 → cerrado parcialmente.** La tabla "Resumen al cierre" ya existe (`ai-log.md:216-227`), pero se quedó en v1.0.0: dice "5 PRs (#1–#5), 5 de 5". Hoy los PRs llegan al #31. Además, las entradas `#11` y `#12` aparecen después del resumen y fuera de orden. No verifiqué en `git log` que haya trailers `Agent: Producto` y `Agent: Revisor`, porque no se ejecutaron comandos.
+- **R2 → cerrado casi por completo (v1.0.1).** CI ya corre los evals, el build web, la cobertura de `packages/scoring` ≥ 70 % y un escaneo de secretos por regex, y el typecheck ya incluye `apps/web`. Siguen fuera de CI el E2E (`test:e2e`) y el smoke de `docker compose`.
+- **R3 → cerrado casi por completo (v1.0.1).** Ya hay pruebas para RF-01 (`413`/`422`), BR-04 (2 llamadas, `AI_INVALID_OUTPUT`, 0 filas) y BR-02 sin guardar en el E2E. La ruta en `acceptance-criteria.md:99` ya apunta a `e2e/rumbo-o5.spec.ts`. Falta la prueba con tiempo medido de **RF-12** (puntaje y `delta` en < 2 s).
+- **HU-01..HU-10 → cerradas.** v1.1.0 cubre HU-01 a HU-04 (PRs #21–#24), v1.2.0 cubre HU-05 a HU-07 (PRs #25–#27) y v1.2.5 cubre HU-08 a HU-10 (PRs #28–#30, más el #31 de documentación). No quedan issues ni PRs abiertos.
+- **R1 sigue abierto.** O1–O3 se siguen midiendo solo con CV sintéticos y un parser heurístico del eval, no con el Extractor de IA.
+
+### Cumplimiento O1–O6 y BR-01..BR-08
+
+| ID | Meta | Evidencia v1.2.5 | Estado |
+|---|---|---|---|
+| O1 | ≥ 90 % campos | 100.0 % (`bun run evals`, en CI) | ⚠️ Solo fixtures |
+| O2 | 100 % citas reales | 100 % / 100 % | ✅ |
+| O3 | ≥ +15 pts | +34.0 pts | ⚠️ Solo fixtures |
+| O4 | ≥ 20 reales; ≥ 6/10 relevantes | 20 reales ✅; 1/10 relevantes ❌; sin `crawl_run` | ❌ Medido, no cumplido |
+| O5 | Tarjeta recorre 4 columnas | `e2e/rumbo-o5.spec.ts` (local, no en CI) | ✅ |
+| O6 | 7 roles; ≥ 50 % PRs con agente | 7 roles en `ai-log`; resumen desactualizado (5 PRs) | ⚠️ Actualizar |
+| BR-01 | Sin datos inventados | Validación de citas, bloqueo de `[corchetes]`, anti-XSS en export (HU-09) | ✅ |
+| BR-02 | Versión solo con acción explícita | E2E sin guardar → 0 versiones | ✅ |
+| BR-03 | «orientativo» | API/MCP + `VersionDiff` (HU-03) | ✅ |
+| BR-04 | Reintento IA | 2 llamadas, `AI_INVALID_OUTPUT`, 0 filas | ✅ |
+| BR-05 | Scoring determinista | Bandas probadas; cobertura ≥ 70 % en CI | ✅ |
+| BR-06 | Nunca postular | E2E sin «Postular»; `auto_send: false` (HU-08) | ✅ |
+| BR-07 | Upsert por URL | API/MCP/crawler; dedupe en `multi` | ✅ |
+| BR-08 | Tope 50 / `429` | API/MCP/crawler; respetado en búsquedas guardadas (HU-10) | ✅ |
+
+### Checklist final para Uriel antes del 16 de diciembre
+
+1. **Decide y declara O4.** Hay dos caminos:
+   - Repetir la corrida con un filtro de nivel/categoría más estricto y, esta vez, persistir `crawl_run` con el stack Docker.
+   - Declarar en la defensa y en el README que O4 cumple la cantidad pero **no** la relevancia (1/10).
+   
+   En cualquiera de los dos casos, `DEMO-SCRIPT.md:71,99` no debe sugerir que O4 se cumple.
+2. **Actualiza el "Resumen al cierre" de `specs/ai-log.md`.** Debe reflejar los 31 PRs, el % real con agente, los 7 roles y el costo `ai_call`. Reordena las entradas `#11` y `#12`, y confirma con `git log` que Producto y Revisor tienen al menos un trailer `Agent:`.
+3. **Ensaya la demo completa dos veces** sobre `docker compose up` limpio: una con `ANTHROPIC_API_KEY` y otra sin ella (fallback RNF-05). Antes, corre `bun run test:e2e`, porque O5 y BR-02 no corren en CI.
+4. **Prepara la respuesta sobre la validez de las métricas.** O1–O3 se miden con datos sintéticos (R1), y RF-12 (< 2 s) y el smoke de Compose no están automatizados. Si tienes tiempo, haz una corrida con Haiku sobre los 10 CV con su costo registrado. Si no, dilo explícitamente.
+
