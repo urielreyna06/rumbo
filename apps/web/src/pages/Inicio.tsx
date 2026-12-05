@@ -78,11 +78,25 @@ export function Inicio() {
     }
   }
 
-  function simulateDemoPdf() {
-    const demoFile = new File(["demo pdf content"], "CV_Daniela_Rios_2026.pdf", {
-      type: "application/pdf",
-    });
-    void processFile(demoFile, false);
+  async function simulateDemoPdf() {
+    setFileLabel("demo-cv-daniela-rios.pdf");
+    setState("cargando");
+    setStep(1);
+    try {
+      const response = await fetch("/demo-cv-daniela-rios.pdf");
+      if (!response.ok) {
+        throw new Error("No se encontró el CV de ejemplo.");
+      }
+      const blob = await response.blob();
+      const demoFile = new File([blob], "demo-cv-daniela-rios.pdf", {
+        type: "application/pdf",
+      });
+      await processFile(demoFile, false);
+    } catch {
+      setErrorMsg("No pudimos cargar el CV de ejemplo. Intenta subir tu propio PDF.");
+      setErrorMeta("demo-cv-daniela-rios.pdf");
+      setState("error");
+    }
   }
 
   function simulateScannedPdf() {
