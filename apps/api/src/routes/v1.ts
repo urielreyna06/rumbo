@@ -323,6 +323,8 @@ export function createV1(store: Store) {
       catch (cause) { if ((cause as { code?: string }).code !== "ENOENT") throw cause; }
     }
     await store.clear();
+    savedSearches.clear();
+    interviews.clear();
     return c.body(null, 204);
   });
   return app;

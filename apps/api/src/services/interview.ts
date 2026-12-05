@@ -142,5 +142,8 @@ export function createInterviewService() {
       sessions.set(id, { ...session, turns: [...session.turns, turn] });
       return structuredClone(turn);
     },
+    clear(): void {
+      sessions.clear();
+    },
   };
 }

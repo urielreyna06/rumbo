@@ -91,5 +91,9 @@ export function createSavedSearchService() {
     return { ...next };
   }
 
-  return { list, upsert, toggle, isDue, markRun };
+  function clear(): void {
+    searches = [];
+  }
+
+  return { list, upsert, toggle, isDue, markRun, clear };
 }

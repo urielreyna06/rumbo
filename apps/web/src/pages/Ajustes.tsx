@@ -53,6 +53,8 @@ export function Ajustes() {
       queryClient.invalidateQueries({ queryKey: ["cv-versions"] });
       queryClient.invalidateQueries({ queryKey: ["applications"] });
       queryClient.invalidateQueries({ queryKey: ["evaluation"] });
+      queryClient.invalidateQueries({ queryKey: ["jobs"] });
+      queryClient.invalidateQueries({ queryKey: ["saved-searches"] });
     },
   });
 
