@@ -141,9 +141,21 @@ export function createV1(store: Store) {
   });
   app.patch("/cv/current/profile", async (c) => {
     const input = await body(c, z.object({ profile: ProfileSchema }));
+    const collectStrings = (value: unknown): string =>
+      typeof value === "string"
+        ? value
+        : Array.isArray(value)
+          ? value.map(collectStrings).join("\n")
+          : value && typeof value === "object"
+            ? Object.values(value).map(collectStrings).join("\n")
+            : "";
+    if (hasUnresolvedPlaceholders(collectStrings(input.profile))) {
+      error("PENDING_PLACEHOLDERS", "Completa los datos entre corchetes antes de guardar.", 422);
+    }
     const { cv, version } = await current();
     const next = await store.insert("cvVersion", { id: newId(), cvId: cv.id, number: Number(version.number) + 1, text: version.text, profileJson: input.profile, source: "edit", createdAt: ISO() });
-    return c.json({ version: versionView(next), profile: input.profile }, 201);
+    const ats = await saveScore(next);
+    return c.json({ version: versionView(next), profile: input.profile, ats: scoreView(ats) }, 201);
   });
   app.put("/cv/current/text", async (c) => {
     const input = await body(c, z.object({ text: z.string().min(1), finding_id: ID.optional() }));
