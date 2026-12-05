@@ -5,6 +5,7 @@ import { ApplicationStatusSchema, ProfileSchema, type Profile, type Job } from "
 import { evaluateAts, hasUnresolvedPlaceholders, isScannedPdfText, scoreJobMatch } from "@rumbo/scoring";
 import type { Store, Row } from "../db/store";
 import { AiFailure, createAi } from "../services/ai";
+import { isLlmConfigured } from "../services/llm";
 import { extractProfileHeuristic, reviewCvHeuristic } from "../services/fallback";
 import { probeServiceHealth } from "../services/health";
 import { tailorCvForJob } from "../services/tailor";
@@ -103,7 +104,7 @@ export function createV1(store: Store) {
     }
     return c.json({
       status: db ? "ok" : "degraded",
-      services: { api: "ok", db: db ? "ok" : "down", mcp, crawler, ai: process.env.ANTHROPIC_API_KEY ? "ok" : "degraded" },
+      services: { api: "ok", db: db ? "ok" : "down", mcp, crawler, ai: isLlmConfigured() ? "ok" : "degraded" },
       ai_cost_usd: {
         month: monthCalls.reduce((sum, row) => sum + Number(row.costUsd), 0),
         limit: Number(process.env.MAX_AI_BUDGET_USD ?? 5),

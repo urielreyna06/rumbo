@@ -269,6 +269,20 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Ninguna (pendiente revisión y merge del PR por Uriel). |
 | Lecciones | Los tests E2E que prueban endpoints con `page.request.post` pueden ocultar componentes desconectados en UI (`FollowUpModal`), y los fallbacks demo en frontend (`?? 23`, `?? "CV_Daniela..."`) enmascaran estados vacíos reales si no se prueba el arranque en frío. |
 
+### #18 · 2026-12-04 · Desarrollador (soporte multiproveedor LLM: Anthropic + OpenAI-compatible)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | Desarrollador |
+| Herramienta y modelo | Antigravity · Gemini 4 Neon |
+| Issue / PR | Rama `feat/multi-provider-llm` |
+| Rama | `feat/multi-provider-llm` |
+| Tarea | Implementar adaptador LLM multiproveedor (Opción 2: Anthropic Messages API + OpenAI-compatible `/v1/chat/completions`) para soportar DeepSeek, Gemini, Groq, OpenRouter, OpenAI y Ollama local sin romper compatibilidad con Claude ni RNF-05 |
+| Resumen del prompt | Permitir consumir proveedores alternativos (como DeepSeek, Gemini u Ollama local) además de Anthropic mediante variables de entorno, manteniendo soporte de herramientas MCP y el fallback determinista. |
+| Resultado | Nuevo módulo `apps/api/src/services/llm.ts` (`resolveLlmConfig`, `completeLlm`, `isLlmConfigured`, `estimateCostUsd`) integrado en `ai.ts`, `tailor.ts`, `translate.ts` y `routes/v1.ts` (`/health`); `.env.example` y `docker-compose.yml` actualizados; 4 pruebas unitarias nuevas en `apps/api/test/llm.test.ts` (**90/90 Bun tests**, `typecheck` 5/5 exit 0). |
+| Correcciones humanas | Ninguna. |
+| Lecciones | Centralizar la resolución de proveedor y el protocolo HTTP en un único adaptador elimina duplicación entre `ai.ts`, `tailor.ts` y `translate.ts` y permite cambiar de proveedor solo editando `.env`. |
+
 ## Resumen al cierre
 
 Actualizado al **2026-12-03** (`v1.2.6`, 10/10 HUs cerradas).

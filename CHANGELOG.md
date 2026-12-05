@@ -11,6 +11,8 @@ este archivo se actualiza en cada tag.
 
 ### Added
 
+- **Soporte multiproveedor LLM (`apps/api/src/services/llm.ts`):** además de Anthropic (`ANTHROPIC_API_KEY`), Rumbo ahora soporta cualquier proveedor OpenAI-compatible (`/v1/chat/completions`) incluyendo **DeepSeek** (`DEEPSEEK_API_KEY`), **Google Gemini** (`GEMINI_API_KEY`), **Groq** (`GROQ_API_KEY`), **OpenRouter** (`OPENROUTER_API_KEY`), **OpenAI** (`OPENAI_API_KEY`) y **Ollama local** (`AI_PROVIDER=ollama`, costo $0), con traducción completa de herramientas MCP y overrides `AI_PROVIDER` / `AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL`.
+
 ### Changed
 
 ### Deprecated
