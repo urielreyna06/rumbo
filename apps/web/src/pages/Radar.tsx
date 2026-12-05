@@ -103,9 +103,9 @@ export function Radar() {
 
   const filteredJobs = useMemo(() => {
     return allJobs.filter((j) => {
-      if (j.match.score < minScore) return false;
+      if (minScore > 0 && (j.match?.score ?? -1) < minScore) return false;
       if (daysSince(j.posted_at) > maxDays) return false;
-      if (!modalities[j.modality]) return false;
+      if (j.modality && !modalities[j.modality]) return false;
       return true;
     });
   }, [allJobs, minScore, maxDays, modalities]);
@@ -393,7 +393,7 @@ export function Radar() {
             className="flex-[1_1_400px] min-w-0 m-0 p-0 list-none flex flex-col gap-2.5"
           >
             {filteredJobs.map((job) => {
-              const st = bandStyle(bandFromScore(job.match.score));
+              const st = job.match ? bandStyle(bandFromScore(job.match.score)) : null;
               const isSelected = job.id === selectedJob.id;
               return (
                 <li key={job.id}>
@@ -408,20 +408,23 @@ export function Radar() {
                     <div className="flex-1 min-w-0 flex flex-col gap-1">
                       <span className="text-[15px] font-semibold text-ink">{job.title}</span>
                       <span className="text-[14px] text-ink-2">
-                        {job.company} · {job.location}
+                        {job.company} · {job.location || "Ubicación sin especificar"}
                       </span>
                       <span className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[12px] text-ink-3">
-                        <span>{MODALITY_LABELS[job.modality]}</span>
+                        <span>{job.modality ? MODALITY_LABELS[job.modality] : "Sin especificar"}</span>
                         <span>{formatDaysAgo(job.posted_at)}</span>
                         <span>Fuente: {job.source}</span>
                       </span>
                     </div>
                     <div
                       className="shrink-0 flex flex-col items-center gap-0.5 px-2.5 py-2 rounded-[10px]"
-                      style={{ backgroundColor: st.soft }}
+                      style={{ backgroundColor: st ? st.soft : "var(--bg2)" }}
                     >
-                      <span className="text-[20px] font-bold leading-none" style={{ color: st.color }}>
-                        {job.match.score}
+                      <span
+                        className="text-[20px] font-bold leading-none"
+                        style={{ color: st ? st.color : "var(--tx2)" }}
+                      >
+                        {job.match ? job.match.score : "—"}
                       </span>
                       <span className="text-[11px] text-ink-2">compat.</span>
                     </div>
@@ -442,8 +445,8 @@ export function Radar() {
                   {selectedJob.title}
                 </h2>
                 <p className="m-0 mt-1 text-[14px] text-ink-2">
-                  {selectedJob.company} · {selectedJob.location} ·{" "}
-                  {MODALITY_LABELS[selectedJob.modality]}
+                  {selectedJob.company} · {selectedJob.location || "Ubicación sin especificar"} ·{" "}
+                  {selectedJob.modality ? MODALITY_LABELS[selectedJob.modality] : "Sin especificar"}
                 </p>
                 <p className="m-0 mt-1 text-[12px] text-ink-3">
                   {formatDaysAgo(selectedJob.posted_at)} · Fuente: {selectedJob.source}
@@ -452,44 +455,58 @@ export function Radar() {
               <div className="text-right shrink-0">
                 <span
                   className="text-[36px] leading-[40px] font-bold"
-                  style={{ color: bandStyle(bandFromScore(selectedJob.match.score)).color }}
+                  style={{
+                    color: selectedJob.match
+                      ? bandStyle(bandFromScore(selectedJob.match.score)).color
+                      : "var(--tx2)",
+                  }}
                 >
-                  {selectedJob.match.score}
+                  {selectedJob.match ? selectedJob.match.score : "—"}
                 </span>
                 <span className="block text-[12px] text-ink-3">compatibilidad</span>
               </div>
             </div>
 
             {/* 60/20/10/10 breakdown */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
-              <CategoryBar
-                compact
-                name="Habilidades"
-                points={selectedJob.match.breakdown.skills.points}
-                weight={selectedJob.match.breakdown.skills.weight}
-              />
-              <CategoryBar
-                compact
-                name="Similitud"
-                points={selectedJob.match.breakdown.similarity.points}
-                weight={selectedJob.match.breakdown.similarity.weight}
-              />
-              <CategoryBar
-                compact
-                name="Ubicación"
-                points={selectedJob.match.breakdown.location.points}
-                weight={selectedJob.match.breakdown.location.weight}
-              />
-              <CategoryBar
-                compact
-                name="Experiencia"
-                points={selectedJob.match.breakdown.experience.points}
-                weight={selectedJob.match.breakdown.experience.weight}
-              />
-            </div>
+            {selectedJob.match ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
+                <CategoryBar
+                  compact
+                  name="Habilidades"
+                  points={selectedJob.match.breakdown.skills.points}
+                  weight={selectedJob.match.breakdown.skills.weight}
+                />
+                <CategoryBar
+                  compact
+                  name="Similitud"
+                  points={selectedJob.match.breakdown.similarity.points}
+                  weight={selectedJob.match.breakdown.similarity.weight}
+                />
+                <CategoryBar
+                  compact
+                  name="Ubicación"
+                  points={selectedJob.match.breakdown.location.points}
+                  weight={selectedJob.match.breakdown.location.weight}
+                />
+                <CategoryBar
+                  compact
+                  name="Experiencia"
+                  points={selectedJob.match.breakdown.experience.points}
+                  weight={selectedJob.match.breakdown.experience.weight}
+                />
+              </div>
+            ) : (
+              <p className="m-0 text-[13px] text-ink-2">
+                Sube un CV en{" "}
+                <Link to="/" className="font-semibold text-accent underline">
+                  Inicio
+                </Link>{" "}
+                para calcular la compatibilidad con esta vacante.
+              </p>
+            )}
 
             {/* 3 matches & <=3 gaps */}
-            {selectedJob.match.explanation && (
+            {selectedJob.match?.explanation && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex flex-col gap-2">
                   <h3 className="m-0 text-[13px] font-semibold text-ok">Coincidencias</h3>

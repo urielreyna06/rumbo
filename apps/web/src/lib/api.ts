@@ -177,12 +177,12 @@ export interface JobItem {
   url: string;
   title: string;
   company: string;
-  location: string;
-  modality: Modality;
+  location: string | null;
+  modality: Modality | null;
   source: string;
-  posted_at: string;
+  posted_at: string | null;
   description?: string;
-  match: JobMatch;
+  match: JobMatch | null;
 }
 
 export interface ApplicationEvent {
@@ -1323,15 +1323,15 @@ export const api = {
       () => {
         let list = structuredClone(demoStore.jobs);
         if (params?.min_score) {
-          list = list.filter((j) => j.match.score >= params.min_score!);
+          list = list.filter((j) => (j.match?.score ?? 0) >= params.min_score!);
         }
         if (params?.modality) {
           list = list.filter((j) => j.modality === params.modality);
         }
         list.sort((a, b) =>
           params?.sort === "date"
-            ? new Date(b.posted_at).getTime() - new Date(a.posted_at).getTime()
-            : b.match.score - a.match.score
+            ? new Date(b.posted_at ?? 0).getTime() - new Date(a.posted_at ?? 0).getTime()
+            : (b.match?.score ?? 0) - (a.match?.score ?? 0)
         );
         return { jobs: list };
       }
@@ -1411,7 +1411,7 @@ export const api = {
         const job = demoStore.jobs.find((j) => j.id === jobId);
         if (!job) throw new ApiError(404, "NOT_FOUND", "Vacante no encontrada.");
         return {
-          explanation: job.match.explanation ?? {
+          explanation: job.match?.explanation ?? {
             matches: [
               { skill: "React", reason: "Presente en tu experiencia reciente." },
               { skill: "TypeScript", reason: "Incluido en tu perfil." },
@@ -1467,7 +1467,7 @@ export const api = {
             url: job.url,
             source: job.source,
             status: "por_aplicar",
-            match_score: job.match.score,
+            match_score: job.match?.score ?? null,
             notes: "",
             created_at: now,
             updated_at: now,
