@@ -255,6 +255,20 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Ninguna. |
 | Lecciones | Probar E2E sin mocks sobre la API real descubre desajustes de contrato UI↔API que las pruebas unitarias aisladas no ven. |
 
+### #17 · 2026-12-04 · QA y Desarrollador (QA E2E exploratorio y hardening `v1.2.8`)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | QA / Desarrollador |
+| Herramienta y modelo | Antigravity · Gemini 4 Neon |
+| Issue / PR | Issues `#35`–`#42` · rama `fix/qa-v128-hardening` |
+| Rama | `fix/qa-v128-hardening` |
+| Tarea | Ejecutar QA E2E exploratorio en vivo sobre `v1.2.7`, registrar issues accionables en backlog y corregirlos sistemáticamente (P0 → P1 → P2) con pruebas de regresión |
+| Resumen del prompt | Revisar estado de Rumbo con un run QA E2E antes de dar feedback, crear issues accionables para cada falla encontrada y atacarlos de manera estructurada y ordenada. |
+| Resultado | Detectados 13 hallazgos en vivo (consolidados en `#35`–`#42`) y resueltos en 8 commits atómicos: crash `/radar` sin CV + `modality: null` (`#39`), `FollowUpModal` conectado en Kanban (`#35`), `text` en `GET /cv/versions` para `VersionDiff` (`#36`), PDF real en «Probar con CV de ejemplo» (`#40`), `clear()` en `savedSearches`/`interviews` + invalidación de caché en `DELETE /me/data` (`#41`), `/health` con `requests`/`breakdown` reales y 5 servicios sin datos demo en Ajustes (`#42`), ATS + BR-01 `[corchetes]` en `PATCH /cv/current/profile` (`#37`), y `description`/`match_score`/`events`/sugerencia dinámica (`#38`). Verificado con `typecheck` (5/5 exit 0), **86/86 Bun tests**, `evals` (O1–O3 PASA), **31/31 crawler pytest**, `apps/web build` y **7/7 Playwright E2E PASS**. |
+| Correcciones humanas | Ninguna (pendiente revisión y merge del PR por Uriel). |
+| Lecciones | Los tests E2E que prueban endpoints con `page.request.post` pueden ocultar componentes desconectados en UI (`FollowUpModal`), y los fallbacks demo en frontend (`?? 23`, `?? "CV_Daniela..."`) enmascaran estados vacíos reales si no se prueba el arranque en frío. |
+
 ## Resumen al cierre
 
 Actualizado al **2026-12-03** (`v1.2.6`, 10/10 HUs cerradas).

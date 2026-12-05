@@ -57,7 +57,7 @@ export function createV1(store: Store) {
   }
   async function jobView(job: Row, version: Row | null) {
     const scored = version ? await match(job, version) : null;
-    return { id: job.id, url: job.url, title: job.title, company: job.company, location: job.location, modality: job.modality, source: job.source, posted_at: job.postedAt,
+    return { id: job.id, url: job.url, title: job.title, company: job.company, location: job.location, modality: job.modality, source: job.source, posted_at: job.postedAt, description: job.description,
       match: scored ? { score: scored.score, breakdown: scored.breakdownJson, explanation: scored.explanationJson, skills_pending: scored.skillsPending ?? job.requiredSkillsJson === null } : null };
   }
   async function activeVersion() {
@@ -85,7 +85,32 @@ export function createV1(store: Store) {
       probeServiceHealth(process.env.CRAWLER_URL ?? process.env.MCP_URL),
     ]);
     const month = ISO().slice(0, 7);
-    return c.json({ status: db ? "ok" : "degraded", services: { api: "ok", db: db ? "ok" : "down", mcp, crawler, ai: process.env.ANTHROPIC_API_KEY ? "ok" : "degraded" }, ai_cost_usd: { month: calls.filter((row) => String(row.createdAt).startsWith(month)).reduce((sum, row) => sum + Number(row.costUsd), 0), limit: Number(process.env.MAX_AI_BUDGET_USD ?? 5) } });
+    const monthCalls = calls.filter((row) => String(row.createdAt).startsWith(month));
+    const labels: Record<string, string> = {
+      extractor: "Lectura y estructura del CV",
+      reviewer: "Revisión adversarial del CV",
+      job_analyst: "Análisis de vacantes",
+      match_explainer: "Compatibilidad con vacantes",
+    };
+    const grouped = new Map<string, { label: string; requests: number; cost: number }>();
+    for (const row of monthCalls) {
+      const key = String(row.agent ?? "other");
+      const label = labels[key] ?? key;
+      const prev = grouped.get(label) ?? { label, requests: 0, cost: 0 };
+      prev.requests += 1;
+      prev.cost += Number(row.costUsd ?? 0);
+      grouped.set(label, prev);
+    }
+    return c.json({
+      status: db ? "ok" : "degraded",
+      services: { api: "ok", db: db ? "ok" : "down", mcp, crawler, ai: process.env.ANTHROPIC_API_KEY ? "ok" : "degraded" },
+      ai_cost_usd: {
+        month: monthCalls.reduce((sum, row) => sum + Number(row.costUsd), 0),
+        limit: Number(process.env.MAX_AI_BUDGET_USD ?? 5),
+        requests: monthCalls.length,
+        breakdown: [...grouped.values()],
+      },
+    });
   });
   app.post("/cv", async (c) => {
     const length = Number(c.req.header("content-length") ?? 0);
@@ -116,9 +141,21 @@ export function createV1(store: Store) {
   });
   app.patch("/cv/current/profile", async (c) => {
     const input = await body(c, z.object({ profile: ProfileSchema }));
+    const collectStrings = (value: unknown): string =>
+      typeof value === "string"
+        ? value
+        : Array.isArray(value)
+          ? value.map(collectStrings).join("\n")
+          : value && typeof value === "object"
+            ? Object.values(value).map(collectStrings).join("\n")
+            : "";
+    if (hasUnresolvedPlaceholders(collectStrings(input.profile))) {
+      error("PENDING_PLACEHOLDERS", "Completa los datos entre corchetes antes de guardar.", 422);
+    }
     const { cv, version } = await current();
     const next = await store.insert("cvVersion", { id: newId(), cvId: cv.id, number: Number(version.number) + 1, text: version.text, profileJson: input.profile, source: "edit", createdAt: ISO() });
-    return c.json({ version: versionView(next), profile: input.profile }, 201);
+    const ats = await saveScore(next);
+    return c.json({ version: versionView(next), profile: input.profile, ats: scoreView(ats) }, 201);
   });
   app.put("/cv/current/text", async (c) => {
     const input = await body(c, z.object({ text: z.string().min(1), finding_id: ID.optional() }));
@@ -135,7 +172,7 @@ export function createV1(store: Store) {
     const cv = [...await store.list("cvDocument")].sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)))[0];
     if (!cv) return c.json({ versions: [] });
     const versions = by(await store.list("cvVersion"), "cvId", cv.id);
-    const views = await Promise.all(versions.map(async (version) => { const ats = await evaluation(version.id); return { ...versionView(version), score: ats?.score ?? null, band: ats ? String(ats.band).toLowerCase() : null }; }));
+    const views = await Promise.all(versions.map(async (version) => { const ats = await evaluation(version.id); return { ...versionView(version), text: version.text, score: ats?.score ?? null, band: ats ? String(ats.band).toLowerCase() : null }; }));
     return c.json({ versions: views.sort((a, b) => Number(b.number) - Number(a.number)) });
   });
   app.post("/cv/versions/:id/evaluate", async (c) => {
@@ -227,8 +264,45 @@ export function createV1(store: Store) {
     } catch (cause) { if (cause instanceof AiFailure) error(cause.code, "No se pudo generar la explicación.", cause.code === "AI_INVALID_OUTPUT" ? 502 : 503); throw cause; }
   });
   app.get("/applications", async (c) => {
-    const applications = await store.list("application");
-    const columns = Object.fromEntries(ApplicationStatusSchema.options.map((status) => [status, applications.filter((item) => item.status === status).map((item) => ({ id: item.id, job_id: item.jobId, company: item.company, title: item.title, url: item.url, status: item.status, match_score: null, notes: item.notes, created_at: item.createdAt, updated_at: item.updatedAt }))]));
+    const [applications, allEvents, allJobs, version] = await Promise.all([
+      store.list("application"),
+      store.list("applicationEvent"),
+      store.list("job"),
+      activeVersion(),
+    ]);
+    const jobsById = new Map(allJobs.map((job) => [String(job.id), job]));
+    const scoreByJobId = new Map<string, number>();
+    if (version) {
+      for (const appRow of applications) {
+        const jobId = appRow.jobId ? String(appRow.jobId) : null;
+        if (jobId && !scoreByJobId.has(jobId)) {
+          const job = jobsById.get(jobId);
+          if (job) {
+            const scored = await match(job, version);
+            scoreByJobId.set(jobId, Number(scored.score));
+          }
+        }
+      }
+    }
+    const columns = Object.fromEntries(ApplicationStatusSchema.options.map((status) => [status, applications.filter((item) => item.status === status).map((item) => {
+      const events = by(allEvents, "applicationId", item.id)
+        .sort((a, b) => String(a.at).localeCompare(String(b.at)))
+        .map((ev) => ({ from_status: ev.fromStatus, to_status: ev.toStatus, at: ev.at }));
+      const jobId = item.jobId ? String(item.jobId) : null;
+      return {
+        id: item.id,
+        job_id: item.jobId,
+        company: item.company,
+        title: item.title,
+        url: item.url,
+        status: item.status,
+        match_score: jobId && scoreByJobId.has(jobId) ? scoreByJobId.get(jobId)! : null,
+        notes: item.notes,
+        created_at: item.createdAt,
+        updated_at: item.updatedAt,
+        events,
+      };
+    })]));
     return c.json({ columns });
   });
   app.post("/applications", async (c) => {
@@ -323,6 +397,8 @@ export function createV1(store: Store) {
       catch (cause) { if ((cause as { code?: string }).code !== "ENOENT") throw cause; }
     }
     await store.clear();
+    savedSearches.clear();
+    interviews.clear();
     return c.body(null, 204);
   });
   return app;

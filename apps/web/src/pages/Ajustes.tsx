@@ -53,46 +53,61 @@ export function Ajustes() {
       queryClient.invalidateQueries({ queryKey: ["cv-versions"] });
       queryClient.invalidateQueries({ queryKey: ["applications"] });
       queryClient.invalidateQueries({ queryKey: ["evaluation"] });
+      queryClient.invalidateQueries({ queryKey: ["jobs"] });
+      queryClient.invalidateQueries({ queryKey: ["saved-searches"] });
     },
   });
 
-  const aiMonth = health?.ai_cost_usd.month ?? 0.84;
+  const aiMonth = health?.ai_cost_usd.month ?? 0;
   const aiLimit = health?.ai_cost_usd.limit ?? 5;
+  const aiRequests = health?.ai_cost_usd.requests ?? 0;
   const pctUsed = Math.min(100, Math.round((aiMonth / Math.max(0.01, aiLimit)) * 100));
-  const breakdown = health?.ai_cost_usd.breakdown ?? [
-    { label: "Revisión adversarial del CV", requests: 6, cost: 0.61 },
-    { label: "Compatibilidad con vacantes", requests: 14, cost: 0.19 },
-    { label: "Lectura y estructura del CV", requests: 3, cost: 0.04 },
-  ];
+  const breakdown = health?.ai_cost_usd.breakdown ?? [];
 
-  const services = [
+  const services: { name: string; detail: string; state: ServiceState }[] = [
     {
-      name: "IA (revisión y compatibilidad)",
+      name: "API de Rumbo",
       detail:
-        health?.services.ai === "ok"
-          ? "Respuesta promedio 1,2 s en la última hora"
-          : "Respuestas lentas o sin conexión; el puntaje ATS local sigue disponible",
-      state: health?.services.ai ?? "ok",
+        health?.services.api === "ok"
+          ? "Endpoint /api/v1 respondiendo normalmente"
+          : "La API presenta interrupciones",
+      state: health?.services.api ?? "degraded",
     },
     {
       name: "Base de datos",
       detail:
         health?.services.db === "ok"
           ? "Conexión local estable"
-          : "No se pudo verificar la conexión a PostgreSQL",
-      state: health?.services.db ?? "ok",
+          : "No se pudo verificar la conexión a la base de datos",
+      state: health?.services.db ?? "down",
+    },
+    {
+      name: "Servidor MCP",
+      detail:
+        health?.services.mcp === "ok"
+          ? "Herramientas MCP disponibles"
+          : "Servidor MCP no configurado o sin respuesta",
+      state: health?.services.mcp ?? "degraded",
     },
     {
       name: "Crawler de vacantes",
       detail:
         health?.services.crawler === "ok"
           ? "Fuentes públicas respondiendo normalmente"
-          : "Alguna fuente pública responde con demora; las demás funcionan",
+          : "Servicio de búsqueda no configurado o con demora",
       state: health?.services.crawler ?? "degraded",
+    },
+    {
+      name: "IA (revisión y compatibilidad)",
+      detail:
+        health?.services.ai === "ok"
+          ? "Modelo de IA configurado y disponible"
+          : "Sin clave de IA configurada; opera el modo determinista local (RNF-05)",
+      state: health?.services.ai ?? "degraded",
     },
   ];
 
-  const cvFile = currentCv?.cv?.filename ?? "CV_Daniela_Rios_2026.pdf";
+  const cvFile = currentCv?.cv?.filename ?? null;
   const verCount = versionsData?.versions.length ?? 0;
 
   return (
@@ -172,7 +187,7 @@ export function Ajustes() {
               US$ {formatUsd(aiMonth)}
             </span>
             <span className="text-[13px] text-ink-2">
-              Mes actual · {health?.ai_cost_usd.requests ?? 23} solicitudes
+              Mes actual · {aiRequests} {aiRequests === 1 ? "solicitud" : "solicitudes"}
             </span>
           </div>
 
@@ -199,51 +214,57 @@ export function Ajustes() {
           </div>
         </div>
 
-        <table className="w-full border-collapse text-[14px]">
-          <caption className="text-left text-[12px] font-semibold tracking-[0.06em] uppercase text-ink-3 pb-2">
-            Desglose
-          </caption>
-          <thead>
-            <tr className="text-ink-2 text-left">
-              <th scope="col" className="py-2 font-medium border-b border-line">
-                Uso
-              </th>
-              <th scope="col" className="py-2 font-medium border-b border-line text-right">
-                Solicitudes
-              </th>
-              <th scope="col" className="py-2 font-medium border-b border-line text-right">
-                Costo (US$)
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {breakdown.map((row, idx) => (
-              <tr key={row.label}>
-                <td
-                  className={`py-2.5 text-ink ${
-                    idx < breakdown.length - 1 ? "border-b border-line" : ""
-                  }`}
-                >
-                  {row.label}
-                </td>
-                <td
-                  className={`py-2.5 text-right text-ink-2 ${
-                    idx < breakdown.length - 1 ? "border-b border-line" : ""
-                  }`}
-                >
-                  {row.requests}
-                </td>
-                <td
-                  className={`py-2.5 text-right font-mono text-ink ${
-                    idx < breakdown.length - 1 ? "border-b border-line" : ""
-                  }`}
-                >
-                  {formatUsd(row.cost)}
-                </td>
+        {breakdown.length > 0 ? (
+          <table className="w-full border-collapse text-[14px]">
+            <caption className="text-left text-[12px] font-semibold tracking-[0.06em] uppercase text-ink-3 pb-2">
+              Desglose
+            </caption>
+            <thead>
+              <tr className="text-ink-2 text-left">
+                <th scope="col" className="py-2 font-medium border-b border-line">
+                  Uso
+                </th>
+                <th scope="col" className="py-2 font-medium border-b border-line text-right">
+                  Solicitudes
+                </th>
+                <th scope="col" className="py-2 font-medium border-b border-line text-right">
+                  Costo (US$)
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {breakdown.map((row, idx) => (
+                <tr key={row.label}>
+                  <td
+                    className={`py-2.5 text-ink ${
+                      idx < breakdown.length - 1 ? "border-b border-line" : ""
+                    }`}
+                  >
+                    {row.label}
+                  </td>
+                  <td
+                    className={`py-2.5 text-right text-ink-2 ${
+                      idx < breakdown.length - 1 ? "border-b border-line" : ""
+                    }`}
+                  >
+                    {row.requests}
+                  </td>
+                  <td
+                    className={`py-2.5 text-right font-mono text-ink ${
+                      idx < breakdown.length - 1 ? "border-b border-line" : ""
+                    }`}
+                  >
+                    {formatUsd(row.cost)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="m-0 text-[13px] text-ink-2">
+            Aún no se han registrado solicitudes a la IA este mes.
+          </p>
+        )}
 
         <p className="m-0 text-[12px] text-ink-3">
           El puntaje ATS se calcula con reglas locales y no tiene costo.
@@ -287,7 +308,9 @@ export function Ajustes() {
             <p className="m-0">Se eliminarán de forma permanente:</p>
             <ul className="m-0 pl-5">
               <li>
-                {cvFile} {verCount > 0 ? `y sus ${verCount} versiones` : ""}
+                {cvFile
+                  ? `${cvFile}${verCount > 0 ? ` y sus ${verCount} versiones` : ""}`
+                  : "Tu CV activo y sus versiones (si hay alguno)"}
               </li>
               <li>Evaluaciones e historial de puntaje</li>
               <li>Todas las postulaciones del tablero con sus notas</li>

@@ -21,6 +21,19 @@ este archivo se actualiza en cada tag.
 
 ### Security
 
+## [1.2.8] - 2026-12-04
+
+### Fixed
+
+- **Radar (`#39`, PR #43):** previene pantalla blanca cuando existen vacantes sin CV activo (`j.match === null`) y mantiene visibles vacantes con `modality: null`.
+- **Tablero (`#35`, PR #43):** conecta `FollowUpModal` (HU-08) desde cada tarjeta del Kanban con botón accesible «Seguimiento» (`auto_send: false`, BR-06).
+- **Evaluación (`#36`, PR #43):** `GET /api/v1/cv/versions` incluye `text` para habilitar el comparador real `VersionDiff` (`v1 → v2`, HU-03).
+- **Inicio (`#40`, PR #43):** «Probar con CV de ejemplo» sirve `apps/web/public/demo-cv-daniela-rios.pdf` (`HTTP 201`) en lugar de enviar bytes inválidos (`415`).
+- **Privacidad (`#41`, PR #43):** `DELETE /api/v1/me/data` limpia búsquedas guardadas y sesiones de entrevista en memoria e invalida la caché de Radar en frontend.
+- **Ajustes (`#42`, PR #43):** `GET /api/v1/health` calcula `requests` y `breakdown` reales desde `aiCall`; `Ajustes.tsx` elimina cifras/textos demo y muestra los 5 servicios (API, DB, MCP, Crawler, IA).
+- **API Perfil (`#37`, PR #43):** `PATCH /api/v1/cv/current/profile` valida `[corchetes]` (`422 PENDING_PLACEHOLDERS`, BR-01) y recalcula ATS (`saveScore`).
+- **API Contratos (`#38`, PR #43):** `GET /api/v1/jobs` incluye `description`, `GET /api/v1/applications` devuelve `match_score` + `events` ordenados, y `Radar.tsx` deriva la sugerencia del perfil activo.
+
 ## [1.2.5] - 2026-12-02
 
 ### Added

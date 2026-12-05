@@ -305,4 +305,64 @@ describe("API v1", () => {
     expect((await request(app, "DELETE", "/me/data", { confirm: "BORRAR" })).status).toBe(204);
     for (const table of ["cvDocument", "cvVersion", "job", "application", "applicationEvent"] as const) expect(await store.list(table)).toHaveLength(0);
   });
+
+  test("QA v1.2.8 regressions: version text, profile ATS/BR-01, job/app contracts, health breakdown, and full delete", async () => {
+    const { app } = await seeded();
+    // #37: BR-01 blocks [brackets] on PATCH /cv/current/profile and recalculates ATS on valid edit
+    const badProfile = await request(app, "PATCH", "/cv/current/profile", {
+      profile: { ...profile, summary: "Logré [X]% de mejora" },
+    });
+    expect(badProfile.status).toBe(422);
+    expect((await badProfile.json()).error.code).toBe("PENDING_PLACEHOLDERS");
+    const goodProfile = await request(app, "PATCH", "/cv/current/profile", { profile });
+    expect(goodProfile.status).toBe(201);
+    const savedProfile = await goodProfile.json();
+    expect(savedProfile.ats.label).toBe("orientativo");
+    expect(typeof savedProfile.ats.score).toBe("number");
+
+    // #36: GET /cv/versions includes text for VersionDiff
+    const versions = await (await request(app, "GET", "/cv/versions")).json();
+    expect(versions.versions.length).toBeGreaterThanOrEqual(2);
+    expect(typeof versions.versions[0].text).toBe("string");
+    expect(versions.versions[0].text.length).toBeGreaterThan(0);
+
+    // #38: GET /jobs includes description; GET /applications includes match_score and events
+    const jobRes = await request(app, "POST", "/jobs/manual", {
+      title: "Frontend QA",
+      company: "Istmo",
+      description: "React TypeScript Panamá",
+      modality: null,
+    });
+    expect(jobRes.status).toBe(201);
+    const createdJob = (await jobRes.json()).job;
+    const jobsList = await (await request(app, "GET", "/jobs")).json();
+    expect(jobsList.jobs[0].description).toBe("React TypeScript Panamá");
+
+    const appRes = await request(app, "POST", "/applications", { job_id: createdJob.id });
+    expect(appRes.status).toBe(201);
+    const appId = (await appRes.json()).application.id;
+    await request(app, "PATCH", `/applications/${appId}`, { status: "aplicada" });
+    const appsList = await (await request(app, "GET", "/applications")).json();
+    const card = appsList.columns.aplicada.find((item: { id: string }) => item.id === appId);
+    expect(typeof card.match_score).toBe("number");
+    expect(card.events).toHaveLength(2);
+
+    // #42: GET /health includes real requests count and breakdown array
+    const health = await (await request(app, "GET", "/health")).json();
+    expect(health.ai_cost_usd.requests).toBe(0);
+    expect(health.ai_cost_usd.breakdown).toEqual([]);
+
+    // #41: DELETE /me/data clears saved searches and interview sessions
+    await request(app, "PUT", "/saved-searches", { query: "react", enabled: true });
+    const interviewRes = await request(app, "POST", "/interviews", {
+      application_id: appId,
+      role_title: "Frontend QA",
+      company: "Istmo",
+      language: "es",
+    });
+    const sessionId = (await interviewRes.json()).session.id;
+    expect((await request(app, "DELETE", "/me/data", { confirm: "BORRAR" })).status).toBe(204);
+    expect((await (await request(app, "GET", "/saved-searches")).json()).searches).toEqual([]);
+    expect((await request(app, "GET", `/interviews/${sessionId}`)).status).toBe(404);
+  });
 });

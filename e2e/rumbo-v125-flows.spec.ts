@@ -121,13 +121,53 @@ test.describe("Rumbo v1.2.5: flujos reales en Chrome", () => {
     await expect(dialog.locator('[aria-label="Lista STAR"]')).toContainText("Situación");
     await expect(dialog.locator('[aria-label="Lista STAR"]')).toContainText("Resultado");
     await expect(dialog.getByText(/Evaluación orientativa:/)).toBeVisible();
+    await dialog.getByRole("button", { name: /Cerrar/ }).first().click();
 
-    const followup = await page.request.post(`${API}/applications/${application.id}/followup-draft`, {
-      data: { tone: "breve", language: "es" },
-    });
+    // HU-08: FollowUpModal wired in Tablero UI
+    await card.getByRole("button", { name: /Borrador de seguimiento:/ }).click();
+    const followDialog = page.getByRole("dialog", { name: "Borrador de seguimiento" });
+    const draftResponse = page.waitForResponse((response) =>
+      response.url().endsWith(`/api/v1/applications/${application.id}/followup-draft`) && response.request().method() === "POST"
+    );
+    await followDialog.getByRole("button", { name: "Generar borrador" }).click();
+    const followup = await draftResponse;
     expect(followup.status(), await followup.text()).toBe(200);
     const draft = await followup.json();
     expect(draft.auto_send).toBe(false);
     expect(draft.body).toContain("[Nombre del reclutador]");
+    await expect(followDialog.getByRole("button", { name: "Copiar borrador" })).toBeVisible();
+    await followDialog.getByRole("button", { name: "Cerrar borrador de seguimiento" }).click();
+  });
+
+  test("QA v1.2.8: CV de ejemplo real, Radar sin CV / modality=null, VersionDiff y Ajustes sin datos demo", async ({ page }) => {
+    // Clean state: #39 Radar without CV does not crash + null modality stays visible
+    await page.request.delete(`${API}/me/data`, { data: { confirm: "BORRAR" } });
+    const manualNoCv = await page.request.post(`${API}/jobs/manual`, {
+      data: { title: "Vacante Sin Modalidad", company: "Istmo QA", description: "React TypeScript" },
+    });
+    expect(manualNoCv.status()).toBe(201);
+    await page.goto("/radar");
+    await expect(page.getByRole("list", { name: "Vacantes" }).getByRole("button", { name: /Vacante Sin Modalidad/ })).toBeVisible();
+
+    // #42 Ajustes shows real 0 requests and MCP service without fake demo breakdown
+    await page.goto("/ajustes");
+    await expect(page.getByText("0 solicitudes")).toBeVisible();
+    await expect(page.getByText("Servidor MCP", { exact: true })).toBeVisible();
+    await expect(page.getByText("23 solicitudes")).toHaveCount(0);
+
+    // #40 Probar con CV de ejemplo uploads real PDF (201)
+    await page.goto("/");
+    const demoUpload = page.waitForResponse((r) => r.url().endsWith("/api/v1/cv") && r.request().method() === "POST");
+    await page.getByRole("button", { name: "Probar con CV de ejemplo" }).click();
+    expect((await demoUpload).status()).toBe(201);
+
+    // #36 VersionDiff renders real diff between v1 and v2
+    await page.goto("/evaluacion");
+    await page.getByRole("button", { name: /Editar|Aplicar sugerencia/i }).first().click();
+    await page.locator("textarea").first().fill("Desarrollé 3 módulos en React reduciendo el tiempo de carga en 40%.");
+    const putText = page.waitForResponse((r) => r.url().endsWith("/api/v1/cv/current/text") && r.request().method() === "PUT");
+    await page.getByRole("button", { name: "Guardar y recalcular" }).click();
+    expect((await putText).status()).toBe(201);
+    await expect(page.getByText("El texto completo no está disponible")).toHaveCount(0);
   });
 });

@@ -11,6 +11,7 @@ import {
 } from "../lib/api";
 import { Button, InlineAlert, Skeleton, bandStyle } from "../components/ui";
 import { InterviewDrawer } from "../components/InterviewDrawer";
+import { FollowUpModal } from "../components/FollowUpModal";
 
 const COLUMNS: {
   key: AppStatus;
@@ -98,6 +99,8 @@ export function Tablero() {
   const [newOpen, setNewOpen] = useState(false);
   const [interviewApp, setInterviewApp] = useState<ApplicationItem | null>(null);
   const closeInterview = useCallback(() => setInterviewApp(null), []);
+  const [followUpAppId, setFollowUpAppId] = useState<string | null>(null);
+  const closeFollowUp = useCallback(() => setFollowUpAppId(null), []);
   const [newCompany, setNewCompany] = useState("");
   const [newTitle, setNewTitle] = useState("");
   const [newUrl, setNewUrl] = useState("");
@@ -287,14 +290,24 @@ export function Tablero() {
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setInterviewApp(card)}
-          aria-label={`Practicar entrevista: ${card.title} en ${card.company}`}
-          className="self-start px-2.5 py-1 rounded-[6px] border border-accent text-accent text-[12px] font-semibold hover:bg-accent-soft"
-        >
-          Practicar entrevista
-        </button>
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => setInterviewApp(card)}
+            aria-label={`Practicar entrevista: ${card.title} en ${card.company}`}
+            className="px-2.5 py-1 rounded-[6px] border border-accent text-accent text-[12px] font-semibold hover:bg-accent-soft cursor-pointer"
+          >
+            Practicar entrevista
+          </button>
+          <button
+            type="button"
+            onClick={() => setFollowUpAppId(card.id)}
+            aria-label={`Borrador de seguimiento: ${card.title} en ${card.company}`}
+            className="px-2.5 py-1 rounded-[6px] border border-line text-ink-2 text-[12px] font-medium hover:bg-surface-2 cursor-pointer"
+          >
+            Seguimiento
+          </button>
+        </div>
       </article>
     );
   }
@@ -602,6 +615,11 @@ export function Tablero() {
         </aside>
       </div>
       <InterviewDrawer open={interviewApp !== null} onClose={closeInterview} application={interviewApp} />
+      <FollowUpModal
+        open={followUpAppId !== null}
+        applicationId={followUpAppId ?? ""}
+        onClose={closeFollowUp}
+      />
     </main>
   );
 }
