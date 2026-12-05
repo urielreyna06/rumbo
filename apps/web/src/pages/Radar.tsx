@@ -163,7 +163,13 @@ export function Radar() {
             className="h-10 px-3 rounded-[8px] border border-line bg-surface text-[14px] text-ink w-full"
           />
           <span className="text-[12px] text-ink-3">
-            Sugerido desde tu perfil: React · TypeScript · 1 año
+            {currentCv?.profile?.skills?.length
+              ? `Sugerido desde tu perfil: ${currentCv.profile.skills.slice(0, 3).join(" · ")}${
+                  currentCv.profile.yearsExperience !== undefined
+                    ? ` · ${currentCv.profile.yearsExperience} ${currentCv.profile.yearsExperience === 1 ? "año" : "años"}`
+                    : ""
+                }`
+              : "Sube tu CV para recibir sugerencias basadas en tu perfil"}
           </span>
         </div>
 

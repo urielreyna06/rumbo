@@ -57,7 +57,7 @@ export function createV1(store: Store) {
   }
   async function jobView(job: Row, version: Row | null) {
     const scored = version ? await match(job, version) : null;
-    return { id: job.id, url: job.url, title: job.title, company: job.company, location: job.location, modality: job.modality, source: job.source, posted_at: job.postedAt,
+    return { id: job.id, url: job.url, title: job.title, company: job.company, location: job.location, modality: job.modality, source: job.source, posted_at: job.postedAt, description: job.description,
       match: scored ? { score: scored.score, breakdown: scored.breakdownJson, explanation: scored.explanationJson, skills_pending: scored.skillsPending ?? job.requiredSkillsJson === null } : null };
   }
   async function activeVersion() {
@@ -264,8 +264,45 @@ export function createV1(store: Store) {
     } catch (cause) { if (cause instanceof AiFailure) error(cause.code, "No se pudo generar la explicación.", cause.code === "AI_INVALID_OUTPUT" ? 502 : 503); throw cause; }
   });
   app.get("/applications", async (c) => {
-    const applications = await store.list("application");
-    const columns = Object.fromEntries(ApplicationStatusSchema.options.map((status) => [status, applications.filter((item) => item.status === status).map((item) => ({ id: item.id, job_id: item.jobId, company: item.company, title: item.title, url: item.url, status: item.status, match_score: null, notes: item.notes, created_at: item.createdAt, updated_at: item.updatedAt }))]));
+    const [applications, allEvents, allJobs, version] = await Promise.all([
+      store.list("application"),
+      store.list("applicationEvent"),
+      store.list("job"),
+      activeVersion(),
+    ]);
+    const jobsById = new Map(allJobs.map((job) => [String(job.id), job]));
+    const scoreByJobId = new Map<string, number>();
+    if (version) {
+      for (const appRow of applications) {
+        const jobId = appRow.jobId ? String(appRow.jobId) : null;
+        if (jobId && !scoreByJobId.has(jobId)) {
+          const job = jobsById.get(jobId);
+          if (job) {
+            const scored = await match(job, version);
+            scoreByJobId.set(jobId, Number(scored.score));
+          }
+        }
+      }
+    }
+    const columns = Object.fromEntries(ApplicationStatusSchema.options.map((status) => [status, applications.filter((item) => item.status === status).map((item) => {
+      const events = by(allEvents, "applicationId", item.id)
+        .sort((a, b) => String(a.at).localeCompare(String(b.at)))
+        .map((ev) => ({ from_status: ev.fromStatus, to_status: ev.toStatus, at: ev.at }));
+      const jobId = item.jobId ? String(item.jobId) : null;
+      return {
+        id: item.id,
+        job_id: item.jobId,
+        company: item.company,
+        title: item.title,
+        url: item.url,
+        status: item.status,
+        match_score: jobId && scoreByJobId.has(jobId) ? scoreByJobId.get(jobId)! : null,
+        notes: item.notes,
+        created_at: item.createdAt,
+        updated_at: item.updatedAt,
+        events,
+      };
+    })]));
     return c.json({ columns });
   });
   app.post("/applications", async (c) => {
