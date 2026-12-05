@@ -39,7 +39,7 @@ describe("multi-provider LLM adapter", () => {
 
   test("auto-detects DeepSeek, Gemini, Anthropic, and local Ollama presets", () => {
     clearAiEnv();
-    process.env.DEEPSEEK_API_KEY = "sk-ds-test";
+    process.env.DEEPSEEK_API_KEY = "dummy-deepseek-key";
     const ds = resolveLlmConfig();
     expect(ds?.provider).toBe("deepseek");
     expect(ds?.protocol).toBe("openai");
@@ -63,7 +63,7 @@ describe("multi-provider LLM adapter", () => {
     expect(estimateCostUsd(ol!, 1000, 500)).toBe(0);
 
     clearAiEnv();
-    process.env.ANTHROPIC_API_KEY = "sk-ant-test";
+    process.env.ANTHROPIC_API_KEY = "dummy-anthropic-key";
     const ant = resolveLlmConfig();
     expect(ant?.provider).toBe("anthropic");
     expect(ant?.protocol).toBe("anthropic");
@@ -73,18 +73,18 @@ describe("multi-provider LLM adapter", () => {
   test("respects custom AI_BASE_URL and AI_MODEL overrides", () => {
     clearAiEnv();
     process.env.AI_PROVIDER = "deepseek";
-    process.env.AI_API_KEY = "sk-custom";
+    process.env.AI_API_KEY = "dummy-custom-key";
     process.env.AI_BASE_URL = "http://localhost:8080/v1/";
     process.env.AI_MODEL = "deepseek-reasoner";
     const cfg = resolveLlmConfig();
     expect(cfg?.baseUrl).toBe("http://localhost:8080/v1");
     expect(cfg?.model).toBe("deepseek-reasoner");
-    expect(cfg?.apiKey).toBe("sk-custom");
+    expect(cfg?.apiKey).toBe("dummy-custom-key");
   });
 
   test("completeLlm translates tools, tool_calls, and tool_results for OpenAI-compatible providers", async () => {
     clearAiEnv();
-    process.env.DEEPSEEK_API_KEY = "sk-ds-test";
+    process.env.DEEPSEEK_API_KEY = "dummy-deepseek-key";
     const cfg = resolveLlmConfig()!;
     const calls: { url: string; init: RequestInit }[] = [];
     const fetchMock = spyOn(globalThis, "fetch").mockImplementation((async (url: string | URL, init?: RequestInit) => {
@@ -122,7 +122,7 @@ describe("multi-provider LLM adapter", () => {
         maxTokens: 500,
       });
       expect(calls[0]!.url).toBe("https://api.deepseek.com/v1/chat/completions");
-      expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe("Bearer sk-ds-test");
+      expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe("Bearer dummy-deepseek-key");
       expect(first.toolCalls).toEqual([{ id: "tc_1", name: "get_cv_text", input: { cv_id: "abc" } }]);
       expect(first.inputTokens).toBe(100);
       expect(first.outputTokens).toBe(20);

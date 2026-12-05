@@ -115,9 +115,11 @@ rumbo/
 └─ README.md
 ```
 
-## Inicio rápido (`v1.2.5`)
+## Inicio rápido (`v1.2.8+`)
 
-Requisitos: Docker con Compose v2 y [Bun](https://bun.sh). La clave de Anthropic es opcional para la demo: copia `.env.example` a `.env` (`.env` nunca se sube al repositorio, RNF-06); sin `ANTHROPIC_API_KEY`, el fallback determinista RNF-05 (HU-01) mantiene la extracción y la revisión al 100 %.
+Requisitos: Docker con Compose v2 y [Bun](https://bun.sh). La clave de IA es opcional para la demo: copia `.env.example` a `.env` (`.env` nunca se sube al repositorio, RNF-06); sin clave, el fallback determinista RNF-05 (HU-01) mantiene la extracción y la revisión al 100 %.
+
+Si quieres activar llamadas reales a un LLM, Rumbo soporta **Anthropic** (`ANTHROPIC_API_KEY`) y cualquier proveedor **OpenAI-compatible** (`DEEPSEEK_API_KEY`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, o **Ollama local** con `AI_PROVIDER=ollama` y costo `$0`; personalizable con `AI_BASE_URL` y `AI_MODEL`).
 
 ```bash
 # 1. Levantar todo (db, api, web, crawler, mcp) — meta: < 3 min desde cero (RNF-01)
@@ -131,17 +133,17 @@ curl http://localhost:3000/api/v1/health   # ajusta el puerto a tu docker-compos
 docker compose down
 ```
 
-Demo en 7 minutos: sube `evals/demo-cv-daniela-rios.pdf` y sigue [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md) (defensa 2026-12-16).
+Demo en 7 minutos: sube `evals/demo-cv-daniela-rios.pdf` (o pulsa «Probar con CV de ejemplo») y sigue [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md) (defensa 2026-12-16).
 
-### Desarrollo y pruebas (`v1.2.5`)
+### Desarrollo y pruebas (`v1.2.8+`)
 
 ```bash
 bun install        # workspaces de Bun (apps/*, packages/*)
-bun run test       # 85 pass, 0 fail (484 expect(), 12 archivos)
+bun run test       # 90 pass, 0 fail (529 expect(), 13 archivos)
 bun test --coverage  # cobertura; meta ≥ 70 % en packages/scoring (RNF-10)
 bun run typecheck  # TypeScript estricto (RNF-13)
 bun run evals      # O1 100.0 %, O2 100 % / 100 %, O3 +34.0 pts (sin llamadas a IA)
-bun run test:e2e   # 3 passed: PDF real BR-03, BR-02 sin guardar, O5 Kanban 4 columnas + BR-06
+bun run test:e2e   # 7 passed en Chrome real (BR-02, BR-03, BR-06, O5, HU-01..HU-10 y QA v1.2.8)
 
 # Crawler (Python)
 cd services/crawler
