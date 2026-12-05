@@ -135,7 +135,7 @@ export function createV1(store: Store) {
     const cv = [...await store.list("cvDocument")].sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)))[0];
     if (!cv) return c.json({ versions: [] });
     const versions = by(await store.list("cvVersion"), "cvId", cv.id);
-    const views = await Promise.all(versions.map(async (version) => { const ats = await evaluation(version.id); return { ...versionView(version), score: ats?.score ?? null, band: ats ? String(ats.band).toLowerCase() : null }; }));
+    const views = await Promise.all(versions.map(async (version) => { const ats = await evaluation(version.id); return { ...versionView(version), text: version.text, score: ats?.score ?? null, band: ats ? String(ats.band).toLowerCase() : null }; }));
     return c.json({ versions: views.sort((a, b) => Number(b.number) - Number(a.number)) });
   });
   app.post("/cv/versions/:id/evaluate", async (c) => {
