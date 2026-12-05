@@ -85,7 +85,32 @@ export function createV1(store: Store) {
       probeServiceHealth(process.env.CRAWLER_URL ?? process.env.MCP_URL),
     ]);
     const month = ISO().slice(0, 7);
-    return c.json({ status: db ? "ok" : "degraded", services: { api: "ok", db: db ? "ok" : "down", mcp, crawler, ai: process.env.ANTHROPIC_API_KEY ? "ok" : "degraded" }, ai_cost_usd: { month: calls.filter((row) => String(row.createdAt).startsWith(month)).reduce((sum, row) => sum + Number(row.costUsd), 0), limit: Number(process.env.MAX_AI_BUDGET_USD ?? 5) } });
+    const monthCalls = calls.filter((row) => String(row.createdAt).startsWith(month));
+    const labels: Record<string, string> = {
+      extractor: "Lectura y estructura del CV",
+      reviewer: "Revisión adversarial del CV",
+      job_analyst: "Análisis de vacantes",
+      match_explainer: "Compatibilidad con vacantes",
+    };
+    const grouped = new Map<string, { label: string; requests: number; cost: number }>();
+    for (const row of monthCalls) {
+      const key = String(row.agent ?? "other");
+      const label = labels[key] ?? key;
+      const prev = grouped.get(label) ?? { label, requests: 0, cost: 0 };
+      prev.requests += 1;
+      prev.cost += Number(row.costUsd ?? 0);
+      grouped.set(label, prev);
+    }
+    return c.json({
+      status: db ? "ok" : "degraded",
+      services: { api: "ok", db: db ? "ok" : "down", mcp, crawler, ai: process.env.ANTHROPIC_API_KEY ? "ok" : "degraded" },
+      ai_cost_usd: {
+        month: monthCalls.reduce((sum, row) => sum + Number(row.costUsd), 0),
+        limit: Number(process.env.MAX_AI_BUDGET_USD ?? 5),
+        requests: monthCalls.length,
+        breakdown: [...grouped.values()],
+      },
+    });
   });
   app.post("/cv", async (c) => {
     const length = Number(c.req.header("content-length") ?? 0);
