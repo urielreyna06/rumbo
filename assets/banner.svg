@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="260" viewBox="0 0 1100 260" role="img" aria-label="Rumbo — copiloto de postulación de empleo para Panamá">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0D1117"/>
+      <stop offset="0.55" stop-color="#151B23"/>
+      <stop offset="1" stop-color="#0D1117"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0B6A8C"/>
+      <stop offset="0.55" stop-color="#5BB8DC"/>
+      <stop offset="1" stop-color="#F2A54D"/>
+    </linearGradient>
+  </defs>
+  <rect width="1100" height="260" fill="url(#bg)"/>
+  <g stroke="#232c3a" stroke-width="1" opacity="0.5">
+    <path d="M0 65h1100M0 130h1100M0 195h1100M183 0v260M366 0v260M733 0v260M917 0v260"/>
+  </g>
+  <path d="M0 1h1100M0 259h1100" stroke="url(#accent)" stroke-width="3"/>
+  <g fill="none" stroke-linecap="round" stroke-width="2">
+    <path d="M700 196C760 196 770 120 830 120S900 64 960 64S1020 110 1050 96" stroke="url(#accent)"/>
+    <circle cx="700" cy="196" r="7" fill="#0D1117" stroke="#0B6A8C"/>
+    <circle cx="830" cy="120" r="7" fill="#0D1117" stroke="#5BB8DC"/>
+    <circle cx="960" cy="64" r="7" fill="#0D1117" stroke="#5BB8DC"/>
+    <circle cx="1050" cy="96" r="7" fill="#F2A54D" stroke="#F2A54D"/>
+  </g>
+  <g font-family="'SF Mono','JetBrains Mono',Consolas,Menlo,monospace" font-size="12" letter-spacing="1" fill="#B4BDC9">
+    <text x="700" y="226" text-anchor="middle">PERFIL</text>
+    <text x="830" y="150" text-anchor="middle">EVALUACIÓN</text>
+    <text x="960" y="44" text-anchor="middle">RADAR</text>
+    <text x="1050" y="126" text-anchor="middle">TABLERO</text>
+  </g>
+  <text x="60" y="126" font-family="'SF Mono','JetBrains Mono',Consolas,Menlo,monospace" font-size="56" font-weight="700" letter-spacing="-1" fill="#E6EAF0">
+    <tspan>Rum</tspan><tspan fill="#5BB8DC">bo</tspan><tspan font-size="26" fill="#F2A54D"> v1.2.9</tspan>
+  </text>
+  <text x="62" y="177" font-family="'SF Mono','JetBrains Mono',Consolas,Menlo,monospace" font-size="16" letter-spacing="2" fill="#B4BDC9">CV → PUNTAJE ATS → VACANTES → SEGUIMIENTO · PANAMÁ</text>
+</svg>
