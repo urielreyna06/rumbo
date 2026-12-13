@@ -1,6 +1,7 @@
 import type { Job, Profile } from "@rumbo/shared";
 import { hasUnresolvedPlaceholders, normalizeSkill, scoreJobMatch } from "@rumbo/scoring";
 import { z } from "zod";
+import { completeLlm, resolveLlmConfig } from "./llm";
 
 export type TailorResult = {
   ai_mode: "llm" | "heuristic";
@@ -14,7 +15,6 @@ export type TailorResult = {
 };
 
 type TailorInput = { cvText: string; profile: Profile; job: Job & { id: string } };
-const MODEL = "claude-haiku-5-5";
 const MAX_CV_CHARS = 30_000;
 const MAX_CANDIDATES = 30;
 const SelectionSchema = z.object({ priority_line_indices: z.array(z.number().int().nonnegative()).max(3) });
@@ -39,22 +39,19 @@ function skillLists(input: TailorInput): { matched: string[]; missing: string[] 
 }
 
 async function selectWithLlm(candidateLines: string[], job: Job, matched: string[]): Promise<number[] | null> {
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key || !candidateLines.length) return null;
+  const config = resolveLlmConfig();
+  if (!config || !candidateLines.length) return null;
   const prompt = await Bun.file(new URL("../../prompts/cv-tailor.md", import.meta.url)).text();
   const input = JSON.stringify({ job_title: job.title, job_description: job.description.slice(0, 3000), matched_skills: matched, candidate_lines: candidateLines });
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-        body: JSON.stringify({ model: MODEL, max_tokens: 120, system: prompt, messages: [{ role: "user", content: input }] }),
+      const completion = await completeLlm(config, {
+        system: prompt,
+        messages: [{ role: "user", content: input }],
+        maxTokens: 120,
         signal: AbortSignal.timeout(12_000),
       });
-      if (!response.ok) continue;
-      const body = await response.json() as { content?: { type: string; text?: string }[] };
-      const raw = body.content?.find((part) => part.type === "text")?.text ?? "";
-      const parsed = SelectionSchema.safeParse(JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/gu, "")));
+      const parsed = SelectionSchema.safeParse(JSON.parse(completion.text.replace(/^```(?:json)?\s*|\s*```$/gu, "")));
       if (!parsed.success) continue;
       const indices = parsed.data.priority_line_indices;
       if (new Set(indices).size !== indices.length || indices.some((index) => index >= candidateLines.length)) continue;

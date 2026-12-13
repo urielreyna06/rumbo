@@ -23,9 +23,9 @@ Hacer esto 15 minutos antes de empezar. No improvisar con el stack apagado.
 - [ ] Dejar abiertas en pestañas separadas: la app en `http://localhost:8080`, este guion y, si hace falta, la terminal con `docker compose ps`.
 - [ ] Cerrar notificaciones y programas que no se usen. Subir el brillo y el zoom del navegador a 110 %.
 
-### Fallback si `ANTHROPIC_API_KEY` no está configurada (RNF-05, HU-01)
+### Fallback si no hay clave de IA configurada (RNF-05, HU-01)
 
-Si la clave de Anthropic no está en `.env`, Rumbo sigue funcionando al 100 % para esta demo: desde `v1.1.0` el fallback determinista (RNF-05, HU-01) extrae un perfil editable y genera 3–8 hallazgos con citas literales verificadas desde el propio PDF, sin llamar a ningún modelo. El puntaje ATS orientativo, la compatibilidad con vacantes y el Tablero Kanban también operan igual, porque son reglas en código.
+Si no hay clave de IA en `.env` (Anthropic, DeepSeek, Gemini, Groq, OpenRouter, OpenAI ni Ollama local), Rumbo sigue funcionando al 100 % para esta demo: desde `v1.1.0` el fallback determinista (RNF-05, HU-01) extrae un perfil editable y genera 3–8 hallazgos con citas literales verificadas desde el propio PDF, sin llamar a ningún modelo. El puntaje ATS orientativo, la compatibilidad con vacantes y el Tablero Kanban también operan igual, porque son reglas en código.
 
 Qué decir si pasa en vivo: «Sin la clave de IA, el sistema degrada según RNF-05 y HU-01: el fallback determinista extrae el perfil y la revisión desde este mismo PDF, seguimos con el puntaje por reglas, la compatibilidad y el tablero, y la demo no se detiene».
 

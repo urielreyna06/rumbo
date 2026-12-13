@@ -1,4 +1,5 @@
 import type { Profile } from "@rumbo/shared";
+import { completeLlm, resolveLlmConfig, type LlmConfig } from "./llm";
 
 export interface TranslateResult {
   ai_mode: "llm" | "heuristic";
@@ -10,7 +11,6 @@ export interface TranslateResult {
   notice?: string;
 }
 
-const MODEL = "claude-haiku-5-5";
 const HEURISTIC_NOTICE =
   "Translation generated in heuristic mode (no LLM available): section headers and common terms were translated deterministically, and every date, company and skill was preserved verbatim.";
 
@@ -232,31 +232,14 @@ async function loadTranslatorPrompt(): Promise<string> {
   }
 }
 
-async function translateWithLlm(cvText: string, key: string): Promise<string> {
+async function translateWithLlm(cvText: string, config: LlmConfig): Promise<string> {
   const system = await loadTranslatorPrompt();
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "x-api-key": key,
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 4096,
-      system,
-      messages: [{ role: "user", content: cvText }],
-    }),
+  const completion = await completeLlm(config, {
+    system,
+    messages: [{ role: "user", content: cvText }],
+    maxTokens: 4096,
   });
-  if (!response.ok) throw new Error("AI_UNAVAILABLE");
-  const body = (await response.json()) as {
-    content?: Array<{ type?: string; text?: string }>;
-  };
-  const text = (body.content ?? [])
-    .filter((part) => part.type === "text" && typeof part.text === "string")
-    .map((part) => part.text!)
-    .join("")
-    .trim();
+  const text = completion.text.trim();
   if (!text) throw new Error("AI_INVALID_OUTPUT");
   return text.replace(/^```(?:text|markdown)?\s*|\s*```$/gu, "").trim();
 }
@@ -283,11 +266,11 @@ export async function translateCvToEnglish(input: {
     };
   };
 
-  const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) return heuristicResult();
+  const config = resolveLlmConfig();
+  if (!config) return heuristicResult();
 
   try {
-    const translatedText = await translateWithLlm(cvText, key);
+    const translatedText = await translateWithLlm(cvText, config);
     if (!checkFidelity(translatedText, preserved)) return heuristicResult();
     return {
       ai_mode: "llm",

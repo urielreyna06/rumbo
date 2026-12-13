@@ -4,9 +4,9 @@ import { FindingSchema, JobSchema, MatchExplanationSchema, ProfileSchema, type F
 import { validateFindings } from "@rumbo/scoring";
 import { z } from "zod";
 import type { Store } from "../db/store";
+import { completeLlm, estimateCostUsd, resolveLlmConfig, type LlmMessage } from "./llm";
 
 type Agent = "extractor" | "reviewer" | "job_analyst" | "match_explainer";
-const MODEL = "claude-haiku-5-5";
 const RESERVED_USD = 2;
 let reservedUsd = 0;
 const mcpEndpoint = (url: string) => new URL(url.endsWith("/mcp") ? url : `${url.replace(/\/$/, "")}/mcp`);
@@ -21,10 +21,10 @@ export class AiFailure extends Error {
 }
 
 export function createAi(store: Store, options: { key?: string; mcpUrl?: string; budget?: number } = {}) {
-  const key = options.key ?? process.env.ANTHROPIC_API_KEY;
   const budget = options.budget ?? Number(process.env.MAX_AI_BUDGET_USD ?? 5);
   async function call<T>(agent: Agent, input: string, parser: z.ZodType<T>): Promise<T> {
-    if (!key || !Number.isFinite(budget) || input.length > 100_000) throw new AiFailure("AI_UNAVAILABLE");
+    const config = resolveLlmConfig(options.key);
+    if (!config || !Number.isFinite(budget) || input.length > 100_000) throw new AiFailure("AI_UNAVAILABLE");
     const calls = await store.list("aiCall");
     const month = new Date().toISOString().slice(0, 7);
     const spent = calls.filter((row) => String(row.createdAt).startsWith(month)).reduce((sum, row) => sum + Number(row.costUsd ?? 0), 0);
@@ -44,24 +44,25 @@ export function createAi(store: Store, options: { key?: string; mcpUrl?: string;
         let inputTokens = 0;
         let outputTokens = 0;
         try {
-          let messages: unknown[] = [{ role: "user", content: input }];
+          let messages: LlmMessage[] = [{ role: "user", content: input }];
           for (let step = 0; step < 4; step++) {
-            const response = await fetch("https://api.anthropic.com/v1/messages", {
-              method: "POST", headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-              body: JSON.stringify({ model: MODEL, max_tokens: 1800, system: prompt, messages, tools }),
-            });
-            if (!response.ok) throw new AiFailure("AI_UNAVAILABLE");
-            const body = await response.json() as { content: Array<{ type: string; text?: string; id?: string; name?: string; input?: Record<string, unknown> }>; usage?: { input_tokens?: number; output_tokens?: number } };
-            inputTokens += body.usage?.input_tokens ?? 0;
-            outputTokens += body.usage?.output_tokens ?? 0;
-            const toolUses = body.content.filter((part) => part.type === "tool_use");
-            if (toolUses.length) {
-              const results = await Promise.all(toolUses.map(async (part) => ({ type: "tool_result", tool_use_id: part.id, content: JSON.stringify(await mcp.callTool({ name: part.name!, arguments: part.input ?? {} })).slice(0, 50_000) })));
-              messages = [...messages, { role: "assistant", content: body.content }, { role: "user", content: results }];
+            let completion;
+            try {
+              completion = await completeLlm(config, { system: prompt, messages, tools, maxTokens: 1800 });
+            } catch {
+              throw new AiFailure("AI_UNAVAILABLE");
+            }
+            inputTokens += completion.inputTokens;
+            outputTokens += completion.outputTokens;
+            if (completion.toolCalls.length) {
+              const results = await Promise.all(completion.toolCalls.map(async (tc) => ({
+                toolUseId: tc.id,
+                content: JSON.stringify(await mcp.callTool({ name: tc.name, arguments: tc.input })).slice(0, 50_000),
+              })));
+              messages = [...messages, completion.assistantMessage, { role: "tool_results", results }];
               continue;
             }
-            const raw = body.content.find((part) => part.type === "text")?.text ?? "";
-            const parsed = parser.safeParse(JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, "")));
+            const parsed = parser.safeParse(JSON.parse(completion.text.replace(/^```(?:json)?\s*|\s*```$/g, "")));
             if (!parsed.success) break;
             ok = true;
             return parsed.data;
@@ -69,8 +70,8 @@ export function createAi(store: Store, options: { key?: string; mcpUrl?: string;
         } catch (error) {
           if (error instanceof AiFailure) throw error;
         } finally {
-          const cost = inputTokens * 0.0000005 + outputTokens * 0.0000025;
-          await store.insert("aiCall", { id: crypto.randomUUID(), agent, model: MODEL, inputTokens, outputTokens, costUsd: String(cost), latencyMs: Math.round(performance.now() - start), ok, createdAt: new Date().toISOString() });
+          const cost = estimateCostUsd(config, inputTokens, outputTokens);
+          await store.insert("aiCall", { id: crypto.randomUUID(), agent, model: config.model, inputTokens, outputTokens, costUsd: String(cost), latencyMs: Math.round(performance.now() - start), ok, createdAt: new Date().toISOString() });
         }
       }
       throw new AiFailure("AI_INVALID_OUTPUT");
