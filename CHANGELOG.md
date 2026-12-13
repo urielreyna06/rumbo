@@ -11,8 +11,6 @@ este archivo se actualiza en cada tag.
 
 ### Added
 
-- **Soporte multiproveedor LLM (`apps/api/src/services/llm.ts`):** además de Anthropic (`ANTHROPIC_API_KEY`), Rumbo ahora soporta cualquier proveedor OpenAI-compatible (`/v1/chat/completions`) incluyendo **DeepSeek** (`DEEPSEEK_API_KEY`), **Google Gemini** (`GEMINI_API_KEY`), **Groq** (`GROQ_API_KEY`), **OpenRouter** (`OPENROUTER_API_KEY`), **OpenAI** (`OPENAI_API_KEY`) y **Ollama local** (`AI_PROVIDER=ollama`, costo $0), con traducción completa de herramientas MCP y overrides `AI_PROVIDER` / `AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL`.
-
 ### Changed
 
 ### Deprecated
@@ -22,6 +20,16 @@ este archivo se actualiza en cada tag.
 ### Fixed
 
 ### Security
+
+## [1.2.9] - 2026-12-13
+
+### Added
+
+- **Soporte multiproveedor LLM (`apps/api/src/services/llm.ts`, PR #44):** además de Anthropic (`ANTHROPIC_API_KEY`), Rumbo ahora soporta cualquier proveedor OpenAI-compatible (`/v1/chat/completions`) incluyendo **DeepSeek** (`DEEPSEEK_API_KEY`), **Google Gemini** (`GEMINI_API_KEY`), **Groq** (`GROQ_API_KEY`), **OpenRouter** (`OPENROUTER_API_KEY`), **OpenAI** (`OPENAI_API_KEY`) y **Ollama local** (`AI_PROVIDER=ollama`, costo $0), con traducción completa de herramientas MCP y overrides `AI_PROVIDER` / `AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL`.
+
+### Fixed
+
+- **Docker web (PR #45):** `apps/web/Dockerfile` instala los workspaces de Bun (mismo patrón que `apps/api`) para que `@rumbo/shared` resuelva; antes `docker compose up --build` fallaba con `TS2307` al construir la imagen `web` (regresión desde `v1.2.5`, `599a29e`).
 
 ## [1.2.8] - 2026-12-04
 
