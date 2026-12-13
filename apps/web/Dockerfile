@@ -2,12 +2,13 @@
 FROM oven/bun:1.3-alpine AS builder
 WORKDIR /app
 
-COPY apps/web/package.json ./
-RUN bun install --no-save
+# Workspace install so apps/web can resolve @rumbo/shared (same pattern as apps/api)
+COPY package.json bun.lock* tsconfig.base.json ./
+COPY packages ./packages
+COPY apps/web ./apps/web
+RUN bun install --frozen-lockfile || bun install --no-save
 
-COPY apps/web/tsconfig.json apps/web/vite.config.ts apps/web/index.html ./
-COPY apps/web/src ./src
-
+WORKDIR /app/apps/web
 RUN bun run build
 
 # Stage 2: Serve with non-root Nginx
@@ -22,7 +23,7 @@ RUN apk add --no-cache libcap \
   && chown -R 10001:10001 /var/cache/nginx /var/log/nginx /etc/nginx /usr/share/nginx/html
 
 COPY apps/web/nginx.conf /etc/nginx/nginx.conf
-COPY --from=builder --chown=10001:10001 /app/dist /usr/share/nginx/html
+COPY --from=builder --chown=10001:10001 /app/apps/web/dist /usr/share/nginx/html
 
 USER 10001:10001
 EXPOSE 80
