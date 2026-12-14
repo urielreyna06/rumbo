@@ -283,6 +283,32 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Ninguna. |
 | Lecciones | Centralizar la resolución de proveedor y el protocolo HTTP en un único adaptador elimina duplicación entre `ai.ts`, `tailor.ts` y `translate.ts` y permite cambiar de proveedor solo editando `.env`. |
 
+### #19 · 2026-12-13 · QA (pre-flight del PR #48)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | QA |
+| Herramienta y modelo | Muse Code 1.4.28 · muse-wonder-1.0, esfuerzo medio |
+| PR y rama | #48 · main en 32b2fa7 |
+| Tarea | Verificar el recorrido de la demo tras corregir la revisión adversarial. |
+| Resumen del prompt | Ejecutar el recorrido de 13 pasos con el CV de prueba y revisar las respuestas, las citas y el costo. |
+| Resultado | El entorno aislado impidió abrir Chrome (EPERM). Muse analizó la segunda corrida del host, con 13 pasos aprobados y dos peticiones canceladas al navegar. Recomendó esperar la evaluación antes de cambiar de pantalla. |
+| Correcciones humanas | Ninguna. |
+| Lecciones | Una navegación correcta en la UI puede coincidir con solicitudes canceladas. Revisar también la red. |
+
+### #20 · 2026-12-13 · QA (validación final de v1.2.10)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | QA |
+| Herramienta y modelo | Codex · GPT-6 |
+| PR y rama | #48 · docs/release-v1.2.10 |
+| Tarea | Verificar el merge 32b2fa7 y documentar v1.2.10 en CHANGELOG.md y specs/ai-log.md. |
+| Resumen del prompt | Integrar el PR por instrucción expresa del director, repetir el pre-flight con Muse y conservar evidencia del resultado. |
+| Resultado | CI del merge verde. Bun aprobó 22 pruebas de API y revisor. Typecheck terminó con código 0. Chrome y Docker en Windows, última corrida con 13/13 pasos, 15 capturas y cero incidencias de red o consola. DeepSeek devolvió 6 y 8 hallazgos con citas verificadas. El CV v2 conservó 62 puntos. Radar mostró 21 vacantes de ejemplo y la tarjeta persistió tras recargar. El entorno aislado registró 14 llamadas por USD 0.022534 en tres corridas. |
+| Correcciones humanas | Ninguna. |
+| Lecciones | Una base vacía requiere una primera búsqueda. Esperar las solicitudes pendientes tras guardar el CV evita interrumpir las evaluaciones al navegar. |
+
 ## Resumen al cierre
 
 Actualizado al **2026-12-03** (`v1.2.6`, 10/10 HUs cerradas).

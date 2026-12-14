@@ -21,6 +21,14 @@ este archivo se actualiza en cada tag.
 
 ### Security
 
+## [1.2.10] - 2026-12-13
+
+### Fixed
+
+- La revisión adversarial del CV funciona con DeepSeek sin invocar herramientas MCP. El revisor acepta respuestas JSON con formato adicional y sigue descartando citas que no aparecen en el CV ([PR #48](https://github.com/urielreyna06/rumbo/pull/48)).
+- Si el proveedor tarda demasiado o devuelve una respuesta inválida, Evaluación conserva el puntaje orientativo, indica la causa y muestra hallazgos deterministas con citas verificadas. La API identifica ese resultado con `ai_mode=fallback`.
+- El servidor admite peticiones de hasta 60 segundos de inactividad y la llamada al modelo tiene un límite de 25 segundos.
+
 ## [1.2.9] - 2026-12-13
 
 ### Added
@@ -125,7 +133,8 @@ Versión lista para la Fase 1 (requerimientos, backlog y arquitectura, 28–29 n
 
 - `.env` fuera del repositorio (`.gitignore`) y verificación automática en CI (RNF-06); solo `.env.example` se versiona.
 
-[Unreleased]: https://github.com/OWNER/REPO/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/urielreyna06/rumbo/compare/v1.2.10...HEAD
+[1.2.10]: https://github.com/urielreyna06/rumbo/compare/v1.2.9...v1.2.10
 [1.0.1]: https://github.com/OWNER/REPO/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/OWNER/REPO/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/OWNER/REPO/releases/tag/v0.1.0
