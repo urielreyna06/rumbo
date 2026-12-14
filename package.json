@@ -4,7 +4,7 @@
   "type": "module",
   "workspaces": ["apps/*", "packages/*"],
   "scripts": {
-    "test": "bun test packages apps evals",
+    "test": "bun --no-env-file test packages apps evals",
     "evals": "bun run evals/run.ts",
     "test:e2e": "playwright test",
     "test:coverage": "bun test --coverage packages apps evals",

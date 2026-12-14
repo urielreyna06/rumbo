@@ -309,6 +309,30 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Ninguna. |
 | Lecciones | Una base vacía requiere una primera búsqueda. Esperar las solicitudes pendientes tras guardar el CV evita interrumpir las evaluaciones al navegar. |
 
+### #21 · 2026-12-13 · QA (aislamiento de las pruebas de Bun)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | QA |
+| Herramienta y modelo | Muse Code 1.4.28 · muse-wonder-1.0, esfuerzo medio |
+| Tarea y rama | RUM-5 · fix/rum5-test-env |
+| Resumen del prompt | Ajustar solo el comando de pruebas en una copia aislada para excluir archivos locales de entorno. |
+| Resultado | Muse cambió scripts.test en package.json a `bun --no-env-file test packages apps evals`. El control con una variable ficticia pasó de un fallo a una prueba aprobada. |
+| Correcciones humanas | Ninguna. |
+| Lecciones | El indicador global de Bun permite probar sin depender de la configuración local de la demo. |
+
+### #22 · 2026-12-13 · QA (integración y verificación de RUM-5)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | QA |
+| Herramienta y modelo | Codex · GPT-6 |
+| Tarea y rama | PR #49 en main y RUM-5 en fix/rum5-test-env |
+| Resumen del prompt | Integrar la documentación de v1.2.10 por indicación del director y retomar el backlog con Muse Code. |
+| Resultado | El PR #49 se integró en ea391db con CI verde. Se comprobó el cambio de Muse en el proyecto con `bun run test`. Pasaron 96 pruebas en 14 archivos con 571 aserciones. |
+| Correcciones humanas | Ninguna. |
+| Lecciones | El control aislado permite reproducir la carga de archivos de entorno sin usar credenciales. Las variables heredadas del proceso siguen disponibles. |
+
 ## Resumen al cierre
 
 Actualizado al **2026-12-03** (`v1.2.6`, 10/10 HUs cerradas).
