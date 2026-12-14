@@ -28,6 +28,7 @@ export function createApp(store: Store = process.env.DATABASE_URL ? createPostgr
 if (import.meta.main) {
   if (process.env.DATABASE_URL) await initializePostgres(process.env.DATABASE_URL);
   const port = Number(process.env.PORT ?? 3000);
-  Bun.serve({ port, fetch: createApp().fetch });
+  // Bun's default idleTimeout (10 s) cut LLM-backed requests mid-flight; align with nginx proxy_read_timeout 60s.
+  Bun.serve({ port, idleTimeout: 60, fetch: createApp().fetch });
   console.info(JSON.stringify({ event: "api_started", port }));
 }

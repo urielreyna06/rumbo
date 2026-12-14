@@ -169,6 +169,15 @@ export function Evaluacion() {
     (a, b) => SEV_ORDER[a.severity] - SEV_ORDER[b.severity]
   );
   const versions = versionsData?.versions ?? [];
+  const reviewFailureReason: Record<string, string> = {
+    AI_TIMEOUT: "El servicio de IA no respondió a tiempo.",
+    AI_INVALID_OUTPUT: "La IA respondió, pero su respuesta no tuvo el formato válido y se descartó.",
+    MCP_UNAVAILABLE: "El servidor de herramientas (MCP) no estaba disponible.",
+    AI_UNAVAILABLE: "El servicio de IA no estaba disponible.",
+  };
+  const reviewFailure = evalData && !evalData.review.ok
+    ? reviewFailureReason[evalData.review.error_code ?? ""] ?? reviewFailureReason.AI_UNAVAILABLE
+    : null;
 
   const pendCount = findings.filter((f) => f.status === "abierto").length;
   const applCount = findings.filter((f) => f.status === "aplicado").length;
@@ -296,7 +305,7 @@ export function Evaluacion() {
               <Skeleton className="h-24" />
               <Skeleton className="h-24" />
             </div>
-          ) : evalData && !evalData.review.ok ? (
+          ) : reviewFailure && findings.length === 0 ? (
             <div
               role="alert"
               className="flex gap-3.5 p-6 rounded-[14px] border border-sev-mid bg-sev-mid-soft"
@@ -310,8 +319,8 @@ export function Evaluacion() {
                   El puntaje sigue disponible; la revisión no pudo completarse
                 </p>
                 <p className="m-0 text-[14px] leading-[22px] text-ink-2">
-                  El servicio de IA no respondió a tiempo. Tu CV y tu puntaje no cambiaron, y este
-                  intento no sumó costo.
+                  {reviewFailure} Tu CV y tu puntaje no cambiaron. Si la IA alcanzó a responder,
+                  ese consumo queda registrado en el costo del mes.
                 </p>
                 <Button onClick={() => refetchEval()} className="self-start">
                   Reintentar revisión
@@ -319,6 +328,12 @@ export function Evaluacion() {
               </div>
             </div>
           ) : (
+            <>
+            {reviewFailure ? (
+              <p role="status" className="m-0 mb-3.5 p-4 rounded-[14px] border border-sev-mid bg-sev-mid-soft text-[14px] leading-[22px] text-ink-2">
+                {reviewFailure} Estos hallazgos vienen del análisis determinista, con citas verificadas en tu CV.
+              </p>
+            ) : null}
             <ul className="m-0 p-0 list-none flex flex-col gap-3.5">
               {findings.map((f) => {
                 const isEditing = editingId === f.id;
@@ -436,6 +451,7 @@ export function Evaluacion() {
                 );
               })}
             </ul>
+            </>
           )}
         </section>
 

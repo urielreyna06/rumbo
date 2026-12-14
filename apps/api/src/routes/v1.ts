@@ -75,7 +75,7 @@ export function createV1(store: Store) {
     const severity = { alta: 0, media: 1, baja: 2 } as Record<string, number>;
     const plan = [...findings].sort((a, b) => severity[String(a.severity)]! - severity[String(b.severity)]!).map((finding) => ({ finding_id: finding.id, severity: finding.severity, category: finding.dimension === "evidencia" ? "quantified" : "readability", action: finding.suggestion }));
     return { evaluation: { id: row.id, cv_version_id: row.cvVersionId, score: row.score, band: String(row.band).toLowerCase(), label: "orientativo", breakdown: row.breakdownJson, created_at: row.createdAt }, findings, plan, ...(row.aiMode ? { ai_mode: row.aiMode } : {}),
-      review: { ok: row.reviewOk ?? findings.length > 0, discarded_quotes: row.discardedQuotes ?? 0, ...(row.reviewOk === false ? { error_code: "AI_UNAVAILABLE" } : {}) } };
+      review: { ok: row.reviewOk ?? findings.length > 0, discarded_quotes: row.discardedQuotes ?? 0, ...(row.reviewOk === false ? { error_code: row.reviewErrorCode ?? "AI_UNAVAILABLE" } : {}) } };
   }
 
   app.get("/health", async (c) => {
@@ -181,9 +181,11 @@ export function createV1(store: Store) {
     if (!version) error("NOT_FOUND", "Versión no encontrada.", 404);
     const score = await saveScore(version);
     const review = await ai.review(String(version.text));
-    const useHeuristic = !review.findings.length && review.failureCode !== "AI_INVALID_OUTPUT";
-    const findings = useHeuristic ? reviewCvHeuristic(String(version.text), (version.profileJson as Profile | null) ?? extractProfileHeuristic(String(version.text))) : review.findings;
-    const row = { ...score, reviewOk: useHeuristic || review.ok, discardedQuotes: review.discardedCount, aiMode: useHeuristic ? "heuristic" : "llm" };
+    // No valid LLM findings: use deterministic findings (verified quotes). Invalid AI output is never saved (BR-04).
+    // "heuristic" = no LLM configured (designed mode); "fallback" = LLM configured but the review failed.
+    const aiMode = review.findings.length ? "llm" : review.configured ? "fallback" : "heuristic";
+    const findings = aiMode === "llm" ? review.findings : reviewCvHeuristic(String(version.text), (version.profileJson as Profile | null) ?? extractProfileHeuristic(String(version.text)));
+    const row = { ...score, reviewOk: aiMode !== "fallback", reviewErrorCode: aiMode === "fallback" ? review.failureCode ?? "AI_INVALID_OUTPUT" : undefined, discardedQuotes: review.discardedCount, aiMode };
     for (const finding of findings) await store.insert("finding", { ...finding, id: newId(), evaluationId: score.id });
     return c.json(await evaluationView(row), 201);
   });
