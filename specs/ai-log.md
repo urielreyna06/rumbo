@@ -333,6 +333,42 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Ninguna. |
 | Lecciones | El control aislado permite reproducir la carga de archivos de entorno sin usar credenciales. Las variables heredadas del proceso siguen disponibles. |
 
+### #23 · 2026-12-13 · QA (propuesta de redacción de la demo)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | QA |
+| Herramienta y modelo | agy · Gemini 4 Neon, esfuerzo medio |
+| Tarea y rama | Propuesta para `docs/DEMO-SCRIPT.md` · docs/radar-demo-qa |
+| Resumen del prompt | Proponer cómo distinguir las vacantes de ejemplo (fixture) de los adaptadores en vivo en el guion de la demo. |
+| Resultado | Propuesta de redacción para el checklist, el Radar, el cierre y otras promesas del guion: no afirmar que esta demo usó APIs reales. Es una propuesta; no se verificó con pruebas. |
+| Correcciones humanas | El director eligió que la demo use vacantes de ejemplo y pidió conservar todos los datos. |
+| Lecciones | Separar siempre lo que la demo muestra de las mediciones históricas. |
+
+### #24 · 2026-12-13 · DevOps y documentación (redacción del guion de la demo)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | DevOps y documentación |
+| Herramienta y modelo | Claude Code · `claude-sonnet-5-5` (Sonnet 5.5) |
+| Tarea y rama | Aplicar la propuesta de agy en `docs/DEMO-SCRIPT.md` · docs/radar-demo-qa |
+| Resumen del prompt | Editar solo el guion y este registro: distinguir fixture de adaptadores en vivo, conservar los datos, separar el dato histórico O4 y preparar un checklist manual breve (RUM-4). |
+| Resultado | Se editó `docs/DEMO-SCRIPT.md`: notas de vacantes de ejemplo en checklist, Radar y cierre; dato histórico O4 separado; RF-08 descrito como 3 a 12 hallazgos sin prometer cantidades; el puntaje puede quedar igual tras una mejora; checklist manual RUM-4 con el QA personal del director marcado como pendiente; sección de referencia histórica de QA sobre `32b2fa7` (21 vacantes fixture, ATS 62 en v1 y v2, compatibilidad máxima 31, 6 y 8 citas válidas). No se ejecutaron pruebas, git, red ni subagentes. |
+| Correcciones humanas | Ninguna. |
+| Lecciones | No mezclar mediciones históricas con lo que verá el usuario. No cambiar la descripción del fallback sin evidencia. |
+
+### #25 · 2026-12-13 · QA (orquestación e integración de RUM-5)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | QA |
+| Herramienta y modelo | Codex · GPT-6 |
+| Tarea y rama | PR #50 en main (RUM-5, fix/rum5-test-env) |
+| Resumen del prompt | Orquestar la sesión y la integración de RUM-5. |
+| Resultado | El PR #50 se integró en `2913039` con CI verde. |
+| Correcciones humanas | Ninguna. |
+| Lecciones | Registrar la integración con su commit para poder rastrearla. |
+
 ## Resumen al cierre
 
 Actualizado al **2026-12-03** (`v1.2.6`, 10/10 HUs cerradas).
