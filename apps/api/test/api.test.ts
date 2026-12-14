@@ -176,8 +176,13 @@ describe("API v1", () => {
       const versionId = String((await store.list("cvVersion"))[0]?.id);
       const review = await request(app, "POST", `/cv/versions/${versionId}/evaluate`);
       expect(review.status).toBe(201);
-      expect((await review.json()).review.ok).toBe(false);
-      expect(await store.list("finding")).toHaveLength(0);
+      const reviewed = await review.json();
+      expect(reviewed.review.ok).toBe(false);
+      expect(reviewed.review.error_code).toBe("AI_INVALID_OUTPUT");
+      // The invalid AI output is not saved; only deterministic findings with verified quotes are (fallback).
+      expect(reviewed.ai_mode).toBe("fallback");
+      const savedText = String((await store.list("cvVersion"))[0]?.text);
+      for (const finding of await store.list("finding")) expect(savedText).toContain(String(finding.quote));
       expect(await store.list("aiCall")).toHaveLength(4);
       const job = await store.insert("job", { id: crypto.randomUUID(), url: "https://example.com/invalid-ai", title: "Dev", company: "Acme", description: "TypeScript", location: null, modality: "remoto", requiredSkillsJson: ["TypeScript"], source: "manual", postedAt: null, fetchedAt: new Date().toISOString() });
       const explanation = await request(app, "POST", `/jobs/${job.id}/explain`);

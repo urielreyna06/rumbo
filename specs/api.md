@@ -37,6 +37,7 @@ Todos los errores usan la misma envoltura:
 | 502 | `AI_INVALID_OUTPUT` | La IA falló la validación Zod dos veces (BR-04); no se guarda nada |
 | 502 | `CRAWLER_SOURCE_ERROR` | La fuente de vacantes falló |
 | 503 | `AI_UNAVAILABLE` | No hay respuesta de la API de Anthropic (RNF-05) |
+| 503 | `AI_TIMEOUT` | El proveedor de IA no respondió dentro de 25 s |
 | 503 | `MCP_UNAVAILABLE` | El servidor MCP no responde |
 | 500 | `INTERNAL_ERROR` | Error no previsto; el mensaje no expone detalles |
 
@@ -242,7 +243,7 @@ Calcula el puntaje ATS (determinista) y ejecuta la revisión adversarial. Descar
 }
 ```
 
-`findings` tiene entre 3 y 12 elementos (RF-08). Si la IA falla, responde **201** con el puntaje, `findings: []`, `plan: []` y `review: { "ok": false, "error_code": "AI_UNAVAILABLE" }` (RNF-05; la UI muestra «El puntaje sigue disponible; la revisión no pudo completarse»).
+`findings` tiene entre 3 y 12 elementos (RF-08). Si la IA está configurada pero la revisión falla (sin respuesta, timeout, salida inválida o todas las citas descartadas), responde **201** con el puntaje, los hallazgos deterministas del fallback (citas verificadas; la salida inválida de la IA nunca se guarda, BR-04), `ai_mode: "fallback"` y `review: { "ok": false, "error_code": "<AI_UNAVAILABLE|AI_TIMEOUT|AI_INVALID_OUTPUT|MCP_UNAVAILABLE>" }` con el código real (RNF-05; la UI explica el motivo y avisa que los hallazgos vienen del análisis determinista). Sin clave de IA, `ai_mode: "heuristic"` y `review.ok: true`.
 
 **Errores:** 404 `NOT_FOUND`.
 
