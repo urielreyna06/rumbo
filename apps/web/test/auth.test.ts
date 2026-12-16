@@ -1,7 +1,61 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { esES } from "@clerk/localizations";
+import { buildRumboClerkLocalization } from "../src/auth/clerkLocalization";
 import { resolveAppPath } from "../src/lib/routes";
 import { clearTokenGetter, getAuthToken, isTokenGetterReady, setTokenGetter } from "../src/auth/tokenStore";
 import { ApiError, createApiFetch } from "../src/lib/api";
+
+describe("buildRumboClerkLocalization", () => {
+  test("usa «para continuar en Rumbo» en inicio de sesión y registro", () => {
+    const localization = buildRumboClerkLocalization();
+
+    expect(localization.signIn.start.subtitle).toBe("para continuar en Rumbo");
+    expect(localization.signUp.start.subtitle).toBe("para continuar en Rumbo");
+  });
+
+  test("nunca menciona la aplicación del Dashboard de Clerk", () => {
+    const localization = buildRumboClerkLocalization();
+
+    expect(JSON.stringify(localization)).not.toContain("pokemon-battle");
+    expect(localization.signIn.start.subtitle).not.toContain("{{applicationName}}");
+    expect(localization.signUp.start.subtitle).not.toContain("{{applicationName}}");
+  });
+
+  test("pone los placeholders de contraseña y correo en español", () => {
+    const localization = buildRumboClerkLocalization();
+
+    expect(localization.formFieldInputPlaceholder__password).toBe("Crea una contraseña segura");
+    expect(localization.formFieldInputPlaceholder__emailAddress).toBe("tu-correo@ejemplo.com");
+  });
+
+  test("traduce al español los errores comunes de OAuth y autenticación", () => {
+    const localization = buildRumboClerkLocalization();
+
+    expect(localization.unstable__errors.oauth_access_denied).toBe(
+      "No autorizaste el acceso con tu cuenta. Puedes intentarlo de nuevo o usar tu correo.",
+    );
+    expect(localization.unstable__errors.not_allowed_access).toBeString();
+    expect(localization.unstable__errors.not_allowed_access).not.toContain("pokemon-battle");
+    expect(localization.unstable__errors.form_password_pwned).toBeString();
+    expect(localization.unstable__errors.form_identifier_not_found).toBeString();
+    expect(localization.unstable__errors.form_password_incorrect).toBeString();
+  });
+
+  test("conserva las claves base de esES y no muta la localización original", () => {
+    const localization = buildRumboClerkLocalization();
+
+    expect(localization.locale).toBe(esES.locale);
+    expect(localization.dividerText).toBe(esES.dividerText);
+    expect(localization.formButtonPrimary).toBe(esES.formButtonPrimary);
+    expect(localization.signIn.start.title).toBe(esES.signIn.start.title);
+    expect(localization.signUp.start.title).toBe(esES.signUp.start.title);
+    expect(localization.unstable__errors.form_code_incorrect).toBe(
+      esES.unstable__errors.form_code_incorrect,
+    );
+    expect(esES.signIn.start.subtitle).toContain("{{applicationName}}");
+    expect(esES.signUp.start.subtitle).toContain("{{applicationName}}");
+  });
+});
 
 describe("resolveAppPath", () => {
   test("sin auth: raíz y subrutas quedan igual", () => {

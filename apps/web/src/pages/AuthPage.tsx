@@ -31,7 +31,11 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
       <main className="flex-[999_1_480px] flex items-center justify-center px-5 py-10">
         <div className="w-full max-w-[420px] flex flex-col gap-[18px] p-8 rounded-[14px] border border-line bg-surface shadow-card">
           <div className="text-center">
-            <h1 className="m-0 text-[22px] font-bold">{isSignIn ? "Inicia sesión en Rumbo" : "Crea tu cuenta"}</h1>
+            <span className="mb-3 flex items-center justify-center gap-2 text-accent md:hidden">
+              <Compass className="w-6 h-6" aria-hidden="true" />
+              <span className="text-[18px] font-bold text-ink">Rumbo</span>
+            </span>
+            <h1 className="m-0 text-[22px] font-bold">{isSignIn ? "Inicia sesión en Rumbo" : "Crea tu cuenta en Rumbo"}</h1>
             <p className="mt-1.5 mb-0 text-[14px] text-ink-2">
               {isSignIn ? "Bienvenido de vuelta. Continúa para ver tu evaluación." : "Empieza a evaluar tu CV en minutos."}
             </p>
