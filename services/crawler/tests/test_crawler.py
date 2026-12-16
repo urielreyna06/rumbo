@@ -278,11 +278,13 @@ def test_scrapling_robots_txt_can_disallow_a_path() -> None:
 # -- JobSpy adapter: pure row mapping (no jobspy install needed) -----------------
 
 def test_jobspy_nan_fields_are_empty() -> None:
-    job = row_to_job({"job_url": "https://example.com/1", "title": "Analista", "company": "Acme", "location": float("nan"), "job_type": float("nan"), "date_posted": float("nan"), "description": float("nan")})
+    job = row_to_job({"job_url": "https://example.com/1", "title": "Analista", "company": "Acme", "is_remote": float("nan"), "location": float("nan"), "job_type": float("nan"), "date_posted": float("nan"), "description": float("nan")})
     assert job.location is None
     assert job.description == ""
     assert job.posted_at is None
     assert job.modality == "presencial"
+    assert row_to_job({"job_url": "https://example.com/2", "title": "Dev", "company": "Acme", "is_remote": "nan"}).modality == "presencial"
+    assert row_to_job({"job_url": "https://example.com/3", "title": "Dev", "company": "Acme", "is_remote": True}).modality == "remoto"
 
 
 def test_env_default_multi_uses_injected_adapter(monkeypatch) -> None:

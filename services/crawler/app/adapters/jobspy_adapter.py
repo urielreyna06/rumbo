@@ -30,7 +30,8 @@ def _clean_str(value: Any) -> str:
 
 
 def _modality(row: dict[str, Any]) -> Modality:
-    if row.get("is_remote"):
+    raw_remote = row.get("is_remote")
+    if _clean_str(raw_remote).casefold() in ("true", "1"):
         return "remoto"
     job_type = _clean_str(row.get("job_type")).lower()
     if "hybrid" in job_type or "híbrido" in job_type or "hibrido" in job_type:
