@@ -4,7 +4,8 @@ import { appPath } from "../lib/routes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Check } from "lucide-react";
 import { type Profile, api } from "../lib/api";
-import { downloadPortfolioHtml, openPrintableResume } from "../lib/exportHtml";
+import { downloadPortfolioHtml } from "../lib/exportHtml";
+import { CvExportModal } from "../components/CvExportModal";
 import { Button, InlineAlert, Skeleton, SkillChip } from "../components/ui";
 import { EnglishCvModal } from "../components/EnglishCvModal";
 import { fieldLabelFor } from "../lib/fieldLabels";
@@ -48,12 +49,14 @@ export function Perfil() {
     queryKey: ["cv-versions"],
     queryFn: () => api.getVersions(),
   });
+  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.getMe() });
 
   const [draft, setDraft] = useState<Profile | null>(null);
   const [dirty, setDirty] = useState(false);
   const [savedVersion, setSavedVersion] = useState<number | null>(null);
   const [newSkill, setNewSkill] = useState("");
   const [englishOpen, setEnglishOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   useEffect(() => {
     if (currentCv?.profile && !dirty) {
@@ -173,8 +176,8 @@ export function Perfil() {
           <Button variant="secondary" onClick={() => setEnglishOpen(true)}>
             Versión en inglés (EN)
           </Button>
-          <Button variant="secondary" onClick={() => openPrintableResume(draft)}>
-            Imprimir / PDF
+          <Button variant="secondary" onClick={() => setExportOpen(true)}>
+            Regenerar / PDF
           </Button>
           <Button variant="secondary" onClick={() => downloadPortfolioHtml(draft)}>
             Portafolio HTML
@@ -784,6 +787,7 @@ export function Perfil() {
         </aside>
       </div>
       <EnglishCvModal open={englishOpen} onClose={() => setEnglishOpen(false)} />
+      {exportOpen && <CvExportModal profile={draft} targetRole={me?.profile?.targetRole} onClose={() => setExportOpen(false)} />}
     </main>
   );
 }
