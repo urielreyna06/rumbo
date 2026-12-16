@@ -115,7 +115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setDark((d) => !d)}
               aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-              className="w-10 h-10 grid place-items-center rounded-[8px] border border-line bg-surface text-ink-2 hover:bg-surface-2 cursor-pointer"
+              className="w-10 h-10 grid place-items-center rounded-[8px] border border-line bg-surface text-ink-2 hover:bg-surface-2 hover:text-ink cursor-pointer transition-all duration-150 active:scale-[0.95]"
             >
               {dark ? (
                 <Sun className="w-[18px] h-[18px]" aria-hidden="true" />

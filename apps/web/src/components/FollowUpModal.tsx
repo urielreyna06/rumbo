@@ -85,7 +85,7 @@ export function FollowUpModal({ open, applicationId, onClose }: {
         <div className="flex items-start justify-between gap-3">
           <h2 id="followup-title" className="m-0 text-[20px] font-semibold text-ink">Borrador de seguimiento</h2>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Cerrar borrador de seguimiento"
-            className="p-2 rounded-[8px] text-ink-2 hover:bg-surface-2"><X className="w-5 h-5" aria-hidden="true" /></button>
+            className="p-2 rounded-[8px] border border-transparent text-ink-2 cursor-pointer transition-all duration-150 hover:bg-sev-high-soft hover:text-sev-high hover:border-sev-high/40 active:scale-[0.95]"><X className="w-5 h-5" aria-hidden="true" /></button>
         </div>
         <p id="followup-note" className="m-0 text-[13px] text-ink-2">Rumbo prepara el texto para copiar. Tú decides si lo envías desde tu correo.</p>
         <div className="grid gap-3 sm:grid-cols-2">

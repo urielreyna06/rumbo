@@ -40,7 +40,7 @@ export function CvExportModal({ profile, targetRole = "", onClose }: Props) {
       <section role="dialog" aria-modal="true" aria-labelledby="cv-export-title" className="bg-surface text-ink rounded-xl w-full max-w-5xl max-h-[95vh] overflow-y-auto p-5 flex flex-col gap-4">
         <div className="flex justify-between items-center gap-3">
           <h2 id="cv-export-title" className="text-xl font-semibold m-0">Regenerar CV en PDF</h2>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label="Cerrar vista previa" className="rounded border border-line px-3 py-1">Cerrar</button>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Cerrar vista previa" className="rounded-[8px] border border-line bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink-2 cursor-pointer transition-all duration-150 hover:bg-sev-high hover:text-white hover:border-sev-high active:scale-[0.97]">Cerrar</button>
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
           <label className="flex flex-col gap-1">Plantilla

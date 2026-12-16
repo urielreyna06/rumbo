@@ -37,7 +37,7 @@ export function FindingsAccordion({ findings, openIds, onToggle, editingId, draf
           <li key={f.id} className={`${i > 0 ? "border-t border-line" : ""} ${isDisc ? "opacity-55" : ""}`}>
             <div className={`flex items-center gap-2 pr-3 ${open ? "bg-surface-2" : ""}`}>
               <button type="button" aria-expanded={open} aria-controls={open ? detailId : undefined} onClick={() => onToggle(f.id)}
-                className="flex-1 min-w-0 flex items-center gap-3 min-h-[52px] px-4 py-2 border-0 bg-transparent text-ink text-left cursor-pointer">
+                className="flex-1 min-w-0 flex items-center gap-3 min-h-[52px] px-4 py-2 border-0 bg-transparent text-ink text-left cursor-pointer transition-colors duration-150 hover:bg-surface-2/60">
                 <span className={`flex-[0_0_58px] inline-flex justify-center h-[22px] items-center rounded-full text-[11px] font-bold ${SEV_CLASS[f.severity]}`}>{SEV_LABEL[f.severity]}</span>
                 <span className="flex-[0_0_82px] text-[12px] text-ink-3">{DIMENSION_LABELS[f.dimension]}</span>
                 <span className={`flex-1 min-w-0 truncate font-medium ${isDisc ? "line-through" : ""}`}>{summarizeFinding(f)}</span>
@@ -46,7 +46,7 @@ export function FindingsAccordion({ findings, openIds, onToggle, editingId, draf
                 <ChevronDown className={`w-4 h-4 shrink-0 text-ink-3 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
               </button>
               {isDisc && (
-                <button type="button" onClick={() => onUndo(f)} className="h-[30px] px-2.5 rounded-[8px] border border-line bg-transparent text-ink text-[12px] cursor-pointer shrink-0">Deshacer</button>
+                <button type="button" onClick={() => onUndo(f)} className="h-[30px] px-2.5 rounded-[8px] border border-line bg-transparent text-ink text-[12px] cursor-pointer shrink-0 transition-all duration-150 hover:bg-surface-2 hover:border-accent/50 active:scale-[0.97]">Deshacer</button>
               )}
             </div>
             {open && (

@@ -498,7 +498,7 @@ export function Perfil() {
                           return { ...p, experience: exp };
                         })
                       }
-                      className="self-start h-8 px-2.5 border-0 bg-transparent text-accent text-[13px] font-semibold cursor-pointer hover:underline"
+                      className="self-start h-8 px-2.5 border-0 bg-transparent text-accent text-[13px] font-semibold cursor-pointer transition-colors duration-150 hover:underline"
                     >
                       + Agregar viñeta
                     </button>
@@ -768,7 +768,7 @@ export function Perfil() {
                       <button
                         type="button"
                         onClick={() => focusField(path)}
-                        className="w-full text-left px-2.5 py-1.5 rounded-[8px] border border-transparent bg-transparent text-ink-2 text-[14px] leading-[21px] cursor-pointer hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+                        className="w-full text-left px-2.5 py-1.5 rounded-[8px] border border-transparent bg-transparent text-ink-2 text-[14px] leading-[21px] cursor-pointer transition-colors duration-150 hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
                       >
                         <span className="font-medium text-ink underline decoration-dotted underline-offset-4">
                           {info.label}

@@ -208,7 +208,7 @@ export function Inicio() {
             <button
               type="button"
               onClick={simulateScannedPdf}
-              className="border-0 bg-transparent p-1 text-ink-3 text-[12px] underline cursor-pointer hover:text-ink-2"
+              className="border-0 bg-transparent p-1 text-ink-3 text-[12px] underline cursor-pointer transition-colors duration-150 hover:text-ink-2"
             >
               Simular PDF escaneado
             </button>

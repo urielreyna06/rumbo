@@ -104,7 +104,7 @@ export function TailorModal({ jobId, onClose }: { jobId: string; onClose: () => 
             <h2 id="tailor-title" className="m-0 text-[20px] font-semibold text-ink">Adaptar CV a esta vacante</h2>
             <p id="tailor-description" className="m-0 mt-1 text-[13px] text-ink-2">Revisa cada dato antes de guardar. Rumbo solo destaca información presente en tu CV.</p>
           </div>
-          <button ref={closeRef} type="button" onClick={onClose} disabled={isSaving} aria-label="Cerrar adaptación" className="text-ink-2 text-[22px] leading-none">×</button>
+          <button ref={closeRef} type="button" onClick={onClose} disabled={isSaving} aria-label="Cerrar adaptación" className="w-9 h-9 grid place-items-center rounded-[8px] border border-transparent text-ink-2 text-[22px] leading-none cursor-pointer transition-all duration-150 hover:bg-sev-high-soft hover:text-sev-high hover:border-sev-high/40 active:scale-[0.95] disabled:opacity-50 disabled:cursor-not-allowed">×</button>
         </div>
         {isLoading && <p role="status" className="m-0 text-ink-2">Preparando propuesta…</p>}
         {error && <InlineAlert tone="error">{error}</InlineAlert>}

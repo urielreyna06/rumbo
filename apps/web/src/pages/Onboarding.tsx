@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "r
 import { Navigate, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserButton } from "@clerk/react";
-import { Check, Compass, FileUp, Loader2, Lock } from "lucide-react";
+import { AlertTriangle, Check, Compass, FileUp, Loader2, Lock } from "lucide-react";
 import type { OnboardingCvResponse, OnboardingInput, OnboardingStage } from "@rumbo/shared";
 
 type Modality = OnboardingInput["modalities"][number];
 import { api } from "../lib/api";
 import { Button } from "../components/ui";
+import { OnboardingArt } from "../components/OnboardingArt";
 import { useAppAuth } from "../auth/AuthProvider";
 
 const STEP_NAMES = ["Información básica", "Lo que buscas", "Cómo funciona Rumbo", "Tu CV"];
@@ -167,7 +168,7 @@ export function Onboarding() {
   const firstNameShown = displayName.trim().split(" ")[0] || "hola";
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col overflow-x-hidden" style={{ backgroundImage: "radial-gradient(900px 480px at 8% -5%, color-mix(in srgb, var(--acc) 9%, transparent), transparent 70%), radial-gradient(700px 420px at 100% 100%, color-mix(in srgb, var(--acc) 6%, transparent), transparent 70%)" }}>
       <header className="bg-surface border-b border-line">
         <div className="max-w-[1040px] mx-auto px-6 py-2.5 flex items-center justify-between gap-3">
           <span className="flex items-center gap-2.5">
@@ -178,7 +179,9 @@ export function Onboarding() {
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-[680px] mx-auto px-5 pt-10 pb-14 flex flex-col gap-6">
+      <main className="flex-1 max-w-[1040px] w-full mx-auto px-5 sm:px-8 py-8 lg:py-12 grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] gap-6 lg:gap-8 items-start">
+        <OnboardingArt step={step} firstName={displayName.trim().split(" ")[0]} />
+        <div className="flex flex-col gap-6 min-w-0">
         <div className="flex flex-col gap-2.5">
           <div className="flex justify-between text-[13px] text-ink-2">
             <span>Paso {step} de 4 · {STEP_NAMES[step - 1]}</span>
@@ -189,7 +192,8 @@ export function Onboarding() {
           </div>
         </div>
 
-        <section className={`flex flex-col gap-[22px] p-8 rounded-[14px] border border-line bg-surface transition-all duration-300 ${isLeaving ? "opacity-0 -translate-y-2" : ""}`}>
+        <section className={`p-6 sm:p-8 rounded-[14px] border border-line bg-surface shadow-card transition-all duration-300 ${isLeaving ? "opacity-0 -translate-y-2" : ""}`}>
+         <div key={step} className="rumbo-step-enter flex flex-col gap-[22px]">
           {step === 1 && (
             <>
               <div>
@@ -207,7 +211,7 @@ export function Onboarding() {
                   {STAGES.map((o) => {
                     const on = stage === o.id;
                     return (
-                      <button key={o.id} type="button" aria-pressed={on} onClick={() => setStage(o.id)} className={`flex flex-col gap-1 px-4 py-3.5 rounded-[10px] border-2 text-left cursor-pointer ${on ? "border-accent bg-accent-soft" : "border-line bg-surface"} text-ink`}>
+                      <button key={o.id} type="button" aria-pressed={on} onClick={() => setStage(o.id)} className={`flex flex-col gap-1 px-4 py-3.5 rounded-[10px] border-2 text-left cursor-pointer transition-all duration-150 active:scale-[0.98] ${on ? "border-accent bg-accent-soft hover:brightness-95" : "border-line bg-surface hover:border-accent/60 hover:bg-surface-2/50"} text-ink`}>
                         <span className="text-[15px] font-semibold">{o.name}</span>
                         <span className="text-[13px] text-ink-2">{o.desc}</span>
                       </button>
@@ -234,7 +238,7 @@ export function Onboarding() {
                   {MODES.map((m) => {
                     const on = modalities.includes(m.id);
                     return (
-                      <button key={m.id} type="button" aria-pressed={on} onClick={() => toggleModality(m.id)} className={`h-10 px-4 rounded-full border text-[14px] font-medium cursor-pointer ${on ? "border-accent bg-accent-soft text-accent" : "border-line bg-surface text-ink-2"}`}>
+                      <button key={m.id} type="button" aria-pressed={on} onClick={() => toggleModality(m.id)} className={`h-10 px-4 rounded-full border text-[14px] font-medium cursor-pointer transition-all duration-150 active:scale-[0.98] ${on ? "border-accent bg-accent-soft text-accent hover:brightness-95" : "border-line bg-surface text-ink-2 hover:border-accent/60 hover:bg-surface-2/50"}`}>
                         {m.name}
                       </button>
                     );
@@ -258,12 +262,24 @@ export function Onboarding() {
                 <h1 className="m-0 text-[26px] leading-[34px] font-bold">Antes de empezar</h1>
                 <p className="mt-1.5 mb-0 text-[15px] leading-[24px] text-ink-2">Tres cosas que conviene saber sobre cómo trabaja Rumbo.</p>
               </div>
-              <label className="flex gap-3 items-start p-4 rounded-[10px] border border-line text-[15px] leading-[23px] cursor-pointer">
-                <input type="checkbox" checked={ackScore} onChange={(e) => setAckScore(e.target.checked)} className="w-5 h-5 mt-0.5 shrink-0" />
+              <div role="note" className="flex items-start gap-2 rounded-[10px] border border-sev-high/35 bg-sev-high-soft px-3.5 py-2.5 text-[12px] leading-[18px] text-sev-high">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-sev-high" aria-hidden="true" />
+                <span>
+                  <strong className="font-semibold">Disclaimer:</strong> Rumbo ofrece orientación basada en reglas ATS y en los datos reales de tu CV; no garantiza entrevistas ni envía postulaciones por ti.
+                </span>
+              </div>
+              <label className={`group flex gap-3.5 items-start p-4 rounded-[10px] border text-[15px] leading-[23px] transition-all duration-150 cursor-pointer select-none ${ackScore ? "border-accent bg-accent-soft/45" : "border-line bg-surface hover:border-accent/55 hover:bg-surface-2/45"}`}>
+                <input type="checkbox" checked={ackScore} onChange={(e) => setAckScore(e.target.checked)} className="sr-only peer" />
+                <span aria-hidden="true" className={`mt-0.5 w-5 h-5 shrink-0 grid place-items-center rounded-[6px] border transition-all duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-focus-visible:outline-offset-2 ${ackScore ? "bg-accent border-accent text-on-accent" : "bg-surface border-ink-3/60 group-hover:border-accent"}`}>
+                  {ackScore && <Check className="w-3.5 h-3.5 stroke-[2.75]" aria-hidden="true" />}
+                </span>
                 <span><strong>El puntaje es orientativo.</strong> Se basa en buenas prácticas comunes de los ATS, no en las reglas privadas de uno en particular.</span>
               </label>
-              <label className="flex gap-3 items-start p-4 rounded-[10px] border border-line text-[15px] leading-[23px] cursor-pointer">
-                <input type="checkbox" checked={ackDecides} onChange={(e) => setAckDecides(e.target.checked)} className="w-5 h-5 mt-0.5 shrink-0" />
+              <label className={`group flex gap-3.5 items-start p-4 rounded-[10px] border text-[15px] leading-[23px] transition-all duration-150 cursor-pointer select-none ${ackDecides ? "border-accent bg-accent-soft/45" : "border-line bg-surface hover:border-accent/55 hover:bg-surface-2/45"}`}>
+                <input type="checkbox" checked={ackDecides} onChange={(e) => setAckDecides(e.target.checked)} className="sr-only peer" />
+                <span aria-hidden="true" className={`mt-0.5 w-5 h-5 shrink-0 grid place-items-center rounded-[6px] border transition-all duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-accent peer-focus-visible:outline-offset-2 ${ackDecides ? "bg-accent border-accent text-on-accent" : "bg-surface border-ink-3/60 group-hover:border-accent"}`}>
+                  {ackDecides && <Check className="w-3.5 h-3.5 stroke-[2.75]" aria-hidden="true" />}
+                </span>
                 <span><strong>Tú decides cada cambio y cada postulación.</strong> Nada se guarda en tu CV sin tu confirmación y Rumbo nunca postula por ti.</span>
               </label>
               <div className="flex gap-3 p-4 rounded-[10px] bg-surface-2 text-[14px] leading-[22px] text-ink-2">
@@ -295,7 +311,7 @@ export function Onboarding() {
                     onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
                     onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false); }}
                     onDrop={handleDrop}
-                    className={`flex flex-col items-center gap-2.5 px-6 py-7 border-2 border-dashed rounded-[12px] text-center cursor-pointer ${dragging ? "border-accent bg-accent-soft" : "border-line"}`}>
+                    className={`flex flex-col items-center gap-2.5 px-6 py-7 border-2 border-dashed rounded-[12px] text-center cursor-pointer transition-all duration-150 hover:border-accent/60 hover:bg-surface-2/40 ${dragging ? "border-accent bg-accent-soft" : "border-line"}`}>
                     <FileUp className="w-8 h-8 text-accent" aria-hidden="true" />
                     <span className="text-[15px] font-semibold">PDF con texto seleccionable · máx. 5 MB · 4 páginas</span>
                     <span className="text-[13px] text-ink-2">Arrastra tu CV aquí o haz clic para elegirlo.</span>
@@ -325,7 +341,7 @@ export function Onboarding() {
                     </div>
                     <span className="px-2.5 py-[3px] rounded-full bg-ok-soft text-ok text-[12px] font-bold whitespace-nowrap">Listo para revisar</span>
                   </div>
-                  <button type="button" onClick={() => fileInputRef.current?.click()} className="self-center -mt-2.5 h-8 px-2 border-0 bg-transparent text-ink-2 text-[13px] underline underline-offset-[3px] cursor-pointer">Cambiar archivo</button>
+                  <button type="button" onClick={() => fileInputRef.current?.click()} className="self-center -mt-2.5 h-8 px-2 border-0 bg-transparent text-ink-2 text-[13px] underline underline-offset-[3px] cursor-pointer rounded-[6px] transition-all duration-150 hover:text-ink hover:bg-surface-2 active:scale-[0.98]">Cambiar archivo</button>
                   {submitError && <p role="alert" className="m-0 px-4 py-3 rounded-[10px] bg-sev-high-soft text-sev-high text-[14px]">{submitError}</p>}
                   <div className="flex justify-center">
                     <Button onClick={() => void goToEvaluation()} disabled={isCompleting} className="h-11 px-6 text-[15px]">{isCompleting ? "Procesando…" : "Ir a evaluación →"}</Button>
@@ -347,7 +363,9 @@ export function Onboarding() {
               <Button onClick={() => setStep((s) => s + 1)} disabled={!canNext}>Continuar</Button>
             )}
           </div>
+         </div>
         </section>
+        </div>
       </main>
     </div>
   );

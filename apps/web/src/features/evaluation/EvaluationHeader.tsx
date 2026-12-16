@@ -19,10 +19,10 @@ export function EvaluationHeader({ versionNum, evaluatedAt, onReevaluate, reeval
         </p>
       </div>
       <div role="group" aria-label="Acciones" className="flex border border-line rounded-[8px] overflow-hidden">
-        <button type="button" onClick={onReevaluate} disabled={reevaluating} className="h-9 px-3.5 border-0 border-r border-line bg-surface text-ink font-medium cursor-pointer disabled:opacity-50">
+        <button type="button" onClick={onReevaluate} disabled={reevaluating} className="h-9 px-3.5 border-0 border-r border-line bg-surface text-ink font-medium cursor-pointer transition-colors duration-150 hover:bg-surface-2 active:bg-surface-2/80 disabled:opacity-50">
           {reevaluating ? "Evaluando…" : "Reevaluar"}
         </button>
-        <button type="button" onClick={onExport} disabled={exportDisabled} className="h-9 px-3.5 border-0 bg-surface text-ink font-medium cursor-pointer disabled:opacity-50">
+        <button type="button" onClick={onExport} disabled={exportDisabled} className="h-9 px-3.5 border-0 bg-surface text-ink font-medium cursor-pointer transition-colors duration-150 hover:bg-surface-2 active:bg-surface-2/80 disabled:opacity-50">
           Regenerar CV en PDF
         </button>
       </div>

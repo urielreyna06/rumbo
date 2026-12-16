@@ -60,7 +60,7 @@ export function Landing() {
               type="button"
               onClick={() => setDark((d) => !d)}
               aria-label={dark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-              className="w-11 h-11 grid place-items-center rounded-[8px] border border-line bg-surface text-ink-2 cursor-pointer"
+              className="w-11 h-11 grid place-items-center rounded-[8px] border border-line bg-surface text-ink-2 cursor-pointer transition-all duration-150 hover:bg-surface-2 hover:text-ink active:scale-[0.95]"
             >
               {dark ? <Sun className="w-[18px] h-[18px]" aria-hidden="true" /> : <Moon className="w-[18px] h-[18px]" aria-hidden="true" />}
             </button>

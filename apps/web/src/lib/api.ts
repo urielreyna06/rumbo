@@ -250,11 +250,13 @@ export interface HealthResponse {
 export class ApiError extends Error {
   status: number;
   code: string;
+  readonly retryAfterSeconds?: number;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(status: number, code: string, message: string, retryAfterSeconds?: number) {
     super(message);
     this.status = status;
     this.code = code;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -1013,7 +1015,15 @@ async function requestJson<T>(
       const message = payload?.error?.message ?? "No se pudo completar la solicitud.";
       if (!DEMO_ENABLED || res.status < 500 || code !== "API_ERROR") {
         usingDemoFallback = false;
-        throw new ApiError(res.status, code, message);
+        const headerRetry = Number.parseInt(res.headers.get("retry-after") ?? "", 10);
+        const bodyRetry = Number(payload?.error?.retry_after);
+        const retryAfter =
+          Number.isFinite(headerRetry) && headerRetry > 0
+            ? headerRetry
+            : Number.isFinite(bodyRetry) && bodyRetry > 0
+              ? Math.ceil(bodyRetry)
+              : undefined;
+        throw new ApiError(res.status, code, message, retryAfter);
       }
       usingDemoFallback = true;
       return await fallback();

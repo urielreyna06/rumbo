@@ -50,3 +50,11 @@ Sincronizados entre `design/tokens.css` y `apps/web/src/index.css`. Todos los pa
   - Experiencia y Educación: columna izquierda de fechas (`~18%`) + columna derecha con puesto/título en negrita, institución en itálica y viñetas limpias.
   - Habilidades / Idiomas / Certificaciones: cuadrícula limpia de 2 columnas sin cajas pesadas ni sidebars.
   - Salida PDF con texto seleccionable (apto para parsers ATS), tamaño Carta/A4 y control de saltos de página (`break-inside: avoid`).
+
+## 5. Interacción táctil, Onboarding y compuerta de calidad UI (`#60`, `#61`)
+
+- **Estándar hover/active:** todo `<button>` y control clicable usa `transition-all duration-150` (o `transition-colors duration-150`), un estado `hover:` visible y, si es botón de acción, `active:scale-[0.98]` (`disabled:active:scale-100`). Respeta `prefers-reduced-motion`.
+- **Botones de cierre (modales, drawer):** hover destructivo rojo (`hover:bg-sev-high-soft hover:text-sev-high hover:border-sev-high/40`; en el botón textual `Cerrar` de exportación, `hover:bg-sev-high hover:text-white hover:border-sev-high`) con `active:scale-[0.95]`.
+- **Onboarding en 2 columnas (`>= 1024px`):** panel visual izquierdo (`OnboardingArt`: brújula editorial + curvas topográficas + ruta Perfil → Revisión ATS → Radar → Tablero, solo con variables CSS `--acc`, `--sf`, `--bd`, etc., sin imágenes externas) con riel de 4 pasos; columna derecha con progreso y tarjeta. Cada paso entra con `.rumbo-step-enter` (`200ms ease-out`, desactivada con reduced-motion).
+- **Checkboxes estilizados:** `<input type="checkbox" className="sr-only peer">` dentro de una tarjeta `<label>` con indicador visual 20×20 y anillo de foco (`peer-focus-visible`). Nunca checkbox nativo visible.
+- **Compuerta obligatoria `apps/web/test/uiQuality.test.ts`:** recorre `apps/web/src/**/*.tsx` y falla si hay checkbox sin `sr-only`, `<button` sin `hover:` o `transition` en su `className`, o copy prohibido (`Revisión adversarial`, `pokemon-battle`).

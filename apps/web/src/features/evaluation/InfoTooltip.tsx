@@ -21,7 +21,7 @@ export function InfoTooltip() {
         aria-describedby={open ? "rc-tip" : undefined}
         onFocus={() => setOpen(true)}
         onBlur={(e) => { if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) setOpen(false); }}
-        className="w-7 h-7 grid place-items-center rounded-full bg-transparent text-ink-3 cursor-help border-0"
+        className="w-7 h-7 grid place-items-center rounded-full bg-transparent text-ink-3 cursor-help border-0 transition-colors duration-150 hover:bg-surface-2 hover:text-ink"
       >
         <Info className="w-4 h-4" aria-hidden="true" />
       </button>
