@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import pdfParse from "pdf-parse";
-import { ApplicationStatusSchema, ProfileSchema, type Profile, type Job } from "@rumbo/shared";
+import { ApplicationStatusSchema, OnboardingInputSchema, ProfileSchema, type Profile, type Job } from "@rumbo/shared";
 import { evaluateAts, hasUnresolvedPlaceholders, isScannedPdfText, scoreJobMatch } from "@rumbo/scoring";
 import type { Store, Row } from "../db/store";
 import { AiFailure, createAi } from "../services/ai";
@@ -13,6 +13,7 @@ import { translateCvToEnglish } from "../services/translate";
 import { createInterviewService } from "../services/interview";
 import { generateFollowUpDraft } from "../services/followup";
 import { createSavedSearchService } from "../services/savedSearch";
+import { resolveAuthContext, redactSecret, type AuthDeps } from "../middleware/auth";
 
 const ID = z.uuid();
 const EMPTY_PROFILE: Profile = { contact: {}, summary: "", experience: [], education: [], skills: [], languages: [], yearsExperience: 0 };
@@ -30,48 +31,56 @@ async function body<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
 const by = (rows: Row[], field: string, value: unknown) => rows.filter((row) => row[field] === value);
 const latest = (rows: Row[]) => [...rows].sort((a, b) => Number(b.number) - Number(a.number))[0] ?? null;
 
-export function createV1(store: Store) {
+export function createV1(store: Store, options: AuthDeps = {}) {
   const app = new Hono();
-  const ai = createAi(store);
+  const auth = resolveAuthContext(options);
+  const user = (c: Context) => c.get("userId") as string;
+  const owned = (rows: Row[], userId: string) => rows.filter((row) => (row.userId ?? "local") === userId);
+  const getOwned = async (table: Exclude<Parameters<Store["get"]>[0], "job">, id: string, userId: string) => {
+    const row = await store.get(table, id);
+    return row && (row.userId ?? "local") === userId ? row : null;
+  };
+  app.use("*", async (c, next) => c.req.path === "/api/v1/health" ? next() : auth.requireUser(c, next));
+  const ai = createAi(store, { authEnabled: auth.authEnabled });
   const interviews = createInterviewService();
   const savedSearches = createSavedSearchService();
-  async function current(): Promise<{ cv: Row; version: Row }> {
-    const cv = [...await store.list("cvDocument")].sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)))[0];
+  async function current(userId: string): Promise<{ cv: Row; version: Row }> {
+    const cv = [...owned(await store.list("cvDocument"), userId)].sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)))[0];
     if (!cv) error("NO_ACTIVE_CV", "No hay un CV activo.", 404);
-    const version = latest(by(await store.list("cvVersion"), "cvId", cv.id));
+    const version = latest(by(owned(await store.list("cvVersion"), userId), "cvId", cv.id));
     if (!version) error("NO_ACTIVE_CV", "No hay un CV activo.", 404);
     return { cv, version };
   }
-  async function evaluation(versionId: string) {
-    return [...by(await store.list("atsEvaluation"), "cvVersionId", versionId)].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0] ?? null;
+  async function evaluation(versionId: string, userId: string) {
+    return [...by(owned(await store.list("atsEvaluation"), userId), "cvVersionId", versionId)].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0] ?? null;
   }
-  async function saveScore(version: Row, pageCount = 1) {
+  async function saveScore(version: Row, userId: string, pageCount = 1) {
     const result = evaluateAts({ text: String(version.text), profile: (version.profileJson as Profile | null) ?? EMPTY_PROFILE, pageCount });
-    return store.insert("atsEvaluation", { id: newId(), cvVersionId: version.id, score: result.score, band: result.band, breakdownJson: result.breakdown, createdAt: ISO() });
+    return store.insert("atsEvaluation", { id: newId(), userId, cvVersionId: version.id, score: result.score, band: result.band, breakdownJson: result.breakdown, createdAt: ISO() });
   }
-  async function match(job: Row, version: Row) {
-    const prior = by(by(await store.list("jobMatch"), "jobId", job.id), "cvVersionId", version.id)[0];
+  async function match(job: Row, version: Row, userId: string) {
+    const prior = by(by(owned(await store.list("jobMatch"), userId), "jobId", job.id), "cvVersionId", version.id)[0];
     if (prior) return prior;
     const input: Job = { url: String(job.url), title: String(job.title), company: String(job.company), location: job.location as string | null, modality: job.modality as Job["modality"], description: String(job.description), requiredSkills: job.requiredSkillsJson as string[] | null, source: String(job.source) };
     const scored = scoreJobMatch({ profile: (version.profileJson as Profile | null) ?? EMPTY_PROFILE, cvText: String(version.text), job: input });
-    return store.insert("jobMatch", { id: newId(), jobId: job.id, cvVersionId: version.id, score: scored.score, breakdownJson: scored.breakdown, explanationJson: null });
+    return store.insert("jobMatch", { id: newId(), userId, jobId: job.id, cvVersionId: version.id, score: scored.score, breakdownJson: scored.breakdown, explanationJson: null });
   }
-  async function jobView(job: Row, version: Row | null) {
-    const scored = version ? await match(job, version) : null;
+  async function jobView(job: Row, version: Row | null, userId: string) {
+    const scored = version ? await match(job, version, userId) : null;
     return { id: job.id, url: job.url, title: job.title, company: job.company, location: job.location, modality: job.modality, source: job.source, posted_at: job.postedAt, description: job.description,
       match: scored ? { score: scored.score, breakdown: scored.breakdownJson, explanation: scored.explanationJson, skills_pending: scored.skillsPending ?? job.requiredSkillsJson === null } : null };
   }
-  async function activeVersion() {
-    const cv = [...await store.list("cvDocument")].sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)))[0];
-    return cv ? latest(by(await store.list("cvVersion"), "cvId", cv.id)) : null;
+  async function activeVersion(userId: string) {
+    const cv = [...owned(await store.list("cvDocument"), userId)].sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)))[0];
+    return cv ? latest(by(owned(await store.list("cvVersion"), userId), "cvId", cv.id)) : null;
   }
-  async function allJobViews() {
-    const version = await activeVersion();
-    return Promise.all((await store.list("job")).map((job) => jobView(job, version)));
+  async function allJobViews(userId: string) {
+    const version = await activeVersion(userId);
+    return Promise.all((await store.list("job")).map((job) => jobView(job, version, userId)));
   }
   const findingView = (row: Row) => ({ id: row.id, dimension: row.dimension, severity: row.severity, quote: row.quote, problem: row.problem, suggestion: row.suggestion, status: row.status });
-  async function evaluationView(row: Row) {
-    const findings = by(await store.list("finding"), "evaluationId", row.id).map(findingView);
+  async function evaluationView(row: Row, userId: string) {
+    const findings = by(owned(await store.list("finding"), userId), "evaluationId", row.id).map(findingView);
     const severity = { alta: 0, media: 1, baja: 2 } as Record<string, number>;
     const plan = [...findings].sort((a, b) => severity[String(a.severity)]! - severity[String(b.severity)]!).map((finding) => ({ finding_id: finding.id, severity: finding.severity, category: finding.dimension === "evidencia" ? "quantified" : "readability", action: finding.suggestion }));
     return { evaluation: { id: row.id, cv_version_id: row.cvVersionId, score: row.score, band: String(row.band).toLowerCase(), label: "orientativo", breakdown: row.breakdownJson, created_at: row.createdAt }, findings, plan, ...(row.aiMode ? { ai_mode: row.aiMode } : {}),
@@ -80,13 +89,14 @@ export function createV1(store: Store) {
 
   app.get("/health", async (c) => {
     const db = await store.ready();
-    const calls = db ? await store.list("aiCall").catch(() => []) : [];
+    const healthUser = await auth.resolveOptionalUser(c);
+    const calls = db && (!auth.authEnabled || healthUser) ? await store.list("aiCall").catch(() => []) : [];
     const [mcp, crawler] = await Promise.all([
       probeServiceHealth(process.env.MCP_URL),
       probeServiceHealth(process.env.CRAWLER_URL ?? process.env.MCP_URL),
     ]);
     const month = ISO().slice(0, 7);
-    const monthCalls = calls.filter((row) => String(row.createdAt).startsWith(month));
+    const monthCalls = calls.filter((row) => String(row.createdAt).startsWith(month) && (!auth.authEnabled || (row.userId ?? "local") === healthUser));
     const labels: Record<string, string> = {
       extractor: "Lectura y estructura del CV",
       reviewer: "Revisión adversarial del CV",
@@ -126,19 +136,20 @@ export function createV1(store: Store) {
     try { parsed = await pdfParse(bytes); } catch { return error("UNSUPPORTED_FORMAT", "No se pudo leer el PDF.", 415); }
     if (parsed.numpages > 4) error("PDF_TOO_MANY_PAGES", "El PDF supera cuatro páginas.", 422);
     if (isScannedPdfText(parsed.text)) error("PDF_SCANNED", "Este PDF parece escaneado; sube uno con texto seleccionable.", 422);
-    const extracted = await ai.extractWithStatus(parsed.text);
+    const userId = user(c);
+    const extracted = await ai.extractWithStatus(parsed.text, userId);
     const useHeuristic = !extracted.profile && extracted.failureCode !== "AI_INVALID_OUTPUT";
     const profile = useHeuristic ? extractProfileHeuristic(parsed.text) : extracted.profile;
     const storagePath = `${process.env.UPLOAD_DIR ?? "uploads"}/${newId()}.pdf`;
     if (store.kind === "postgres") await Bun.write(storagePath, bytes);
-    const cv = await store.insert("cvDocument", { id: newId(), filename: file.name, storagePath, uploadedAt: ISO() });
-    const version = await store.insert("cvVersion", { id: newId(), cvId: cv.id, number: 1, text: parsed.text, profileJson: profile, source: "upload", createdAt: ISO() });
-    const ats = await saveScore(version, parsed.numpages);
+    const cv = await store.insert("cvDocument", { id: newId(), userId, filename: file.name, storagePath, uploadedAt: ISO() });
+    const version = await store.insert("cvVersion", { id: newId(), userId, cvId: cv.id, number: 1, text: parsed.text, profileJson: profile, source: "upload", createdAt: ISO() });
+    const ats = await saveScore(version, userId, parsed.numpages);
     return c.json({ cv: { id: cv.id, filename: cv.filename, uploaded_at: cv.uploadedAt }, version: versionView(version), profile, ats: { score: ats.score, band: String(ats.band).toLowerCase(), label: "orientativo" }, ai_ok: extracted.profile !== null, ai_mode: useHeuristic ? "heuristic" : "llm" }, 201);
   });
   app.get("/cv/current", async (c) => {
-    const { cv, version } = await current();
-    return c.json({ cv: { id: cv.id, filename: cv.filename }, version: { ...versionView(version), text: version.text }, profile: version.profileJson, ats: scoreView(await evaluation(version.id)) });
+    const { cv, version } = await current(user(c));
+    return c.json({ cv: { id: cv.id, filename: cv.filename }, version: { ...versionView(version), text: version.text }, profile: version.profileJson, ats: scoreView(await evaluation(version.id, user(c))) });
   });
   app.patch("/cv/current/profile", async (c) => {
     const input = await body(c, z.object({ profile: ProfileSchema }));
@@ -153,69 +164,71 @@ export function createV1(store: Store) {
     if (hasUnresolvedPlaceholders(collectStrings(input.profile))) {
       error("PENDING_PLACEHOLDERS", "Completa los datos entre corchetes antes de guardar.", 422);
     }
-    const { cv, version } = await current();
-    const next = await store.insert("cvVersion", { id: newId(), cvId: cv.id, number: Number(version.number) + 1, text: version.text, profileJson: input.profile, source: "edit", createdAt: ISO() });
-    const ats = await saveScore(next);
+    const { cv, version } = await current(user(c));
+    const next = await store.insert("cvVersion", { id: newId(), userId: user(c), cvId: cv.id, number: Number(version.number) + 1, text: version.text, profileJson: input.profile, source: "edit", createdAt: ISO() });
+    const ats = await saveScore(next, user(c));
     return c.json({ version: versionView(next), profile: input.profile, ats: scoreView(ats) }, 201);
   });
   app.put("/cv/current/text", async (c) => {
     const input = await body(c, z.object({ text: z.string().min(1), finding_id: ID.optional() }));
     if (hasUnresolvedPlaceholders(input.text)) error("PENDING_PLACEHOLDERS", "Completa los datos entre corchetes antes de guardar.", 422);
-    const { cv, version } = await current();
-    if (input.finding_id && !(await store.get("finding", input.finding_id))) error("NOT_FOUND", "Hallazgo no encontrado.", 404);
-    const previous = await evaluation(version.id);
-    const next = await store.insert("cvVersion", { id: newId(), cvId: cv.id, number: Number(version.number) + 1, text: input.text, profileJson: version.profileJson, source: "edit", createdAt: ISO() });
-    const ats = await saveScore(next);
+    const { cv, version } = await current(user(c));
+    if (input.finding_id && !(await getOwned("finding", input.finding_id, user(c)))) error("NOT_FOUND", "Hallazgo no encontrado.", 404);
+    const previous = await evaluation(version.id, user(c));
+    const next = await store.insert("cvVersion", { id: newId(), userId: user(c), cvId: cv.id, number: Number(version.number) + 1, text: input.text, profileJson: version.profileJson, source: "edit", createdAt: ISO() });
+    const ats = await saveScore(next, user(c));
     if (input.finding_id) await store.update("finding", input.finding_id, { status: "aplicado" });
     return c.json({ version: versionView(next), ats: scoreView(ats), delta: Number(ats.score) - Number(previous?.score ?? 0) }, 201);
   });
   app.get("/cv/versions", async (c) => {
-    const cv = [...await store.list("cvDocument")].sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)))[0];
+    const cv = [...owned(await store.list("cvDocument"), user(c))].sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)))[0];
     if (!cv) return c.json({ versions: [] });
-    const versions = by(await store.list("cvVersion"), "cvId", cv.id);
-    const views = await Promise.all(versions.map(async (version) => { const ats = await evaluation(version.id); return { ...versionView(version), text: version.text, score: ats?.score ?? null, band: ats ? String(ats.band).toLowerCase() : null }; }));
+    const versions = by(owned(await store.list("cvVersion"), user(c)), "cvId", cv.id);
+    const views = await Promise.all(versions.map(async (version) => { const ats = await evaluation(version.id, user(c)); return { ...versionView(version), text: version.text, score: ats?.score ?? null, band: ats ? String(ats.band).toLowerCase() : null }; }));
     return c.json({ versions: views.sort((a, b) => Number(b.number) - Number(a.number)) });
   });
   app.post("/cv/versions/:id/evaluate", async (c) => {
-    const version = await store.get("cvVersion", uuid(c.req.param("id")));
+    const version = await getOwned("cvVersion", uuid(c.req.param("id")), user(c));
     if (!version) error("NOT_FOUND", "Versión no encontrada.", 404);
-    const score = await saveScore(version);
-    const review = await ai.review(String(version.text));
+    const score = await saveScore(version, user(c));
+    const review = await ai.review(String(version.text), user(c));
     // No valid LLM findings: use deterministic findings (verified quotes). Invalid AI output is never saved (BR-04).
     // "heuristic" = no LLM configured (designed mode); "fallback" = LLM configured but the review failed.
     const aiMode = review.findings.length ? "llm" : review.configured ? "fallback" : "heuristic";
     const findings = aiMode === "llm" ? review.findings : reviewCvHeuristic(String(version.text), (version.profileJson as Profile | null) ?? extractProfileHeuristic(String(version.text)));
     const row = { ...score, reviewOk: aiMode !== "fallback", reviewErrorCode: aiMode === "fallback" ? review.failureCode ?? "AI_INVALID_OUTPUT" : undefined, discardedQuotes: review.discardedCount, aiMode };
-    for (const finding of findings) await store.insert("finding", { ...finding, id: newId(), evaluationId: score.id });
-    return c.json(await evaluationView(row), 201);
+    for (const finding of findings) await store.insert("finding", { ...finding, id: newId(), userId: user(c), evaluationId: score.id });
+    return c.json(await evaluationView(row, user(c)), 201);
   });
   app.get("/evaluations/:id", async (c) => {
-    const row = await store.get("atsEvaluation", uuid(c.req.param("id")));
+    const row = await getOwned("atsEvaluation", uuid(c.req.param("id")), user(c));
     if (!row) error("NOT_FOUND", "Evaluación no encontrada.", 404);
-    return c.json(await evaluationView(row));
+    return c.json(await evaluationView(row, user(c)));
   });
   app.patch("/findings/:id", async (c) => {
     const input = await body(c, z.object({ status: z.enum(["abierto", "aplicado", "descartado"]) }));
-    const row = await store.update("finding", uuid(c.req.param("id")), input);
+    const id = uuid(c.req.param("id"));
+    if (!(await getOwned("finding", id, user(c)))) error("NOT_FOUND", "Hallazgo no encontrado.", 404);
+    const row = await store.update("finding", id, input);
     if (!row) error("NOT_FOUND", "Hallazgo no encontrado.", 404);
     return c.json({ finding: findingView(row) });
   });
   app.post("/crawl", async (c) => {
     const input = await body(c, z.object({ query: z.string().trim().min(1), location: z.string().trim().min(1).default("Panamá") }));
-    const last = [...await store.list("crawlRun")].sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))[0];
+    const last = [...owned(await store.list("crawlRun"), user(c))].sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))[0];
     if (last && Date.now() - Date.parse(String(last.startedAt)) < 60000) { c.header("Retry-After", String(Math.ceil((60000 - (Date.now() - Date.parse(String(last.startedAt)))) / 1000))); error("CRAWL_RATE_LIMITED", "Espera un minuto antes de buscar otra vez.", 429); }
-    const run = await store.insert("crawlRun", { id: newId(), ...input, startedAt: ISO(), finishedAt: null, found: null, inserted: null, error: null });
+    const run = await store.insert("crawlRun", { id: newId(), userId: user(c), ...input, startedAt: ISO(), finishedAt: null, found: null, inserted: null, error: null });
     try {
-      const jobs = (await ai.search(input.query, input.location)).slice(0, 50);
+      const jobs = (await ai.search(input.query, input.location, user(c))).slice(0, 50);
       let inserted = 0;
       for (const source of jobs) {
         const prior = by(await store.list("job"), "url", source.url)[0];
-        if (prior) { await store.update("job", prior.id, { title: source.title, company: source.company, description: source.description, location: source.location, modality: source.modality, fetchedAt: ISO() }); for (const item of by(await store.list("jobMatch"), "jobId", prior.id)) await store.remove("jobMatch", item.id); }
+        if (prior) { await store.update("job", prior.id, { title: source.title, company: source.company, description: source.description, location: source.location, modality: source.modality, fetchedAt: ISO() }); for (const item of by(owned(await store.list("jobMatch"), user(c)), "jobId", prior.id)) await store.remove("jobMatch", item.id); }
         else {
           let requiredSkills = source.requiredSkills;
           if (!requiredSkills || requiredSkills.length === 0) {
             try {
-              const analyzed = await ai.analyze(source);
+              const analyzed = await ai.analyze(source, user(c));
               requiredSkills = analyzed?.requiredSkills ?? null;
             } catch {
               requiredSkills = null;
@@ -234,7 +247,7 @@ export function createV1(store: Store) {
   });
   app.get("/jobs", async (c) => {
     const query = z.object({ sort: z.enum(["score", "date"]).default("score"), limit: z.coerce.number().int().min(1).max(100).default(50), modality: z.enum(["presencial", "hibrido", "remoto"]).optional(), min_score: z.coerce.number().min(0).max(100).optional() }).parse(c.req.query());
-    const views = await allJobViews();
+    const views = await allJobViews(user(c));
     const filtered = views.filter((job) => (!query.modality || job.modality === query.modality) && (query.min_score === undefined || Number(job.match?.score ?? 0) >= query.min_score));
     const sorted = [...filtered].sort((a, b) => query.sort === "score" ? Number(b.match?.score ?? 0) - Number(a.match?.score ?? 0) : String(b.posted_at ?? "").localeCompare(String(a.posted_at ?? "")));
     return c.json({ jobs: sorted.slice(0, query.limit) });
@@ -244,34 +257,34 @@ export function createV1(store: Store) {
     const hash = new Bun.CryptoHasher("sha256").update(input.description).digest("hex");
     const url = input.url ?? `manual:${hash}`;
     const prior = by(await store.list("job"), "url", url)[0];
-    const analyzed = await ai.analyze({ ...input, url, location: input.location ?? null, modality: input.modality ?? null, requiredSkills: null, source: "manual" });
+    const analyzed = await ai.analyze({ ...input, url, location: input.location ?? null, modality: input.modality ?? null, requiredSkills: null, source: "manual" }, user(c));
     const fields = { ...input, url, location: input.location ?? null, modality: input.modality ?? null, requiredSkillsJson: analyzed?.requiredSkills ?? null, source: "manual", fetchedAt: ISO() };
     const row = prior ? await store.update("job", prior.id, fields) : await store.insert("job", { id: newId(), ...fields, postedAt: null });
-    if (prior) for (const item of by(await store.list("jobMatch"), "jobId", prior.id)) await store.remove("jobMatch", item.id);
-    const version = await activeVersion();
-    return c.json({ job: await jobView(row!, version) }, prior ? 200 : 201);
+    if (prior) for (const item of by(owned(await store.list("jobMatch"), user(c)), "jobId", prior.id)) await store.remove("jobMatch", item.id);
+    const version = await activeVersion(user(c));
+    return c.json({ job: await jobView(row!, version, user(c)) }, prior ? 200 : 201);
   });
   app.post("/jobs/:id/explain", async (c) => {
     const id = uuid(c.req.param("id"));
     const job = await store.get("job", id);
     if (!job) error("NOT_FOUND", "Vacante no encontrada.", 404);
-    const ranked = (await allJobViews()).sort((a, b) => Number(b.match?.score ?? 0) - Number(a.match?.score ?? 0));
+    const ranked = (await allJobViews(user(c))).sort((a, b) => Number(b.match?.score ?? 0) - Number(a.match?.score ?? 0));
     if (ranked.findIndex((item) => item.id === id) >= 10) error("INVALID_TRANSITION", "Solo se explican las diez primeras vacantes.", 409);
-    const { version } = await current();
-    const scored = await match(job, version);
+    const { version } = await current(user(c));
+    const scored = await match(job, version, user(c));
     if (scored.explanationJson) return c.json({ explanation: scored.explanationJson });
     try {
-      const explanation = await ai.explain(JSON.stringify({ job: { title: job.title, description: job.description, requiredSkills: job.requiredSkillsJson }, profile: version.profileJson, score: scored.score }));
+      const explanation = await ai.explain(JSON.stringify({ job: { title: job.title, description: job.description, requiredSkills: job.requiredSkillsJson }, profile: version.profileJson, score: scored.score }), user(c));
       await store.update("jobMatch", scored.id, { explanationJson: explanation });
       return c.json({ explanation });
     } catch (cause) { if (cause instanceof AiFailure) error(cause.code, "No se pudo generar la explicación.", cause.code === "AI_INVALID_OUTPUT" ? 502 : 503); throw cause; }
   });
   app.get("/applications", async (c) => {
     const [applications, allEvents, allJobs, version] = await Promise.all([
-      store.list("application"),
-      store.list("applicationEvent"),
+      store.list("application").then((rows) => owned(rows, user(c))),
+      store.list("applicationEvent").then((rows) => owned(rows, user(c))),
       store.list("job"),
-      activeVersion(),
+      activeVersion(user(c)),
     ]);
     const jobsById = new Map(allJobs.map((job) => [String(job.id), job]));
     const scoreByJobId = new Map<string, number>();
@@ -281,7 +294,7 @@ export function createV1(store: Store) {
         if (jobId && !scoreByJobId.has(jobId)) {
           const job = jobsById.get(jobId);
           if (job) {
-            const scored = await match(job, version);
+            const scored = await match(job, version, user(c));
             scoreByJobId.set(jobId, Number(scored.score));
           }
         }
@@ -313,57 +326,59 @@ export function createV1(store: Store) {
     const job = "job_id" in input ? await store.get("job", input.job_id) : null;
     if ("job_id" in input && !job) error("NOT_FOUND", "Vacante no encontrada.", 404);
     const now = ISO();
-    const row = await store.insert("application", { id: newId(), jobId: job?.id ?? null, company: job?.company ?? ("company" in input ? input.company : ""), title: job?.title ?? ("title" in input ? input.title : ""), url: job?.url ?? ("url" in input ? input.url ?? null : null), status: "por_aplicar", notes: "notes" in input ? input.notes ?? null : null, createdAt: now, updatedAt: now });
-    const event = await store.insert("applicationEvent", { id: newId(), applicationId: row.id, fromStatus: null, toStatus: "por_aplicar", at: now });
+    const row = await store.insert("application", { id: newId(), userId: user(c), jobId: job?.id ?? null, company: job?.company ?? ("company" in input ? input.company : ""), title: job?.title ?? ("title" in input ? input.title : ""), url: job?.url ?? ("url" in input ? input.url ?? null : null), status: "por_aplicar", notes: "notes" in input ? input.notes ?? null : null, createdAt: now, updatedAt: now });
+    const event = await store.insert("applicationEvent", { id: newId(), userId: user(c), applicationId: row.id, fromStatus: null, toStatus: "por_aplicar", at: now });
     return c.json({ application: { ...row, job_id: row.jobId, created_at: row.createdAt, updated_at: row.updatedAt }, events: [{ from_status: event.fromStatus, to_status: event.toStatus, at: event.at }] }, 201);
   });
   app.patch("/applications/:id", async (c) => {
     const input = await body(c, z.object({ status: ApplicationStatusSchema.optional(), notes: z.string().nullable().optional() }).refine((value) => value.status !== undefined || value.notes !== undefined));
     const id = uuid(c.req.param("id"));
-    const prior = await store.get("application", id);
+    const prior = await getOwned("application", id, user(c));
     if (!prior) error("NOT_FOUND", "Tarjeta no encontrada.", 404);
     if (input.status === prior.status) error("INVALID_TRANSITION", "La tarjeta ya tiene ese estado.", 409);
     const row = await store.update("application", id, { ...input, updatedAt: ISO() });
-    if (input.status) await store.insert("applicationEvent", { id: newId(), applicationId: id, fromStatus: prior.status, toStatus: input.status, at: ISO() });
-    const events = by(await store.list("applicationEvent"), "applicationId", id).sort((a, b) => String(a.at).localeCompare(String(b.at))).map((item) => ({ from_status: item.fromStatus, to_status: item.toStatus, at: item.at }));
+    if (input.status) await store.insert("applicationEvent", { id: newId(), userId: user(c), applicationId: id, fromStatus: prior.status, toStatus: input.status, at: ISO() });
+    const events = by(owned(await store.list("applicationEvent"), user(c)), "applicationId", id).sort((a, b) => String(a.at).localeCompare(String(b.at))).map((item) => ({ from_status: item.fromStatus, to_status: item.toStatus, at: item.at }));
     return c.json({ application: { ...row, job_id: row!.jobId, created_at: row!.createdAt, updated_at: row!.updatedAt }, events });
   });
   app.post("/jobs/:id/tailor", async (c) => {
     const id = uuid(c.req.param("id"));
     const job = await store.get("job", id);
     if (!job) error("NOT_FOUND", "Vacante no encontrada.", 404);
-    const { version } = await current();
+    const { version } = await current(user(c));
     const input: Job & { id: string } = { id: String(job.id), url: String(job.url), title: String(job.title), company: String(job.company), location: job.location as string | null, modality: job.modality as Job["modality"], description: String(job.description), requiredSkills: job.requiredSkillsJson as string[] | null, source: String(job.source) };
     const result = await tailorCvForJob({ cvText: String(version.text), profile: (version.profileJson as Profile | null) ?? EMPTY_PROFILE, job: input });
     return c.json(result);
   });
   app.post("/cv/current/translate", async (c) => {
     await body(c, z.object({ target_lang: z.literal("en").default("en") }));
-    const { version } = await current();
+    const { version } = await current(user(c));
     const result = await translateCvToEnglish({ cvText: String(version.text), profile: (version.profileJson as Profile | null) ?? EMPTY_PROFILE });
     return c.json(result);
   });
   app.post("/interviews", async (c) => {
     const input = await body(c, z.object({ application_id: z.string().min(1), job_id: z.string().nullable().optional(), role_title: z.string().min(1), company: z.string().min(1), language: z.enum(["es", "en"]).default("es"), matched_skills: z.array(z.string()).optional(), gap_skills: z.array(z.string()).optional() }));
-    const version = await activeVersion();
+    if (auth.authEnabled && !(await getOwned("application", input.application_id, user(c)))) error("NOT_FOUND", "Tarjeta no encontrada.", 404);
+    const version = await activeVersion(user(c));
     const profile = (version?.profileJson as Profile | null) ?? EMPTY_PROFILE;
     const job = input.job_id ? await store.get("job", input.job_id).catch(() => null) : null;
     const jobSkills = (job?.requiredSkillsJson as string[] | null) ?? [];
     const profileSkills = new Set(profile.skills.map((s) => s.toLowerCase()));
     const matched = input.matched_skills ?? jobSkills.filter((s) => profileSkills.has(s.toLowerCase()));
     const gaps = input.gap_skills ?? jobSkills.filter((s) => !profileSkills.has(s.toLowerCase()));
-    const session = interviews.createSession({ ...input, job_id: input.job_id ?? null, cv_version_id: version ? String(version.id) : null, matched_skills: matched, gap_skills: gaps });
+    const session = interviews.createSession({ ...input, job_id: input.job_id ?? null, cv_version_id: version ? String(version.id) : null, matched_skills: matched, gap_skills: gaps }, user(c));
     return c.json({ session }, 201);
   });
   app.get("/interviews/:id", async (c) => {
-    const session = interviews.getSession(c.req.param("id"));
+    const session = interviews.getSession(c.req.param("id"), user(c));
     if (!session) error("NOT_FOUND", "Sesión de entrevista no encontrada.", 404);
     return c.json({ session });
   });
   app.post("/interviews/:id/answer", async (c) => {
     const input = await body(c, z.object({ question_id: z.string().min(1), answer: z.string().min(1) }));
+    if (!interviews.getSession(c.req.param("id"), user(c))) error("NOT_FOUND", "Sesión de entrevista no encontrada.", 404);
     try {
-      const turn = interviews.submitAnswer(c.req.param("id"), input.question_id, input.answer);
+      const turn = interviews.submitAnswer(c.req.param("id"), input.question_id, input.answer, user(c));
       return c.json({ turn }, 201);
     } catch (cause) {
       error("VALIDATION_ERROR", cause instanceof Error ? cause.message : "No se pudo evaluar la respuesta.", 400);
@@ -371,16 +386,16 @@ export function createV1(store: Store) {
   });
   app.post("/applications/:id/followup-draft", async (c) => {
     const id = uuid(c.req.param("id"));
-    const row = await store.get("application", id);
+    const row = await getOwned("application", id, user(c));
     if (!row) error("NOT_FOUND", "Tarjeta no encontrada.", 404);
     const input = await body(c, z.object({ tone: z.enum(["breve", "formal"]).default("breve"), language: z.enum(["es", "en"]).default("es") }));
-    const version = await activeVersion();
+    const version = await activeVersion(user(c));
     const profile = (version?.profileJson as Profile | null) ?? EMPTY_PROFILE;
     const candidateName = profile.contact?.name;
     const draft = generateFollowUpDraft({ company: String(row.company), title: String(row.title), status: String(row.status), tone: input.tone, language: input.language, ...(candidateName ? { candidateName } : {}) });
     return c.json(draft);
   });
-  app.get("/saved-searches", (c) => c.json({ searches: savedSearches.list() }));
+  app.get("/saved-searches", (c) => c.json({ searches: savedSearches.list(user(c)) }));
   app.put("/saved-searches", async (c) => {
     const input = await body(c, z.object({ query: z.string().min(1), location: z.string().optional(), source: z.string().optional(), interval_hours: z.number().int().min(1).optional(), enabled: z.boolean().optional() }));
     const payload = {
@@ -390,18 +405,49 @@ export function createV1(store: Store) {
       ...(input.interval_hours !== undefined ? { interval_hours: input.interval_hours } : {}),
       ...(input.enabled !== undefined ? { enabled: input.enabled } : {}),
     };
-    return c.json({ search: savedSearches.upsert(payload) });
+    return c.json({ search: savedSearches.upsert(payload, user(c)) });
+  });
+  const meResponse = async (userId: string) => {
+    const profile = await store.getUserProfile(userId);
+    return { onboardingComplete: Boolean(profile?.onboardingCompletedAt), profile: profile ? {
+      displayName: profile.displayName, stage: profile.stage, targetRole: profile.targetRole,
+      modalities: profile.modalities, location: profile.location,
+      onboardingCompletedAt: profile.onboardingCompletedAt,
+    } : null };
+  };
+  app.get("/me", async (c) => c.json(await meResponse(user(c))));
+  app.put("/me/onboarding", async (c) => {
+    const input = await body(c, OnboardingInputSchema);
+    const userId = user(c);
+    const now = ISO();
+    const prior = await store.getUserProfile(userId);
+    await store.upsertUserProfile({ userId, displayName: input.displayName, stage: input.stage,
+      targetRole: input.targetRole, modalities: input.modalities, location: input.location,
+      onboardingCompletedAt: now, createdAt: prior?.createdAt ?? now, updatedAt: now });
+    if (auth.authEnabled) try { await auth.updateUserMetadata(userId, { onboardingComplete: true }); }
+    catch (cause) { console.warn(redactSecret(String(cause))); }
+    return c.json(await meResponse(userId));
   });
   app.delete("/me/data", async (c) => {
     await body(c, z.object({ confirm: z.literal("BORRAR") }));
-    const cvs = await store.list("cvDocument");
+    const userId = user(c);
+    const cvs = auth.authEnabled ? owned(await store.list("cvDocument"), userId) : await store.list("cvDocument");
     if (store.kind === "postgres") for (const cv of cvs) {
       try { await Bun.file(String(cv.storagePath)).delete(); }
       catch (cause) { if ((cause as { code?: string }).code !== "ENOENT") throw cause; }
     }
-    await store.clear();
-    savedSearches.clear();
-    interviews.clear();
+    if (auth.authEnabled) {
+      await store.clearUser(userId);
+      savedSearches.clear(userId);
+      interviews.clear(userId);
+      try { await auth.deleteUser(userId); }
+      catch (cause) {
+        console.error(redactSecret(String(cause)));
+        return c.json({ error: { code: "CLERK_DELETE_FAILED", message: "Tus datos fueron eliminados, pero no pudimos eliminar tu cuenta en Clerk. Reintenta más tarde." } }, 502);
+      }
+    } else {
+      await store.clear(); savedSearches.clear(); interviews.clear();
+    }
     return c.body(null, 204);
   });
   return app;

@@ -46,14 +46,14 @@ function logRejected(agent: Agent, attempt: number, reason: "json_parse" | "sche
   console.warn(JSON.stringify({ event: "ai_output_rejected", agent, attempt, reason, detail }));
 }
 
-export function createAi(store: Store, options: { key?: string; mcpUrl?: string; budget?: number } = {}) {
+export function createAi(store: Store, options: { key?: string; mcpUrl?: string; budget?: number; authEnabled?: boolean } = {}) {
   const budget = options.budget ?? Number(process.env.MAX_AI_BUDGET_USD ?? 5);
-  async function call<T>(agent: Agent, input: string, parser: z.ZodType<T>): Promise<T> {
+  async function call<T>(agent: Agent, input: string, parser: z.ZodType<T>, userId = "local"): Promise<T> {
     const config = resolveLlmConfig(options.key);
     if (!config || !Number.isFinite(budget) || input.length > 100_000) throw new AiFailure("AI_UNAVAILABLE");
     const calls = await store.list("aiCall");
     const month = new Date().toISOString().slice(0, 7);
-    const spent = calls.filter((row) => String(row.createdAt).startsWith(month)).reduce((sum, row) => sum + Number(row.costUsd ?? 0), 0);
+    const spent = calls.filter((row) => String(row.createdAt).startsWith(month) && (!options.authEnabled || (row.userId ?? "local") === userId)).reduce((sum, row) => sum + Number(row.costUsd ?? 0), 0);
     if (spent + reservedUsd + RESERVED_USD > budget) throw new AiFailure("AI_UNAVAILABLE");
     reservedUsd += RESERVED_USD;
     const mcp = new Client({ name: "rumbo-api", version: "0.1.0" });
@@ -103,28 +103,28 @@ export function createAi(store: Store, options: { key?: string; mcpUrl?: string;
           if (error instanceof AiFailure) throw error;
         } finally {
           const cost = estimateCostUsd(config, inputTokens, outputTokens);
-          await store.insert("aiCall", { id: crypto.randomUUID(), agent, model: config.model, inputTokens, outputTokens, costUsd: String(cost), latencyMs: Math.round(performance.now() - start), ok, createdAt: new Date().toISOString() });
+          await store.insert("aiCall", { id: crypto.randomUUID(), userId, agent, model: config.model, inputTokens, outputTokens, costUsd: String(cost), latencyMs: Math.round(performance.now() - start), ok, createdAt: new Date().toISOString() });
         }
       }
       throw new AiFailure("AI_INVALID_OUTPUT");
     } finally { reservedUsd -= RESERVED_USD; await mcp.close(); }
   }
   return {
-    async extract(text: string): Promise<Profile | null> { try { return await call("extractor", text, ProfileSchema); } catch { return null; } },
-    async extractWithStatus(text: string): Promise<{ profile: Profile | null; failureCode?: AiFailure["code"] }> {
-      try { return { profile: await call("extractor", text, ProfileSchema) }; }
+    async extract(text: string, userId = "local"): Promise<Profile | null> { try { return await call("extractor", text, ProfileSchema, userId); } catch { return null; } },
+    async extractWithStatus(text: string, userId = "local"): Promise<{ profile: Profile | null; failureCode?: AiFailure["code"] }> {
+      try { return { profile: await call("extractor", text, ProfileSchema, userId) }; }
       catch (error) { return { profile: null, failureCode: error instanceof AiFailure ? error.code : "AI_UNAVAILABLE" }; }
     },
-    async review(text: string): Promise<{ findings: Finding[]; discardedCount: number; ok: boolean; configured: boolean; failureCode?: AiFailure["code"] }> {
+    async review(text: string, userId = "local"): Promise<{ findings: Finding[]; discardedCount: number; ok: boolean; configured: boolean; failureCode?: AiFailure["code"] }> {
       const configured = resolveLlmConfig(options.key) !== null;
-      try { const findings = await call("reviewer", text, ReviewerOutputSchema); return { findings: validateFindings(text, findings).valid, discardedCount: validateFindings(text, findings).discardedCount, ok: true, configured }; }
+      try { const findings = await call("reviewer", text, ReviewerOutputSchema, userId); return { findings: validateFindings(text, findings).valid, discardedCount: validateFindings(text, findings).discardedCount, ok: true, configured }; }
       catch (error) { return { findings: [], discardedCount: 0, ok: false, configured, failureCode: error instanceof AiFailure ? error.code : "AI_UNAVAILABLE" }; }
     },
-    async analyze(job: Job): Promise<{ requiredSkills: string[]; requiredYears?: number | undefined } | null> {
-      try { return await call("job_analyst", JSON.stringify(job), SkillsSchema); } catch { return null; }
+    async analyze(job: Job, userId = "local"): Promise<{ requiredSkills: string[]; requiredYears?: number | undefined } | null> {
+      try { return await call("job_analyst", JSON.stringify(job), SkillsSchema, userId); } catch { return null; }
     },
-    async explain(input: string): Promise<MatchExplanation> { return call("match_explainer", input, MatchExplanationSchema); },
-    async search(query: string, location: string): Promise<Job[]> {
+    async explain(input: string, userId = "local"): Promise<MatchExplanation> { return call("match_explainer", input, MatchExplanationSchema, userId); },
+    async search(query: string, location: string, _userId = "local"): Promise<Job[]> {
       const mcp = new Client({ name: "rumbo-api", version: "0.1.0" });
       try {
         await mcp.connect(new StreamableHTTPClientTransport(mcpEndpoint(options.mcpUrl ?? process.env.MCP_URL ?? "http://localhost:3001")));
