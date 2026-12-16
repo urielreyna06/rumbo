@@ -126,7 +126,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <div className="flex-1 w-full">{children}</div>
+        <div key={location.pathname} className="rumbo-view-enter flex-1 w-full">
+          {children}
+        </div>
       </div>
 
       {/* Mobile bottom navigation bar (<=760px) */}

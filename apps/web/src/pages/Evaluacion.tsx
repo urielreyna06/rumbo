@@ -11,6 +11,7 @@ import {
   api,
 } from "../lib/api";
 import { VersionDiff } from "../components/VersionDiff";
+import { CvExportModal } from "../components/CvExportModal";
 import {
   BeforeAfterEditor,
   Button,
@@ -55,6 +56,8 @@ export function Evaluacion() {
     queryKey: ["cv-versions"],
     queryFn: () => api.getVersions(),
   });
+  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.getMe() });
+  const [exportOpen, setExportOpen] = useState(false);
 
   const versionId = currentCv?.version?.id;
 
@@ -198,13 +201,14 @@ export function Evaluacion() {
             v{versionNum} · revisada con reglas ATS y revisión adversarial
           </p>
         </div>
-        <Button
-          variant="secondary"
-          onClick={() => refetchEval()}
-          disabled={fetchingEval}
-        >
-          {fetchingEval ? "Evaluando…" : "Volver a evaluar"}
-        </Button>
+        <div className="flex gap-2 flex-wrap">
+          <Button variant="secondary" disabled={!currentCv.profile} onClick={() => setExportOpen(true)}>
+            Regenerar CV en PDF
+          </Button>
+          <Button variant="secondary" onClick={() => refetchEval()} disabled={fetchingEval}>
+            {fetchingEval ? "Evaluando…" : "Volver a evaluar"}
+          </Button>
+        </div>
       </div>
 
       {/* Top row: Score gauge + 8 categories */}
@@ -563,6 +567,13 @@ export function Evaluacion() {
           </section>
         </aside>
       </div>
+      {exportOpen && currentCv.profile && (
+        <CvExportModal
+          profile={currentCv.profile}
+          targetRole={me?.profile?.targetRole}
+          onClose={() => setExportOpen(false)}
+        />
+      )}
     </main>
   );
 }

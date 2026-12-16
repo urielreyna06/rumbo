@@ -6,22 +6,22 @@
  */
 
 :root {
-  --bg: #F6F7F9;
-  --sf: #FFFFFF;
-  --sf2: #EFF2F5;
-  --bd: #DCE1E7;
-  --tx: #101828;
-  --tx2: #475467;
-  --tx3: #5D6B7E;
-  --acc: #0B6A8C;
-  --on-acc: #FFFFFF;
-  --acc-s: #E3F0F5;
+  --bg: #ECEEE9;
+  --sf: #F6F7F4;
+  --sf2: #E4E7E1;
+  --bd: #CFD5CC;
+  --tx: #141B22;
+  --tx2: #3F4A56;
+  --tx3: #566370;
+  --acc: #0B6384;
+  --on-acc: #F7F9FA;
+  --acc-s: #DCEBF1;
   --hi: #B42318;
-  --hi-s: #FDECEA;
-  --md: #A64B06;
-  --md-s: #FEF3E5;
-  --ok: #067647;
-  --ok-s: #E6F5EC;
+  --hi-s: #F5E3E2;
+  --md: #9A4808;
+  --md-s: #F4E9DC;
+  --ok: #086B43;
+  --ok-s: #DFEFE6;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
 }
 
@@ -103,6 +103,42 @@ body {
   outline-offset: 2px;
 }
 
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--bd) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--bd);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+@keyframes rumboViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rumbo-view-enter {
+  animation: rumboViewEnter 180ms ease-out backwards;
+}
+
 .rumbo-sidebar {
   width: 240px;
   flex: 0 0 240px;
@@ -148,5 +184,8 @@ body {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+  .rumbo-view-enter {
+    animation: none !important;
   }
 }

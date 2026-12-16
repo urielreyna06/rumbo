@@ -27,7 +27,7 @@ test.describe("Rumbo v1.2.5: flujos reales en Chrome", () => {
     await page.goto("/perfil");
     await expect(page.getByLabel("Nombre completo")).toHaveValue(uploaded.profile.contact.name);
     await expect(page.getByRole("heading", { name: /Habilidades/ })).toContainText(String(uploaded.profile.skills.length));
-    await expect(page.getByRole("button", { name: "Imprimir / PDF" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "Regenerar / PDF" })).toBeEnabled();
     await expect(page.getByRole("button", { name: "Portafolio HTML" })).toBeEnabled();
 
     const translationPromise = page.waitForResponse((response) =>

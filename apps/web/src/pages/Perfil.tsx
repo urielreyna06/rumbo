@@ -4,9 +4,11 @@ import { appPath } from "../lib/routes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Check } from "lucide-react";
 import { type Profile, api } from "../lib/api";
-import { downloadPortfolioHtml, openPrintableResume } from "../lib/exportHtml";
+import { downloadPortfolioHtml } from "../lib/exportHtml";
+import { CvExportModal } from "../components/CvExportModal";
 import { Button, InlineAlert, Skeleton, SkillChip } from "../components/ui";
 import { EnglishCvModal } from "../components/EnglishCvModal";
+import { fieldLabelFor } from "../lib/fieldLabels";
 
 const LOW_CONF_HINTS: Record<string, { short: string; detail: string }> = {
   "contact.phone": {
@@ -47,12 +49,14 @@ export function Perfil() {
     queryKey: ["cv-versions"],
     queryFn: () => api.getVersions(),
   });
+  const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.getMe() });
 
   const [draft, setDraft] = useState<Profile | null>(null);
   const [dirty, setDirty] = useState(false);
   const [savedVersion, setSavedVersion] = useState<number | null>(null);
   const [newSkill, setNewSkill] = useState("");
   const [englishOpen, setEnglishOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   useEffect(() => {
     if (currentCv?.profile && !dirty) {
@@ -121,6 +125,17 @@ export function Perfil() {
     setNewSkill("");
   }
 
+  function focusField(path: string) {
+    const info = fieldLabelFor(path);
+    const target =
+      document.getElementById(info.targetId) ?? document.getElementById(info.sectionId);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (target instanceof HTMLElement) {
+      window.setTimeout(() => target.focus({ preventScroll: true }), 250);
+    }
+  }
+
   function addSkill() {
     const trimmed = newSkill.trim();
     if (!trimmed || !draft || draft.skills.includes(trimmed)) return;
@@ -134,7 +149,7 @@ export function Perfil() {
     "w-full rounded-[8px] border border-sev-mid bg-sev-mid-soft px-3 py-2 text-[14px] text-ink";
 
   return (
-    <main className="w-full max-w-[1200px] mx-auto px-5 sm:px-8 py-8 pb-14 flex flex-col gap-6">
+    <main id="perfil" className="w-full max-w-[1200px] mx-auto px-5 sm:px-8 py-8 pb-14 flex flex-col gap-6">
       <div className="flex justify-between items-end gap-4 flex-wrap">
         <div>
           <h1 className="m-0 text-[28px] leading-[36px] font-semibold text-ink">Perfil</h1>
@@ -161,8 +176,8 @@ export function Perfil() {
           <Button variant="secondary" onClick={() => setEnglishOpen(true)}>
             Versión en inglés (EN)
           </Button>
-          <Button variant="secondary" onClick={() => openPrintableResume(draft)}>
-            Imprimir / PDF
+          <Button variant="secondary" onClick={() => setExportOpen(true)}>
+            Regenerar / PDF
           </Button>
           <Button variant="secondary" onClick={() => downloadPortfolioHtml(draft)}>
             Portafolio HTML
@@ -196,6 +211,7 @@ export function Perfil() {
           {/* Contacto */}
           <section
             id="contacto"
+            tabIndex={-1}
             aria-labelledby="t-c"
             className="flex flex-col gap-4 p-6 rounded-[14px] border border-line bg-surface"
           >
@@ -210,6 +226,7 @@ export function Perfil() {
                 <input
                   id="c-nom"
                   className={inputCls}
+                  placeholder="Ej. Ana María Gómez"
                   value={draft.contact.name}
                   onChange={(e) =>
                     updateDraft((p) => ({ ...p, contact: { ...p.contact, name: e.target.value } }))
@@ -219,12 +236,13 @@ export function Perfil() {
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="c-mail" className="text-[13px] font-medium text-ink-2">
-                  Correo
+                  Correo electrónico
                 </label>
                 <input
                   id="c-mail"
                   type="email"
                   className={inputCls}
+                  placeholder="nombre@correo.com"
                   value={draft.contact.email ?? ""}
                   onChange={(e) =>
                     updateDraft((p) => ({ ...p, contact: { ...p.contact, email: e.target.value } }))
@@ -239,6 +257,7 @@ export function Perfil() {
                 <input
                   id="c-tel"
                   className={lowConfSet.has("contact.phone") ? warnInputCls : inputCls}
+                  placeholder="+507 6000-0000"
                   value={draft.contact.phone ?? ""}
                   aria-describedby={lowConfSet.has("contact.phone") ? "w-tel" : undefined}
                   onChange={(e) =>
@@ -260,6 +279,7 @@ export function Perfil() {
                 <input
                   id="c-ubi"
                   className={inputCls}
+                  placeholder="Ej. Ciudad de Panamá, Panamá"
                   value={draft.contact.location ?? ""}
                   onChange={(e) =>
                     updateDraft((p) => ({
@@ -277,6 +297,7 @@ export function Perfil() {
                 <input
                   id="c-li"
                   className={inputCls}
+                  placeholder="https://linkedin.com/in/tu-usuario"
                   value={draft.contact.links[0] ?? ""}
                   onChange={(e) =>
                     updateDraft((p) => {
@@ -295,6 +316,7 @@ export function Perfil() {
                 <input
                   id="c-gh"
                   className={inputCls}
+                  placeholder="https://github.com/tu-usuario"
                   value={draft.contact.links[1] ?? ""}
                   onChange={(e) =>
                     updateDraft((p) => {
@@ -310,17 +332,23 @@ export function Perfil() {
 
           {/* Resumen */}
           <section
+            id="resumen"
+            tabIndex={-1}
             aria-labelledby="t-r"
             className="flex flex-col gap-3 p-6 rounded-[14px] border border-line bg-surface"
           >
             <h2 id="t-r" className="m-0 text-[16px] font-semibold text-ink">
               <label htmlFor="res" className="text-[16px] font-semibold text-ink">
-                Resumen
+                Resumen profesional
               </label>
             </h2>
+            <p className="m-0 text-[13px] leading-[20px] text-ink-2">
+              En 2–3 líneas: tu rol, experiencia principal y qué buscas.
+            </p>
             <textarea
               id="res"
               rows={3}
+              placeholder="Ej. Desarrolladora frontend con 2 años en React y TypeScript. Busco un rol junior en producto digital en Panamá."
               className={`${inputCls} leading-[22px] resize-y`}
               value={draft.summary ?? ""}
               onChange={(e) => updateDraft((p) => ({ ...p, summary: e.target.value }))}
@@ -332,12 +360,14 @@ export function Perfil() {
 
           {/* Experiencia */}
           <section
+            id="experiencia"
+            tabIndex={-1}
             aria-labelledby="t-e"
             className="flex flex-col gap-4 p-6 rounded-[14px] border border-line bg-surface"
           >
             <div className="flex justify-between items-center gap-3">
               <h2 id="t-e" className="m-0 text-[16px] font-semibold text-ink">
-                Experiencia
+                Experiencia laboral
               </h2>
               <Button
                 variant="secondary"
@@ -372,6 +402,7 @@ export function Perfil() {
                       <input
                         id={`j-p-${idx}`}
                         className={inputCls}
+                        placeholder="Ej. Desarrolladora Frontend Jr."
                         value={job.title}
                         onChange={(e) =>
                           updateDraft((p) => {
@@ -389,6 +420,7 @@ export function Perfil() {
                       <input
                         id={`j-e-${idx}`}
                         className={inputCls}
+                        placeholder="Ej. Logiq Panamá"
                         value={job.company}
                         onChange={(e) =>
                           updateDraft((p) => {
@@ -406,6 +438,7 @@ export function Perfil() {
                       <input
                         id={`j-f-${idx}`}
                         className={dateWarn ? warnInputCls : inputCls}
+                        placeholder="Ej. 01/2023 – Actualidad"
                         value={dateVal}
                         onChange={(e) => {
                           const [start, ...rest] = e.target.value.split(/[–-]/);
@@ -441,6 +474,7 @@ export function Perfil() {
                         <textarea
                           rows={2}
                           aria-label={`Viñeta ${bIdx + 1} de ${job.title || "puesto"}`}
+                          placeholder="Ej. Mejoré el tiempo de carga en 30 % al optimizar imágenes."
                           className={`${inputCls} leading-[22px] resize-y`}
                           value={b}
                           onChange={(e) =>
@@ -476,6 +510,8 @@ export function Perfil() {
 
           {/* Educación */}
           <section
+            id="educacion"
+            tabIndex={-1}
             aria-labelledby="t-ed"
             className="flex flex-col gap-3.5 p-6 rounded-[14px] border border-line bg-surface"
           >
@@ -495,6 +531,7 @@ export function Perfil() {
                       <input
                         id={`ed-t-${idx}`}
                         className={inputCls}
+                        placeholder="Ej. Lic. en Ingeniería de Software"
                         value={ed.degree}
                         onChange={(e) =>
                           updateDraft((p) => {
@@ -512,6 +549,7 @@ export function Perfil() {
                       <input
                         id={`ed-i-${idx}`}
                         className={inputCls}
+                        placeholder="Ej. Universidad Tecnológica de Panamá"
                         value={ed.institution}
                         onChange={(e) =>
                           updateDraft((p) => {
@@ -529,6 +567,7 @@ export function Perfil() {
                       <input
                         id={`ed-f-${idx}`}
                         className={edWarn ? warnInputCls : inputCls}
+                        placeholder="Ej. 2022 – Actualidad"
                         value={edDates}
                         onChange={(e) => {
                           const [start, ...rest] = e.target.value.split(/[–-]/);
@@ -559,6 +598,8 @@ export function Perfil() {
           {/* Habilidades + Idiomas */}
           <div className="flex flex-wrap gap-5">
             <section
+              id="habilidades"
+              tabIndex={-1}
               aria-labelledby="t-h"
               className="flex-[3_1_340px] flex flex-col gap-3.5 p-6 rounded-[14px] border border-line bg-surface"
             >
@@ -604,6 +645,8 @@ export function Perfil() {
             </section>
 
             <section
+              id="idiomas"
+              tabIndex={-1}
               aria-labelledby="t-i"
               className="flex-[2_1_260px] flex flex-col gap-3.5 p-6 rounded-[14px] border border-line bg-surface"
             >
@@ -625,6 +668,7 @@ export function Perfil() {
                         <input
                           id={`lang-n-${idx}`}
                           className={inputCls}
+                          placeholder="Ej. Inglés"
                           value={lang.name}
                           onChange={(e) =>
                             updateDraft((p) => {
@@ -645,6 +689,7 @@ export function Perfil() {
                         <input
                           id={`lang-l-${idx}`}
                           className={langWarn ? warnInputCls : inputCls}
+                          placeholder="Ej. B2"
                           value={lang.level ?? ""}
                           onChange={(e) =>
                             updateDraft((p) => {
@@ -714,10 +759,25 @@ export function Perfil() {
               <h2 id="t-rv" className="m-0 text-[16px] font-semibold text-ink">
                 Revisa estos datos · {draft.low_confidence.length}
               </h2>
-              <ul className="m-0 pl-4 flex flex-col gap-1.5 text-[14px] leading-[21px] text-ink-2">
-                {draft.low_confidence.map((path) => (
-                  <li key={path}>{LOW_CONF_HINTS[path]?.short ?? path}</li>
-                ))}
+              <ul className="m-0 p-0 list-none flex flex-col gap-1.5 text-[14px] leading-[21px] text-ink-2">
+                {draft.low_confidence.map((path) => {
+                  const info = fieldLabelFor(path);
+                  const hint = LOW_CONF_HINTS[path]?.short;
+                  return (
+                    <li key={path}>
+                      <button
+                        type="button"
+                        onClick={() => focusField(path)}
+                        className="w-full text-left px-2.5 py-1.5 rounded-[8px] border border-transparent bg-transparent text-ink-2 text-[14px] leading-[21px] cursor-pointer hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        <span className="font-medium text-ink underline decoration-dotted underline-offset-4">
+                          {info.label}
+                        </span>
+                        {hint ? <span>{`: ${hint}`}</span> : null}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
               <p className="m-0 text-[12px] leading-[18px] text-ink-2">
                 Los datos marcados no cambian solos: tú los confirmas al guardar la versión.
@@ -727,6 +787,7 @@ export function Perfil() {
         </aside>
       </div>
       <EnglishCvModal open={englishOpen} onClose={() => setEnglishOpen(false)} />
+      {exportOpen && <CvExportModal profile={draft} targetRole={me?.profile?.targetRole} onClose={() => setExportOpen(false)} />}
     </main>
   );
 }

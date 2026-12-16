@@ -8,7 +8,7 @@ export type Dimension = "claridad" | "evidencia" | "coherencia" | "enfoque";
 export type FindingStatus = "abierto" | "aplicado" | "descartado";
 export type AppStatus = "por_aplicar" | "aplicada" | "entrevista" | "descartada";
 export type Modality = "presencial" | "hibrido" | "remoto";
-export type ServiceState = "ok" | "degraded" | "down";
+export type ServiceState = "ok" | "degraded" | "not_configured" | "down";
 
 export interface Part {
   points: number;

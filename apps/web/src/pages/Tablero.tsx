@@ -82,7 +82,7 @@ function DroppableColumn({ id, name, count, children }: {
     <section
       ref={setNodeRef}
       aria-label={`${name}, ${count} tarjetas`}
-      className={`flex flex-col gap-2.5 p-3 rounded-[14px] bg-surface-2 min-h-[420px] ${isOver ? "ring-2 ring-accent/40" : ""}`}
+      className={`flex min-w-0 flex-col gap-2.5 p-3 rounded-[14px] bg-surface-2 min-h-[420px] ${isOver ? "ring-2 ring-accent/40" : ""}`}
     >
       {children}
     </section>
@@ -434,9 +434,9 @@ export function Tablero() {
 
       <div className="flex flex-wrap gap-5 items-start">
         {/* Desktop 4-column Kanban */}
-        <div className="hidden md:block flex-[999_1_720px] min-w-0 overflow-x-auto">
+        <div className="hidden md:block flex-[999_1_720px] min-w-0 overflow-x-auto lg:overflow-x-visible">
           <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragEnd={handleDragEnd}>
-          <div className="grid grid-cols-4 gap-3.5 min-w-[760px]">
+          <div className="grid grid-cols-4 lg:grid-cols-4 gap-3.5 min-w-[760px] lg:min-w-0">
             {COLUMNS.map((col, colIdx) => {
               const cards = data?.columns[col.key] ?? [];
               const count = isLoading || isError ? "–" : cards.length;

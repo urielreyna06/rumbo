@@ -5,22 +5,22 @@
  */
 
 :root {
-  --bg: #F6F7F9;        /* Fondo / lienzo */
-  --sf: #FFFFFF;        /* Superficie: tarjetas, paneles */
-  --sf2: #EFF2F5;       /* Superficie 2: citas, pistas de barra, skeletons */
-  --bd: #DCE1E7;        /* Bordes y divisores */
-  --tx: #101828;        /* Texto principal */
-  --tx2: #475467;       /* Texto secundario */
-  --tx3: #5D6B7E;       /* Metadatos (≥ 4.5:1) */
-  --acc: #0B6A8C;       /* Acento: acción primaria, foco, banda Bueno */
-  --on-acc: #FFFFFF;    /* Texto sobre acento */
-  --acc-s: #E3F0F5;     /* Acento suave: chips, selección */
+  --bg: #ECEEE9;        /* Fondo / lienzo */
+  --sf: #F6F7F4;        /* Superficie: tarjetas, paneles */
+  --sf2: #E4E7E1;       /* Superficie 2: citas, pistas de barra, skeletons */
+  --bd: #CFD5CC;        /* Bordes y divisores */
+  --tx: #141B22;        /* Texto principal */
+  --tx2: #3F4A56;       /* Texto secundario */
+  --tx3: #566370;       /* Metadatos (≥ 4.5:1) */
+  --acc: #0B6384;       /* Acento: acción primaria, foco, banda Bueno */
+  --on-acc: #F7F9FA;    /* Texto sobre acento */
+  --acc-s: #DCEBF1;     /* Acento suave: chips, selección */
   --hi: #B42318;        /* Severidad alta, error, banda Bajo */
-  --hi-s: #FDECEA;
-  --md: #A64B06;        /* Severidad media, aviso, banda Medio */
-  --md-s: #FEF3E5;
-  --ok: #067647;        /* Éxito, banda Competitivo */
-  --ok-s: #E6F5EC;
+  --hi-s: #F5E3E2;
+  --md: #9A4808;        /* Severidad media, aviso, banda Medio */
+  --md-s: #F4E9DC;
+  --ok: #086B43;        /* Éxito, banda Competitivo */
+  --ok-s: #DFEFE6;
   --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .08);
 }
 

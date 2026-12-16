@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserButton } from "@clerk/react";
-import { Compass, FileUp, Lock } from "lucide-react";
+import { Compass, FileUp, Loader2, Lock } from "lucide-react";
 import type { OnboardingInput, OnboardingStage } from "@rumbo/shared";
 
 type Modality = OnboardingInput["modalities"][number];
@@ -61,13 +61,17 @@ export function Onboarding() {
   const [ackScore, setAckScore] = useState(false);
   const [ackDecides, setAckDecides] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [dragging, setDragging] = useState(false);
+  const [uploadedScore, setUploadedScore] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!nameTouched && userFirstName && displayName === "") setDisplayName(userFirstName);
   }, [userFirstName, nameTouched, displayName]);
 
-  if (me?.onboardingComplete) return <Navigate to="/app" replace />;
+  if (me?.onboardingComplete && !submitting && !submitError && uploadedScore === null) return <Navigate to="/app" replace />;
 
   const pct = step * 25;
   const canNext =
@@ -83,9 +87,14 @@ export function Onboarding() {
     setModalities((prev) => (prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id]));
   }
 
-  async function complete() {
+  async function complete(file?: File) {
     if (!stage) return;
+    if (file && (((file.type !== "" && file.type !== "application/pdf") || !file.name.toLowerCase().endsWith(".pdf")) || file.size > 5 * 1024 * 1024)) {
+      setSubmitError(file.size > 5 * 1024 * 1024 ? "El PDF supera el máximo de 5 MB." : "Solo se admiten archivos PDF.");
+      return;
+    }
     setSubmitting(true);
+    setIsUploading(Boolean(file));
     setSubmitError("");
     const input: OnboardingInput = {
       displayName: displayName.trim(),
@@ -100,12 +109,36 @@ export function Onboarding() {
       queryClient.setQueryData(["me"], result);
       await queryClient.invalidateQueries({ queryKey: ["me"] });
       await reloadAfterOnboarding();
-      navigate("/app");
+      if (file) {
+        const uploaded = await api.uploadCv(file);
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["cv-current"] }),
+          queryClient.invalidateQueries({ queryKey: ["cv-versions"] }),
+        ]);
+        setUploadedScore(uploaded.ats.score);
+      } else {
+        navigate("/app/inicio");
+      }
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "No pudimos guardar tu configuración. Inténtalo de nuevo.");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function selectFile(file?: File) {
+    if (file && !submitting && uploadedScore === null) void complete(file);
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    selectFile(event.target.files?.[0]);
+    event.target.value = "";
+  }
+
+  function handleDrop(event: DragEvent<HTMLDivElement>) {
+    event.preventDefault();
+    setDragging(false);
+    selectFile(event.dataTransfer.files?.[0]);
   }
 
   const stageName = STAGES.find((s) => s.id === stage)?.name ?? "—";
@@ -231,16 +264,30 @@ export function Onboarding() {
                 <div><dt className="text-ink-3 text-[12px] font-semibold tracking-[0.06em] uppercase">Modalidad</dt><dd className="mt-1 font-semibold">{modesShown}</dd></div>
                 <div><dt className="text-ink-3 text-[12px] font-semibold tracking-[0.06em] uppercase">Ubicación</dt><dd className="mt-1 font-semibold">{location}</dd></div>
               </dl>
-              <div className="flex flex-col items-center gap-2.5 px-6 py-7 border-2 border-dashed border-line rounded-[12px] text-center">
+              <input ref={fileInputRef} type="file" accept="application/pdf,.pdf" onChange={handleFileChange} className="sr-only" aria-label="Seleccionar CV en PDF" />
+              <div role="button" tabIndex={submitting ? -1 : 0} aria-label="Arrastra tu CV en PDF o selecciónalo" aria-disabled={submitting}
+                onClick={() => !submitting && fileInputRef.current?.click()}
+                onKeyDown={(event) => { if (!submitting && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); fileInputRef.current?.click(); } }}
+                onDragEnter={(event) => { event.preventDefault(); setDragging(true); }}
+                onDragOver={(event) => { event.preventDefault(); setDragging(true); }}
+                onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setDragging(false); }}
+                onDrop={handleDrop}
+                className={`flex flex-col items-center gap-2.5 px-6 py-7 border-2 border-dashed rounded-[12px] text-center cursor-pointer ${dragging ? "border-accent bg-accent-soft" : "border-line"}`}>
                 <FileUp className="w-8 h-8 text-accent" aria-hidden="true" />
                 <span className="text-[15px] font-semibold">PDF con texto seleccionable · máx. 5 MB · 4 páginas</span>
-                <span className="text-[13px] text-ink-2">Al continuar guardaremos tu configuración y te llevaremos a subir tu CV.</span>
+                <span className="text-[13px] text-ink-2">Arrastra tu CV aquí o haz clic para elegirlo. Después verás tu evaluación.</span>
               </div>
+              {submitting && <p role="status" className="m-0 flex items-center gap-2 text-accent"><Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />{isUploading ? "Guardando tu perfil, leyendo tu PDF y calculando tu puntaje ATS..." : "Guardando tu configuración..."}</p>}
+              {uploadedScore !== null && <div role="status" className="rounded-[10px] border border-line bg-accent-soft p-4 text-[14px] text-ink">
+                <strong>Tu CV está listo. Puntaje ATS orientativo: {uploadedScore}/100.</strong>
+                <p className="my-2">Mira el desglose y los hallazgos; después revisa tus datos en Perfil.</p>
+                <div className="flex gap-4"><Link to="/app/evaluacion" className="font-semibold text-accent underline">Ver evaluación</Link><Link to="/app/perfil" className="font-semibold text-accent underline">Editar en Perfil</Link></div>
+              </div>}
               {submitError && (
                 <p role="alert" className="m-0 px-4 py-3 rounded-[10px] bg-sev-high-soft text-sev-high text-[14px]">{submitError}</p>
               )}
               <div className="flex flex-wrap gap-2.5 justify-center">
-                <Button onClick={() => void complete()} disabled={submitting}>{submitting ? "Guardando…" : "Subir mi CV"}</Button>
+                <Button onClick={() => fileInputRef.current?.click()} disabled={submitting || uploadedScore !== null}>{submitting ? "Procesando…" : "Subir mi CV"}</Button>
                 <Button variant="secondary" onClick={() => void complete()} disabled={submitting}>Lo haré después</Button>
               </div>
             </>

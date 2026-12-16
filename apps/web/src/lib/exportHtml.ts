@@ -71,7 +71,72 @@ const RESUME_CSS = `
 `;
 
 /** Clean, ATS-friendly, single-column resume HTML. Only fields present in `profile` are rendered (BR-01). */
-export function buildPrintableResumeHtml(profile: Profile): string {
+export interface ResumeOptions {
+  template?: "editorial" | "classic";
+  targetRole?: string;
+  appliedSuggestions?: string[];
+}
+
+const EDITORIAL_CSS = `
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #111; background: #fff; font: 12px/1.45 Georgia, "Times New Roman", serif; }
+  main { max-width: 8.5in; margin: 0 auto; padding: .6in .65in; }
+  .name-line { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  h1 { font-size: 25px; line-height: 1.2; margin: 0; font-weight: 700; }
+  .target-role, .org { font-style: italic; }
+  .contact-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 18px; margin-top: 9px; }
+  .contact-item { display: flex; gap: 6px; align-items: baseline; overflow-wrap: anywhere; }
+  .contact-item svg { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; }
+  h2 { font-size: 15px; font-weight: 700; border-bottom: 1.5px solid #111; margin: 19px 0 8px; padding-bottom: 3px; break-after: avoid; }
+  h3 { margin: 0; font-size: 12px; font-weight: 700; }
+  p { margin: 0 0 6px; }
+  .entry { display: grid; grid-template-columns: 19% 81%; gap: 0; margin: 0 0 11px; break-inside: avoid; page-break-inside: avoid; }
+  .dates { padding-right: 12px; }
+  ul { margin: 3px 0 0; padding-left: 17px; }
+  li { margin: 1px 0; }
+  .two-column { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; }
+  @page { size: letter; margin: 0.6in 0.65in; }
+  @media print { main { max-width: none; padding: 0; } .toolbar { display: none; } .entry { break-inside: avoid; } }
+`;
+
+const ICON_PATHS: Record<string, string> = {
+  email: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 6 10 7 10-7"/>',
+  phone: '<path d="M5 2h4l2 5-2 2a15 15 0 0 0 6 6l2-2 5 2v4a3 3 0 0 1-3 3A17 17 0 0 1 2 5a3 3 0 0 1 3-3z"/>',
+  location: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7 .5l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-3 3a5 5 0 0 0 7 7l2-2"/>',
+};
+
+function editorialContact(profile: Profile): string {
+  const values = [
+    ["email", clean(profile.contact.email)],
+    ["phone", clean(profile.contact.phone)],
+    ["location", clean(profile.contact.location)],
+    ...profile.contact.links.map((link) => ["link", clean(link)]),
+  ].filter(([, value]) => Boolean(value));
+  return values.length ? `<div class="contact-strip">${values.map(([kind, value]) => `<span class="contact-item"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON_PATHS[kind]}</svg><span>${escapeHtml(value)}</span></span>`).join("")}</div>` : "";
+}
+
+function buildEditorialResumeHtml(profile: Profile, options: ResumeOptions): string {
+  const name = clean(profile.contact.name);
+  const role = clean(options.targetRole);
+  const sections = [`<header><div class="name-line"><h1>${escapeHtml(name)}</h1>${role ? `<i class="target-role">${escapeHtml(role)}</i>` : ""}</div>${editorialContact(profile)}</header>`];
+  if (clean(profile.summary)) sections.push(`<section><h2>Perfil</h2><p>${escapeHtml(clean(profile.summary))}</p></section>`);
+  const experience = profile.experience.filter((job) => clean(job.title) || clean(job.company) || job.bullets.some((b) => clean(b)));
+  if (experience.length) sections.push(`<section><h2>Experiencia profesional</h2>${experience.map((job) => {
+    const bullets = job.bullets.map(clean).filter(Boolean);
+    return `<article class="entry"><div class="dates">${escapeHtml(dateRange(job.start, job.end))}</div><div><h3>${escapeHtml(clean(job.title))}</h3>${clean(job.company) ? `<p class="org">${escapeHtml(clean(job.company))}</p>` : ""}${bullets.length ? `<ul>${bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>` : ""}</div></article>`;
+  }).join("")}</section>`);
+  const education = profile.education.filter((ed) => clean(ed.degree) || clean(ed.institution));
+  if (education.length) sections.push(`<section><h2>Educación</h2>${education.map((ed) => `<article class="entry"><div class="dates">${escapeHtml(dateRange(ed.start, ed.end))}</div><div><h3>${escapeHtml(clean(ed.degree))}</h3>${clean(ed.institution) ? `<p class="org">${escapeHtml(clean(ed.institution))}</p>` : ""}</div></article>`).join("")}</section>`);
+  const skills = profile.skills.map(clean).filter(Boolean);
+  if (skills.length) sections.push(`<section><h2>Habilidades</h2><div class="two-column">${skills.map((skill) => `<span>${escapeHtml(skill)}</span>`).join("")}</div></section>`);
+  const languages = profile.languages.filter((lang) => clean(lang.name));
+  if (languages.length) sections.push(`<section><h2>Idiomas</h2><div class="two-column">${languages.map((lang) => `<span>${escapeHtml(clean(lang.name))}${clean(lang.level) ? ` (${escapeHtml(clean(lang.level))})` : ""}</span>`).join("")}</div></section>`);
+  return `<!doctype html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHtml(name ? `${name} — CV` : "CV")}</title><style>${EDITORIAL_CSS}</style></head><body><main>${sections.join("\n")}</main></body></html>`;
+}
+
+export function buildPrintableResumeHtml(profile: Profile, options: ResumeOptions = {}): string {
+  if (options.template !== "classic") return buildEditorialResumeHtml(profile, options);
   const name = clean(profile.contact.name);
   const title = name ? `${name} — CV` : "CV";
   const contact = contactItems(profile);
@@ -205,10 +270,10 @@ export function buildPortfolioHtml(profile: Profile): string {
   return `<!doctype html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>${escapeHtml(title)}</title>\n<style>${PORTFOLIO_CSS}</style>\n</head>\n<body>\n<header class="hero"><div class="hero-inner"><h1>${escapeHtml(name)}</h1>${contactParts.length ? `<div class="contact">${contactParts.join("")}</div>` : ""}</div></header>\n<main>\n${sections.join("\n")}\n</main>\n</body>\n</html>`;
 }
 
-/** Opens the printable resume in a new window/tab backed by a Blob URL and prompts printing. */
-export function openPrintableResume(profile: Profile): void {
+/** Opens a prepared document and prompts printing. */
+export function openPrintWindow(html: string): void {
   if (typeof window === "undefined" || typeof URL === "undefined") return;
-  const blob = new Blob([buildPrintableResumeHtml(profile)], { type: "text/html;charset=utf-8" });
+  const blob = new Blob([html], { type: "text/html;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const win = window.open(url, "_blank");
   if (win) {
@@ -218,6 +283,10 @@ export function openPrintableResume(profile: Profile): void {
     });
   }
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export function openPrintableResume(profile: Profile): void {
+  openPrintWindow(buildPrintableResumeHtml(profile));
 }
 
 /** Downloads a self-contained portfolio file named `portafolio-<slug>.html`. */
