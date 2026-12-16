@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
-import { Compass, Moon, Sun } from "lucide-react";
+import { ChevronDown, Compass, Moon, Sun } from "lucide-react";
 import { useAppAuth } from "../auth/AuthProvider";
 
 const STEPS = [
@@ -25,6 +25,7 @@ const FAQS = [
 
 export function Landing() {
   const { authEnabled, isLoaded, isSignedIn } = useAppAuth();
+  const [openFaq, setOpenFaq] = useState<string | null>(null);
   const [dark, setDark] = useState<boolean>(() =>
     typeof window !== "undefined" ? localStorage.getItem("rumbo-theme") === "dark" : false
   );
@@ -43,17 +44,17 @@ export function Landing() {
   if (authEnabled && isLoaded && isSignedIn) return <Navigate to="/app" replace />;
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="rumbo-view-enter min-h-screen bg-canvas text-ink">
       <header className="bg-surface border-b border-line">
         <div className="max-w-[1200px] mx-auto px-6 py-3 flex items-center justify-between gap-4 flex-wrap">
           <span className="flex items-center gap-2.5 min-h-11 text-ink">
             <Compass className="w-7 h-7 text-accent" aria-hidden="true" />
             <span className="text-[20px] font-bold">Rumbo</span>
           </span>
-          <nav aria-label="Secciones" className="hidden md:flex gap-6">
-            <a href="#como" className="text-[14px] font-medium text-ink-2 no-underline hover:text-ink py-2.5">Cómo funciona</a>
-            <a href="#diferencia" className="text-[14px] font-medium text-ink-2 no-underline hover:text-ink py-2.5">Por qué Rumbo</a>
-            <a href="#faq" className="text-[14px] font-medium text-ink-2 no-underline hover:text-ink py-2.5">Preguntas</a>
+          <nav aria-label="Secciones" className="hidden md:flex gap-2">
+            <a href="#como" className="text-[14px] font-medium text-ink-2 no-underline px-3 py-2 rounded-[8px] transition-all duration-200 ease-out hover:text-ink hover:bg-surface-2 hover:-translate-y-[1px] active:translate-y-0">Cómo funciona</a>
+            <a href="#diferencia" className="text-[14px] font-medium text-ink-2 no-underline px-3 py-2 rounded-[8px] transition-all duration-200 ease-out hover:text-ink hover:bg-surface-2 hover:-translate-y-[1px] active:translate-y-0">Por qué Rumbo</a>
+            <a href="#faq" className="text-[14px] font-medium text-ink-2 no-underline px-3 py-2 rounded-[8px] transition-all duration-200 ease-out hover:text-ink hover:bg-surface-2 hover:-translate-y-[1px] active:translate-y-0">Preguntas</a>
           </nav>
           <div className="flex gap-2.5 items-center">
             <button
@@ -64,8 +65,8 @@ export function Landing() {
             >
               {dark ? <Sun className="w-[18px] h-[18px]" aria-hidden="true" /> : <Moon className="w-[18px] h-[18px]" aria-hidden="true" />}
             </button>
-            <Link to="/sign-in" className="inline-flex items-center h-11 px-3.5 text-ink no-underline text-[14px] font-semibold">Iniciar sesión</Link>
-            <Link to="/sign-up" className="inline-flex items-center h-11 px-[18px] rounded-[8px] bg-accent text-on-accent no-underline text-[14px] font-semibold">Crear cuenta</Link>
+            <Link to="/sign-in" viewTransition className="inline-flex items-center h-11 px-3.5 rounded-[8px] text-ink no-underline text-[14px] font-semibold transition-all duration-200 ease-out hover:bg-surface-2 hover:-translate-y-[1px] hover:shadow-sm active:translate-y-0 active:scale-[0.98]">Iniciar sesión</Link>
+            <Link to="/sign-up" viewTransition className="inline-flex items-center h-11 px-[18px] rounded-[8px] bg-accent text-on-accent no-underline text-[14px] font-semibold transition-all duration-200 ease-out hover:brightness-110 hover:-translate-y-[1px] hover:shadow-[0_4px_14px_rgba(11,99,132,0.25)] active:translate-y-0 active:scale-[0.98]">Crear cuenta</Link>
           </div>
         </div>
       </header>
@@ -77,8 +78,8 @@ export function Landing() {
             <h1 id="hero-t" className="m-0 text-[40px] leading-[48px] sm:text-[52px] sm:leading-[60px] font-bold tracking-[-0.02em]">Prepara tu CV antes de postular, línea por línea</h1>
             <p className="m-0 max-w-[540px] text-[18px] leading-[28px] text-ink-2">Rumbo te da un puntaje orientativo de tu CV, te muestra exactamente qué líneas mejorar y te ayuda a encontrar vacantes en Panamá que encajan con tu perfil.</p>
             <div className="flex gap-3 flex-wrap">
-              <Link to="/sign-up" className="inline-flex items-center h-12 px-[22px] rounded-[8px] bg-accent text-on-accent no-underline text-[16px] font-semibold">Crear cuenta y subir mi CV</Link>
-              <a href="#como" className="inline-flex items-center h-12 px-5 rounded-[8px] border border-line bg-surface text-ink no-underline text-[16px] font-medium">Ver cómo funciona</a>
+              <Link to="/sign-up" viewTransition className="inline-flex items-center h-12 px-[22px] rounded-[8px] bg-accent text-on-accent no-underline text-[16px] font-semibold transition-all duration-200 ease-out hover:brightness-110 hover:-translate-y-[1.5px] hover:shadow-[0_6px_18px_rgba(11,99,132,0.28)] active:translate-y-0 active:scale-[0.98]">Crear cuenta y subir mi CV</Link>
+              <a href="#como" className="inline-flex items-center h-12 px-5 rounded-[8px] border border-line bg-surface text-ink no-underline text-[16px] font-medium transition-all duration-200 ease-out hover:bg-surface-2 hover:border-accent/50 hover:-translate-y-[1.5px] hover:shadow-sm active:translate-y-0 active:scale-[0.98]">Ver cómo funciona</a>
             </div>
             <p className="m-0 text-[13px] text-ink-3">Rumbo no postula por ti: tú decides dónde y cuándo enviar tu CV.</p>
           </div>
@@ -125,7 +126,7 @@ export function Landing() {
           </div>
           <ol className="m-0 p-0 list-none grid grid-cols-1 md:grid-cols-3 gap-5">
             {STEPS.map((s) => (
-              <li key={s.n} className="flex flex-col gap-2.5 p-6 rounded-[14px] border border-line bg-surface">
+              <li key={s.n} className="flex flex-col gap-2.5 p-6 rounded-[14px] border border-line bg-surface transition-all duration-200 ease-out hover:-translate-y-[2px] hover:shadow-card hover:border-accent/40">
                 <span className="w-9 h-9 grid place-items-center rounded-full bg-accent-soft text-accent font-bold">{s.n}</span>
                 <h3 className="m-0 text-[18px] font-semibold">{s.title}</h3>
                 <p className="m-0 text-[15px] leading-[24px] text-ink-2">{s.text}</p>
@@ -148,14 +149,43 @@ export function Landing() {
           </div>
         </section>
 
-        <section id="faq" aria-labelledby="faq-t" className="max-w-[820px] mx-auto px-6 py-[72px] flex flex-col gap-4">
+        <section id="faq" aria-labelledby="faq-t" className="max-w-[820px] mx-auto px-6 py-[72px] flex flex-col gap-3.5">
           <h2 id="faq-t" className="m-0 mb-2 text-[32px] leading-[40px] font-bold">Preguntas frecuentes</h2>
-          {FAQS.map((f) => (
-            <details key={f.q} className="px-5 py-[18px] rounded-[12px] border border-line bg-surface">
-              <summary className="text-[16px] font-semibold cursor-pointer">{f.q}</summary>
-              <p className="mt-3 mb-0 text-[15px] leading-[24px] text-ink-2">{f.a}</p>
-            </details>
-          ))}
+          {FAQS.map((f) => {
+            const isOpen = openFaq === f.q;
+            return (
+              <div
+                key={f.q}
+                className={`rounded-[12px] border bg-surface overflow-hidden transition-all duration-200 ease-out hover:border-accent/50 hover:shadow-sm ${
+                  isOpen ? "border-accent/50 shadow-sm" : "border-line"
+                }`}
+              >
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenFaq((prev) => (prev === f.q ? null : f.q))}
+                  className="w-full flex items-center justify-between gap-4 px-5 py-[18px] border-0 bg-transparent text-left text-[16px] font-semibold text-ink cursor-pointer transition-colors duration-200 hover:bg-surface-2/60"
+                >
+                  <span>{f.q}</span>
+                  <ChevronDown
+                    className={`w-5 h-5 shrink-0 text-ink-3 transition-transform duration-300 ease-out ${
+                      isOpen ? "rotate-180 text-accent" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+                <div
+                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                    isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <p className="m-0 px-5 pb-[18px] pt-1 text-[15px] leading-[24px] text-ink-2">{f.a}</p>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </section>
 
         <section aria-labelledby="cta-t" className="max-w-[1200px] mx-auto px-6 mb-[72px]">
@@ -164,7 +194,7 @@ export function Landing() {
               <h2 id="cta-t" className="m-0 text-[28px] leading-[36px] font-bold">Empieza con tu CV de hoy</h2>
               <p className="mt-1.5 mb-0 text-[16px] opacity-90">Crea tu cuenta y conoce tu puntaje en minutos.</p>
             </div>
-            <Link to="/sign-up" className="inline-flex items-center h-12 px-[22px] rounded-[8px] bg-surface text-ink no-underline text-[16px] font-semibold">Crear cuenta</Link>
+            <Link to="/sign-up" viewTransition className="inline-flex items-center h-12 px-[22px] rounded-[8px] bg-surface text-ink no-underline text-[16px] font-semibold transition-all duration-200 ease-out hover:bg-surface-2 hover:-translate-y-[1.5px] hover:shadow-[0_6px_18px_rgba(0,0,0,0.2)] active:translate-y-0 active:scale-[0.98]">Crear cuenta</Link>
           </div>
         </section>
       </main>

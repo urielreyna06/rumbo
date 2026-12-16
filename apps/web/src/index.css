@@ -110,8 +110,31 @@ body {
 }
 
 html {
+  scroll-behavior: smooth;
   scrollbar-width: thin;
   scrollbar-color: var(--bd) transparent;
+}
+
+section[id] {
+  scroll-margin-top: 84px;
+}
+
+::view-transition-old(root) {
+  animation: 180ms cubic-bezier(0.22, 1, 0.36, 1) both fade-out;
+}
+
+::view-transition-new(root) {
+  animation: 240ms cubic-bezier(0.22, 1, 0.36, 1) both fade-in;
+}
+
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 ::-webkit-scrollbar {
@@ -133,7 +156,7 @@ html {
 @keyframes rumboViewEnter {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(8px) scale(0.994);
   }
   to {
     opacity: 1;
@@ -142,13 +165,13 @@ html {
 }
 
 .rumbo-view-enter {
-  animation: rumboViewEnter 180ms ease-out backwards;
+  animation: rumboViewEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes rumboStepEnter {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -157,7 +180,165 @@ html {
 }
 
 .rumbo-step-enter {
-  animation: rumboStepEnter 200ms ease-out backwards;
+  animation: rumboStepEnter 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes rumboOverlayEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.rumbo-overlay-enter {
+  animation: rumboOverlayEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rumboModalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rumbo-modal-backdrop {
+  animation: fade-in 180ms ease-out both;
+  backdrop-filter: blur(3px);
+}
+
+.rumbo-modal-panel {
+  animation: rumboModalEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rumboDrawerEnter {
+  from {
+    opacity: 0.4;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rumbo-drawer-panel {
+  animation: rumboDrawerEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rumboRingMorph {
+  0% {
+    stroke-dashoffset: 188.5;
+    transform: rotate(-90deg);
+    opacity: 0.35;
+  }
+  42% {
+    stroke-dashoffset: 0;
+    transform: rotate(0deg);
+    opacity: 1;
+  }
+  58% {
+    stroke-dashoffset: 0;
+    transform: rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -188.5;
+    transform: rotate(90deg);
+    opacity: 0.35;
+  }
+}
+
+@keyframes rumboInnerSpin {
+  0% {
+    transform: rotate(0deg) scale(0.86);
+    opacity: 0.3;
+  }
+  50% {
+    transform: rotate(180deg) scale(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: rotate(360deg) scale(0.86);
+    opacity: 0.3;
+  }
+}
+
+@keyframes rumboNeedleMorph {
+  0% {
+    transform: rotate(-45deg) scale(0.45);
+    opacity: 0;
+  }
+  32% {
+    transform: rotate(8deg) scale(1.04);
+    opacity: 1;
+  }
+  48% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  66% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(55deg) scale(0.45);
+    opacity: 0;
+  }
+}
+
+@keyframes rumboTicksMorph {
+  0%, 100% {
+    opacity: 0.2;
+    transform: scale(0.82);
+  }
+  45%, 60% {
+    opacity: 0.95;
+    transform: scale(1);
+  }
+}
+
+@keyframes rumboHaloPulse {
+  0%, 100% {
+    transform: scale(0.84);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.85;
+  }
+}
+
+.rumbo-logo-ring {
+  transform-origin: 40px 40px;
+  animation: rumboRingMorph 2.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+.rumbo-logo-inner {
+  transform-origin: 40px 40px;
+  animation: rumboInnerSpin 3.2s ease-in-out infinite;
+}
+
+.rumbo-logo-needle {
+  transform-origin: 40px 40px;
+  animation: rumboNeedleMorph 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.rumbo-logo-ticks {
+  transform-origin: 40px 40px;
+  animation: rumboTicksMorph 2.4s ease-in-out infinite;
+}
+
+.rumbo-logo-halo {
+  transform-origin: 40px 40px;
+  animation: rumboHaloPulse 2.4s ease-in-out infinite;
 }
 
 .rumbo-sidebar {
@@ -200,6 +381,9 @@ html {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
   *,
   *::before,
   *::after {
@@ -207,7 +391,8 @@ html {
     transition: none !important;
   }
   .rumbo-view-enter,
-  .rumbo-step-enter {
+  .rumbo-step-enter,
+  .rumbo-overlay-enter {
     animation: none !important;
   }
 }

@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ExternalLink, Loader2, Minus, SearchX } from "lucide-react";
+import { Check, ExternalLink, Minus, SearchX } from "lucide-react";
 import { ApiError, type JobItem, type Modality, api, bandFromScore } from "../lib/api";
 import { appPath } from "../lib/routes";
 import { useAppAuth } from "../auth/AuthProvider";
-import { Button, CategoryBar, InlineAlert, Skeleton, bandStyle } from "../components/ui";
+import { Button, CategoryBar, InlineAlert, bandStyle } from "../components/ui";
+import { RumboLoader } from "../components/RumboLoader";
 import { TailorModal } from "../components/TailorModal";
 import { SavedSearchToggle } from "../components/SavedSearchToggle";
 
@@ -422,15 +423,11 @@ export function Radar() {
       )}
 
       {(isLoading || crawlMutation.isPending) && (
-        <div role="status" className="flex flex-col gap-3">
-          <p className="m-0 flex gap-2.5 items-center text-[14px] text-ink-2">
-            <Loader2 className="w-[18px] h-[18px] animate-spin text-accent" aria-hidden="true" />
-            Buscando vacantes y comparando con tu CV…
-          </p>
-          <Skeleton className="h-[104px]" />
-          <Skeleton className="h-[104px]" />
-          <Skeleton className="h-[104px]" />
-        </div>
+        <RumboLoader
+          variant="card"
+          title="Buscando vacantes para tu perfil"
+          subtitle="Consultando fuentes y ordenando por compatibilidad con tu CV…"
+        />
       )}
 
       {!isLoading && !crawlMutation.isPending && filteredJobs.length === 0 && (

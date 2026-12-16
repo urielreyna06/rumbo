@@ -79,9 +79,9 @@ export function FollowUpModal({ open, applicationId, onClose }: {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="rumbo-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="followup-title" aria-describedby="followup-note"
-        className="w-full max-w-[640px] max-h-[90vh] overflow-y-auto rounded-[14px] border border-line bg-surface p-5 sm:p-7 shadow-2xl flex flex-col gap-4">
+        className="rumbo-modal-panel w-full max-w-[640px] max-h-[90vh] overflow-y-auto rounded-[14px] border border-line bg-surface p-5 sm:p-7 shadow-2xl flex flex-col gap-4">
         <div className="flex items-start justify-between gap-3">
           <h2 id="followup-title" className="m-0 text-[20px] font-semibold text-ink">Borrador de seguimiento</h2>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Cerrar borrador de seguimiento"

@@ -6,7 +6,8 @@ import { AlertCircle, Check } from "lucide-react";
 import { type Profile, api } from "../lib/api";
 import { downloadPortfolioHtml } from "../lib/exportHtml";
 import { CvExportModal } from "../components/CvExportModal";
-import { Button, InlineAlert, Skeleton, SkillChip } from "../components/ui";
+import { Button, InlineAlert, SkillChip } from "../components/ui";
+import { RumboLoader } from "../components/RumboLoader";
 import { EnglishCvModal } from "../components/EnglishCvModal";
 import { fieldLabelFor } from "../lib/fieldLabels";
 
@@ -77,11 +78,11 @@ export function Perfil() {
 
   if (isLoading) {
     return (
-      <main className="w-full max-w-[1200px] mx-auto px-5 sm:px-8 py-8 flex flex-col gap-5">
-        <Skeleton className="h-12 w-64" />
-        <Skeleton className="h-56 w-full" />
-        <Skeleton className="h-72 w-full" />
-      </main>
+      <RumboLoader
+        variant="fullscreen"
+        title="Cargando tu perfil"
+        subtitle="Obteniendo los datos extraídos de tu CV…"
+      />
     );
   }
 

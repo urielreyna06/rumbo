@@ -11,13 +11,15 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   const isSignIn = mode === "sign-in";
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-wrap">
+    <div className="rumbo-view-enter min-h-screen bg-canvas text-ink flex flex-wrap">
       <aside className="hidden md:flex flex-[1_1_440px] flex-col justify-between gap-10 p-12 bg-accent text-on-accent">
         <Link
           to="/"
-          className="flex items-center gap-2.5 min-h-11 self-start text-on-accent no-underline transition-opacity duration-150 hover:opacity-85"
+          viewTransition
+          aria-label="Volver al inicio de Rumbo"
+          className="group flex items-center gap-2.5 min-h-11 px-3 -mx-3 rounded-[10px] self-start text-on-accent no-underline transition-all duration-200 ease-out hover:bg-white/12 hover:-translate-y-[1px] hover:shadow-[0_6px_16px_rgba(0,0,0,0.18)] active:translate-y-0 active:scale-[0.98]"
         >
-          <Compass className="w-7 h-7" aria-hidden="true" />
+          <Compass className="w-7 h-7 transition-transform duration-200 ease-out group-hover:rotate-12" aria-hidden="true" />
           <span className="text-[20px] font-bold">Rumbo</span>
         </Link>
         <div className="flex flex-col gap-5 max-w-[440px]">
@@ -36,9 +38,11 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
           <div className="text-center w-full">
             <Link
               to="/"
-              className="mb-3 inline-flex items-center justify-center gap-2 text-accent no-underline md:hidden transition-opacity duration-150 hover:opacity-85"
+              viewTransition
+              aria-label="Volver al inicio de Rumbo"
+              className="group mb-3 inline-flex items-center justify-center gap-2 px-3 py-1.5 rounded-[10px] text-accent no-underline md:hidden transition-all duration-200 ease-out hover:bg-accent-soft hover:-translate-y-[1px] hover:shadow-[0_4px_12px_rgba(11,99,132,0.14)] active:translate-y-0 active:scale-[0.98]"
             >
-              <Compass className="w-6 h-6" aria-hidden="true" />
+              <Compass className="w-6 h-6 transition-transform duration-200 ease-out group-hover:rotate-12" aria-hidden="true" />
               <span className="text-[18px] font-bold text-ink">Rumbo</span>
             </Link>
             <h1 className="m-0 text-[22px] font-bold">{isSignIn ? "Inicia sesión en Rumbo" : "Crea tu cuenta en Rumbo"}</h1>

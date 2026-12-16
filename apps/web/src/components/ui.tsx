@@ -57,7 +57,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-[8px] transition-all duration-150 active:scale-[0.98] disabled:active:scale-100 enabled:hover:shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${heightCls} ${variantCls} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-[8px] transition-all duration-200 ease-out active:translate-y-0 active:scale-[0.98] disabled:active:scale-100 enabled:hover:-translate-y-[1px] enabled:hover:shadow-[0_4px_12px_rgba(11,99,132,0.16)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${heightCls} ${variantCls} ${className}`}
       {...rest}
     />
   );
@@ -388,7 +388,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/55"
+      className="rumbo-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/55"
       onClick={(e) => {
         if (e.target === e.currentTarget && !busy) onCancel();
       }}
@@ -398,7 +398,7 @@ export function ConfirmDialog({
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-desc"
-        className="w-full max-w-[480px] flex flex-col gap-4 p-7 rounded-[14px] bg-surface border border-line shadow-2xl"
+        className="rumbo-modal-panel w-full max-w-[480px] flex flex-col gap-4 p-7 rounded-[14px] bg-surface border border-line shadow-2xl"
       >
         <h2 id="confirm-dialog-title" className="m-0 text-[18px] font-semibold text-ink">
           {title}

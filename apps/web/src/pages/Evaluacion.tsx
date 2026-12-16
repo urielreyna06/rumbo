@@ -7,6 +7,7 @@ import { appPath } from "../lib/routes";
 import { VersionDiff } from "../components/VersionDiff";
 import { CvExportModal } from "../components/CvExportModal";
 import { Button, InlineAlert, Skeleton } from "../components/ui";
+import { RumboLoader, RumboLogoAnimated } from "../components/RumboLoader";
 import { EvaluationHeader } from "../features/evaluation/EvaluationHeader";
 import { ScorePanel } from "../features/evaluation/ScorePanel";
 import { InfoTooltip } from "../features/evaluation/InfoTooltip";
@@ -133,7 +134,13 @@ export function Evaluacion() {
   });
 
   if (loadingCv) {
-    return (<main className="w-full max-w-[1040px] mx-auto px-5 sm:px-7 py-6 flex flex-col gap-5"><Skeleton className="h-12 w-64" /><Skeleton className="h-64 w-full" /></main>);
+    return (
+      <RumboLoader
+        variant="fullscreen"
+        title="Cargando tu evaluación"
+        subtitle="Obteniendo tu CV activo y su historial…"
+      />
+    );
   }
   if (!currentCv) {
     return (
@@ -165,16 +172,22 @@ export function Evaluacion() {
             <InfoTooltip />
           </div>
           <AnalysisModeNote analysisMode={evalData?.analysis_mode} reviewOk={reviewOk} findingsCount={sorted.length} />
-          {loadingEval ? (
-            <div role="status" aria-live="polite" className="flex flex-col gap-3.5 p-6 rounded-[14px] border border-line bg-surface">
-              <p className="m-0 text-[15px] font-semibold text-ink">Evaluando tu CV</p>
+          {loadingEval || reevaluateMutation.isPending ? (
+            <div role="status" aria-live="polite" className="rumbo-view-enter flex flex-col gap-4 p-6 rounded-[14px] border border-line bg-surface">
+              <div className="flex items-center gap-3.5">
+                <RumboLogoAnimated size={48} />
+                <div>
+                  <p className="m-0 text-[16px] font-semibold text-ink">Evaluando tu CV</p>
+                  <p className="m-0 text-[13px] text-ink-2">Revisando evidencia línea por línea…</p>
+                </div>
+              </div>
               <ol className="m-0 p-0 list-none flex flex-col gap-3 text-[14px]">
                 <li className="flex gap-2.5 items-center text-ink"><Check className="w-[18px] h-[18px] text-ok shrink-0" aria-hidden="true" />Puntaje por reglas calculado</li>
                 <li className="flex gap-2.5 items-center font-semibold text-ink"><Loader2 className="w-[18px] h-[18px] animate-spin text-accent shrink-0" aria-hidden="true" />Buscando afirmaciones sin evidencia (paso 2 de 4)</li>
                 <li className="flex gap-2.5 items-center text-ink-3"><span className="w-[18px] h-[18px] rounded-full border-2 border-line shrink-0" aria-hidden="true" />Verificando coherencia de fechas y cargos</li>
                 <li className="flex gap-2.5 items-center text-ink-3"><span className="w-[18px] h-[18px] rounded-full border-2 border-line shrink-0" aria-hidden="true" />Armando el plan de mejora</li>
               </ol>
-              <Skeleton className="h-24" /><Skeleton className="h-24" />
+              <Skeleton className="h-20" />
             </div>
           ) : !reviewOk && sorted.length === 0 ? (
             <div role="alert" className="flex flex-col gap-2.5 p-6 rounded-[14px] border border-line bg-surface">

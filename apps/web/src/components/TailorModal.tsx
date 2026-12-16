@@ -97,8 +97,8 @@ export function TailorModal({ jobId, onClose }: { jobId: string; onClose: () => 
   const isBlocked = !draft.trim() || hasPendingBrackets(draft) || isSaving;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !isSaving) onClose(); }}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="tailor-title" aria-describedby="tailor-description" onKeyDown={handleKeyDown} className="w-full max-w-[760px] max-h-[90vh] overflow-y-auto rounded-[14px] border border-line bg-surface p-6 shadow-2xl flex flex-col gap-4">
+    <div className="rumbo-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !isSaving) onClose(); }}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="tailor-title" aria-describedby="tailor-description" onKeyDown={handleKeyDown} className="rumbo-modal-panel w-full max-w-[760px] max-h-[90vh] overflow-y-auto rounded-[14px] border border-line bg-surface p-6 shadow-2xl flex flex-col gap-4">
         <div className="flex justify-between gap-4 items-start">
           <div>
             <h2 id="tailor-title" className="m-0 text-[20px] font-semibold text-ink">Adaptar CV a esta vacante</h2>

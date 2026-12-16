@@ -2,20 +2,14 @@ import { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../lib/api";
-import { Button, Skeleton } from "../components/ui";
+import { Button } from "../components/ui";
+import { RumboLoader } from "../components/RumboLoader";
 import { useAppAuth } from "./AuthProvider";
 
 const WATCHDOG_MS = 8000;
 
-function LoadingSkeleton({ label }: { label: string }) {
-  return (
-    <main role="status" aria-label={label} className="w-full max-w-[960px] mx-auto px-5 sm:px-8 py-10 flex flex-col gap-4">
-      <span className="sr-only">{label}</span>
-      <Skeleton className="h-10 w-56" />
-      <Skeleton className="h-36 w-full" />
-      <Skeleton className="h-36 w-full" />
-    </main>
-  );
+function LoadingScreen({ label, subtitle }: { label: string; subtitle: string }) {
+  return <RumboLoader variant="fullscreen" title={label} subtitle={subtitle} />;
 }
 
 export function RequireAuth() {
@@ -49,7 +43,7 @@ export function RequireAuth() {
         </main>
       );
     }
-    return <LoadingSkeleton label="Cargando tu sesión" />;
+    return <LoadingScreen label="Cargando tu sesión" subtitle="Verificando tu acceso a Rumbo…" />;
   }
 
   if (!isSignedIn) return <Navigate to="/sign-in" replace />;
@@ -78,7 +72,7 @@ export function RequireOnboarding() {
   }, [isLoading]);
 
   if (!authEnabled) return <Outlet />;
-  if (!isLoaded) return <LoadingSkeleton label="Cargando tu perfil" />;
+  if (!isLoaded) return <LoadingScreen label="Cargando tu perfil" subtitle="Preparando tu espacio de trabajo…" />;
 
   if (isLoading) {
     if (timedOut) {
@@ -96,7 +90,7 @@ export function RequireOnboarding() {
         </main>
       );
     }
-    return <LoadingSkeleton label="Cargando tu perfil" />;
+    return <LoadingScreen label="Cargando tu perfil" subtitle="Preparando tu espacio de trabajo…" />;
   }
 
   if (isError) {

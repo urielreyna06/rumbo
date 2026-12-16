@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "r
 import { Navigate, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserButton } from "@clerk/react";
-import { AlertTriangle, Check, Compass, FileUp, Loader2, Lock } from "lucide-react";
+import { AlertTriangle, Check, Compass, FileUp, Lock } from "lucide-react";
 import type { OnboardingCvResponse, OnboardingInput, OnboardingStage } from "@rumbo/shared";
 
 type Modality = OnboardingInput["modalities"][number];
 import { api } from "../lib/api";
 import { Button } from "../components/ui";
 import { OnboardingArt } from "../components/OnboardingArt";
+import { RumboLoader } from "../components/RumboLoader";
 import { useAppAuth } from "../auth/AuthProvider";
 
 const STEP_NAMES = ["Información básica", "Lo que buscas", "Cómo funciona Rumbo", "Tu CV"];
@@ -140,7 +141,7 @@ export function Onboarding() {
         setIsLeaving(true);
         leaveTimerRef.current = window.setTimeout(() => {
           navigate("/app/evaluacion", { replace: true, viewTransition: true });
-        }, 220);
+        }, 340);
       }
     } catch (err) {
       setIsCompleting(false);
@@ -168,7 +169,14 @@ export function Onboarding() {
   const firstNameShown = displayName.trim().split(" ")[0] || "hola";
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col overflow-x-hidden" style={{ backgroundImage: "radial-gradient(900px 480px at 8% -5%, color-mix(in srgb, var(--acc) 9%, transparent), transparent 70%), radial-gradient(700px 420px at 100% 100%, color-mix(in srgb, var(--acc) 6%, transparent), transparent 70%)" }}>
+    <div className="rumbo-view-enter min-h-screen bg-canvas text-ink flex flex-col overflow-x-hidden" style={{ backgroundImage: "radial-gradient(900px 480px at 8% -5%, color-mix(in srgb, var(--acc) 9%, transparent), transparent 70%), radial-gradient(700px 420px at 100% 100%, color-mix(in srgb, var(--acc) 6%, transparent), transparent 70%)" }}>
+      {(isCompleting || isLeaving) && (
+        <RumboLoader
+          variant="overlay"
+          title="Preparando tu espacio de trabajo"
+          subtitle="Guardando tu configuración y abriendo tu evaluación…"
+        />
+      )}
       <header className="bg-surface border-b border-line">
         <div className="max-w-[1040px] mx-auto px-6 py-2.5 flex items-center justify-between gap-3">
           <span className="flex items-center gap-2.5">
@@ -323,13 +331,12 @@ export function Onboarding() {
                 </>
               )}
               {uploadState === "processing" && (
-                <div role="status" aria-live="polite" className="flex items-center gap-3.5 px-[18px] py-[18px] rounded-[14px] border border-line bg-surface-2">
-                  <Loader2 className="w-[22px] h-[22px] animate-spin text-accent shrink-0" aria-hidden="true" />
-                  <div className="flex flex-col gap-0.5 min-w-0">
-                    <span className="font-semibold">Leyendo tu CV…</span>
-                    <span className="font-mono text-[12px] text-ink-3 truncate">{processingFileName}</span>
-                  </div>
-                </div>
+                <RumboLoader
+                  variant="card"
+                  title="Analizando tu CV"
+                  subtitle="Extrayendo texto y preparando tu perfil…"
+                  detail={processingFileName}
+                />
               )}
               {uploadState === "ready" && uploadedInfo && (
                 <>

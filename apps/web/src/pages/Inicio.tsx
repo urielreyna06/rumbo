@@ -5,6 +5,7 @@ import { AlertCircle, Check, FileUp, Loader2 } from "lucide-react";
 import { ApiError, type UploadCvResponse, api, bandLabel } from "../lib/api";
 import { appPath } from "../lib/routes";
 import { Button, bandStyle } from "../components/ui";
+import { RumboLogoAnimated } from "../components/RumboLoader";
 
 type UploadState = "vacio" | "cargando" | "error" | "exito";
 
@@ -221,10 +222,10 @@ export function Inicio() {
             aria-live="polite"
             className="flex flex-col gap-5 min-h-[340px] p-8 border border-line rounded-[14px] bg-surface"
           >
-            <div className="flex items-center gap-3.5">
-              <Loader2 className="w-7 h-7 animate-spin text-accent shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-4">
+              <RumboLogoAnimated size={54} />
               <div>
-                <p className="m-0 text-[17px] font-semibold text-ink">Leyendo tu CV</p>
+                <p className="m-0 text-[17px] font-semibold text-ink">Analizando tu CV</p>
                 <p className="m-0 text-[14px] text-ink-2">Leyendo tu PDF y calculando puntaje ATS...</p>
                 <p className="m-0 mt-0.5 font-mono text-[13px] text-ink-3">
                   {fileLabel} · {fileSizeKb} KB

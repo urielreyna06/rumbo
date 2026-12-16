@@ -87,9 +87,9 @@ export function InterviewDrawer({ open, onClose, application }: {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="rumbo-modal-backdrop fixed inset-0 z-50 bg-black/50" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="interview-title"
-        className="absolute right-0 top-0 h-full w-full max-w-[520px] overflow-y-auto bg-surface p-5 sm:p-7 shadow-2xl flex flex-col gap-5">
+        className="rumbo-drawer-panel absolute right-0 top-0 h-full w-full max-w-[520px] overflow-y-auto bg-surface p-5 sm:p-7 shadow-2xl flex flex-col gap-5">
         <div className="flex justify-between items-start gap-3">
           <div>
             <h2 id="interview-title" className="m-0 text-[20px] font-semibold text-ink">Practicar entrevista</h2>

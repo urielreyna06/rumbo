@@ -43,16 +43,18 @@ export function FindingsAccordion({ findings, openIds, onToggle, editingId, draf
                 <span className={`flex-1 min-w-0 truncate font-medium ${isDisc ? "line-through" : ""}`}>{summarizeFinding(f)}</span>
                 {isAppl && <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-ok"><Check className="w-3.5 h-3.5" aria-hidden="true" />Aplicada</span>}
                 {isDisc && <span className="text-[12px] text-ink-3">Descartada</span>}
-                <ChevronDown className={`w-4 h-4 shrink-0 text-ink-3 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+                <ChevronDown className={`w-4 h-4 shrink-0 text-ink-3 transition-transform duration-200 ease-out ${open ? "rotate-180 text-accent" : ""}`} aria-hidden="true" />
               </button>
               {isDisc && (
                 <button type="button" onClick={() => onUndo(f)} className="h-[30px] px-2.5 rounded-[8px] border border-line bg-transparent text-ink text-[12px] cursor-pointer shrink-0 transition-all duration-150 hover:bg-surface-2 hover:border-accent/50 active:scale-[0.97]">Deshacer</button>
               )}
             </div>
             {open && (
-              <FindingDetail finding={f} isEditing={editingId === f.id} draft={draft} onDraftChange={onDraftChange}
-                onApply={() => onApply(f)} onEdit={() => onEdit(f)} onDiscard={() => onDiscard(f)}
-                onSave={() => onSave(f)} onCancel={onCancel} saving={saving} versionNum={versionNum} />
+              <div className="rumbo-step-enter">
+                <FindingDetail finding={f} isEditing={editingId === f.id} draft={draft} onDraftChange={onDraftChange}
+                  onApply={() => onApply(f)} onEdit={() => onEdit(f)} onDiscard={() => onDiscard(f)}
+                  onSave={() => onSave(f)} onCancel={onCancel} saving={saving} versionNum={versionNum} />
+              </div>
             )}
           </li>
         );

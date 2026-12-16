@@ -107,7 +107,7 @@ export function EnglishCvModal({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/55"
+      className="rumbo-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/55"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -117,7 +117,7 @@ export function EnglishCvModal({ open, onClose }: { open: boolean; onClose: () =
         aria-modal="true"
         aria-labelledby="english-cv-title"
         aria-describedby="english-cv-note"
-        className="w-full max-w-[720px] max-h-[90vh] flex flex-col gap-4 p-6 sm:p-7 rounded-[14px] bg-surface border border-line shadow-2xl overflow-hidden"
+        className="rumbo-modal-panel w-full max-w-[720px] max-h-[90vh] flex flex-col gap-4 p-6 sm:p-7 rounded-[14px] bg-surface border border-line shadow-2xl overflow-hidden"
       >
         <div className="flex justify-between items-start gap-3">
           <div className="flex flex-col gap-1">

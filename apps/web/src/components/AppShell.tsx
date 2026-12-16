@@ -66,10 +66,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <Link
           to={appPath("/")}
+          viewTransition
           aria-current={location.pathname === appPath("/") ? "page" : undefined}
-          className="flex items-center gap-2.5 h-11 px-2 mb-4 no-underline text-ink rounded-[8px] hover:bg-surface-2"
+          className="group flex items-center gap-2.5 h-11 px-2.5 mb-4 no-underline text-ink rounded-[10px] transition-all duration-200 ease-out hover:bg-surface-2 hover:-translate-y-[1px] hover:shadow-sm active:translate-y-0 active:scale-[0.98]"
         >
-          <Compass className="w-[26px] h-[26px] text-accent" aria-hidden="true" />
+          <Compass className="w-[26px] h-[26px] text-accent transition-transform duration-200 ease-out group-hover:rotate-12" aria-hidden="true" />
           <span className="text-[18px] font-bold tracking-tight">Rumbo</span>
         </Link>
 
@@ -77,11 +78,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <NavLink
             key={to}
             to={appPath(to)}
+            viewTransition
             className={({ isActive }) =>
-              `flex items-center gap-3 h-11 px-3 rounded-[8px] text-[14px] no-underline transition-colors ${
+              `flex items-center gap-3 h-11 px-3 rounded-[8px] text-[14px] no-underline transition-all duration-200 ease-out active:translate-y-0 active:scale-[0.98] ${
                 isActive
-                  ? "bg-accent-soft text-accent font-semibold"
-                  : "text-ink-2 font-medium hover:bg-surface-2"
+                  ? "bg-accent-soft text-accent font-semibold shadow-[0_2px_8px_rgba(11,99,132,0.10)]"
+                  : "text-ink-2 font-medium hover:bg-surface-2 hover:text-ink hover:-translate-y-[1px] hover:shadow-sm"
               }`
             }
           >
@@ -140,6 +142,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <NavLink
             key={to}
             to={appPath(to)}
+            viewTransition
             className={({ isActive }) =>
               `flex flex-col items-center justify-center gap-0.5 min-w-[56px] min-h-[44px] px-1.5 py-1 no-underline text-[11px] ${
                 isActive ? "text-accent font-semibold" : "text-ink-2 font-medium"
