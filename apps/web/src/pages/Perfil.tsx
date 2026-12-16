@@ -128,9 +128,7 @@ export function Perfil() {
       document.getElementById(info.targetId) ?? document.getElementById(info.sectionId);
     if (!target) return;
     target.scrollIntoView({ behavior: "smooth", block: "center" });
-    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
-      window.setTimeout(() => target.focus({ preventScroll: true }), 250);
-    } else if (target instanceof HTMLElement) {
+    if (target instanceof HTMLElement) {
       window.setTimeout(() => target.focus({ preventScroll: true }), 250);
     }
   }
@@ -767,7 +765,6 @@ export function Perfil() {
                       <button
                         type="button"
                         onClick={() => focusField(path)}
-                        aria-label={`Ir a ${info.label}`}
                         className="w-full text-left px-2.5 py-1.5 rounded-[8px] border border-transparent bg-transparent text-ink-2 text-[14px] leading-[21px] cursor-pointer hover:bg-surface focus-visible:outline-2 focus-visible:outline-accent"
                       >
                         <span className="font-medium text-ink underline decoration-dotted underline-offset-4">

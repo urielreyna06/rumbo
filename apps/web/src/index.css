@@ -131,12 +131,12 @@ html {
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 .rumbo-view-enter {
-  animation: rumboViewEnter 180ms ease-out both;
+  animation: rumboViewEnter 180ms ease-out backwards;
 }
 
 .rumbo-sidebar {

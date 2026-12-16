@@ -91,7 +91,7 @@ export function SavedSearchToggle({ query, location }: { query: string; location
         onClick={() => void update(!enabled)}
         disabled={isLoading || isSaving || !isAvailable || !query.trim()}
         className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-          enabled ? "bg-accent" : "bg-surface-2 border border-line"
+          enabled ? "bg-accent border border-accent" : "bg-surface-2 border border-ink-3"
         }`}
       >
         <span
