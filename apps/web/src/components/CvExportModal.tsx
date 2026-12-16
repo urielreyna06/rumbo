@@ -13,14 +13,16 @@ export function CvExportModal({ profile, targetRole = "", onClose }: Props) {
   const [template, setTemplate] = useState<NonNullable<ResumeOptions["template"]>>("editorial");
   const [role, setRole] = useState(targetRole);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const html = useMemo(() => buildPrintableResumeHtml(profile, { template, targetRole: role }), [profile, template, role]);
 
   useEffect(() => {
     closeRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") onCloseRef.current(); };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  }, []);
 
   function downloadHtml() {
     const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
