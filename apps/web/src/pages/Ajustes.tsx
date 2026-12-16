@@ -16,7 +16,7 @@ function serviceBadge(state: DisplayServiceState): {
 } {
   switch (state) {
     case "ok":
-      return { label: "Operativo", color: "var(--ok)", soft: "var(--ok-s)" };
+      return { label: "Healthy", color: "var(--ok)", soft: "var(--ok-s)" };
     case "degraded":
       return { label: "Degradado", color: "var(--md)", soft: "var(--md-s)" };
     case "not_configured":
