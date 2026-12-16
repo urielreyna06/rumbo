@@ -6,6 +6,7 @@ Responde únicamente con un arreglo JSON de 3 a 12 hallazgos, sin texto antes ni
 - `severity`: uno de `"alta"`, `"media"`, `"baja"`.
 - `quote`: copia literal de una línea del CV (mismas palabras, tildes y signos). No resumas ni parafrasees.
 - `problem`: qué falla, en una frase.
+- `summary`: resumen breve opcional del problema en español, máximo 90 caracteres y sin punto final.
 - `suggestion`: cómo mejorarlo. Toda cifra que el CV no trae se expresa con [corchetes], por ejemplo [X %].
 - `status`: siempre `"abierto"`.
 

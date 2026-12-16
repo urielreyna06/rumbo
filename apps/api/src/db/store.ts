@@ -103,7 +103,7 @@ export function createPostgresStore(url: string): Store {
 export async function initializePostgres(url: string): Promise<void> {
   const client = postgres(url, { max: 1 });
   try {
-    for (const name of ["0001_init.sql", "0002_interview_session.sql", "0003_followups_and_saved_searches.sql", "0004_auth_and_user_isolation.sql"]) {
+    for (const name of ["0001_init.sql", "0002_interview_session.sql", "0003_followups_and_saved_searches.sql", "0004_auth_and_user_isolation.sql", "0005_eval_v2_findings.sql"]) {
       const migration = await Bun.file(new URL(`../../migrations/${name}`, import.meta.url)).text();
       await client.unsafe(migration);
     }

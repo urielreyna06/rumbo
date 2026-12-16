@@ -6,7 +6,7 @@ import { evaluateAts, hasUnresolvedPlaceholders, isScannedPdfText, scoreJobMatch
 import type { Store, Row } from "../db/store";
 import { AiFailure, createAi } from "../services/ai";
 import { isLlmConfigured } from "../services/llm";
-import { extractProfileHeuristic, reviewCvHeuristic } from "../services/fallback";
+import { extractProfileHeuristic, reviewCvHeuristic, summarizeFindingProblem } from "../services/fallback";
 import { probeServiceHealth } from "../services/health";
 import { tailorCvForJob } from "../services/tailor";
 import { translateCvToEnglish } from "../services/translate";
@@ -30,6 +30,20 @@ async function body<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
 }
 const by = (rows: Row[], field: string, value: unknown) => rows.filter((row) => row[field] === value);
 const latest = (rows: Row[]) => [...rows].sort((a, b) => Number(b.number) - Number(a.number))[0] ?? null;
+
+async function parseUploadedPdf(c: Context) {
+  if (Number(c.req.header("content-length") ?? 0) > 5 * 1024 * 1024 + 1024) error("FILE_TOO_LARGE", "El PDF supera 5 MB.", 413);
+  const file = (await c.req.formData()).get("file");
+  if (!(file instanceof File)) error("VALIDATION_ERROR", "Adjunta un archivo PDF.", 400);
+  if (file.size > 5 * 1024 * 1024) error("FILE_TOO_LARGE", "El PDF supera 5 MB.", 413);
+  const bytes = Buffer.from(await file.arrayBuffer());
+  if (file.type !== "application/pdf" || bytes.subarray(0, 5).toString() !== "%PDF-") error("UNSUPPORTED_FORMAT", "Solo se admiten archivos PDF.", 415);
+  let parsed: { text: string; numpages: number };
+  try { parsed = await pdfParse(bytes); } catch { error("UNSUPPORTED_FORMAT", "No se pudo leer el PDF.", 415); }
+  if (parsed.numpages > 4) error("PDF_TOO_MANY_PAGES", "El PDF supera cuatro páginas.", 422);
+  if (isScannedPdfText(parsed.text)) error("PDF_SCANNED", "Este PDF parece escaneado; sube uno con texto seleccionable.", 422);
+  return { file, bytes, parsed };
+}
 
 export function createV1(store: Store, options: AuthDeps = {}) {
   const app = new Hono();
@@ -56,7 +70,7 @@ export function createV1(store: Store, options: AuthDeps = {}) {
   }
   async function saveScore(version: Row, userId: string, pageCount = 1) {
     const result = evaluateAts({ text: String(version.text), profile: (version.profileJson as Profile | null) ?? EMPTY_PROFILE, pageCount });
-    return store.insert("atsEvaluation", { id: newId(), userId, cvVersionId: version.id, score: result.score, band: result.band, breakdownJson: result.breakdown, createdAt: ISO() });
+    return store.insert("atsEvaluation", { id: newId(), userId, cvVersionId: version.id, score: result.score, band: result.band, breakdownJson: result.breakdown, analysisMode: "ai", createdAt: ISO() });
   }
   async function match(job: Row, version: Row, userId: string) {
     const prior = by(by(owned(await store.list("jobMatch"), userId), "jobId", job.id), "cvVersionId", version.id)[0];
@@ -78,12 +92,22 @@ export function createV1(store: Store, options: AuthDeps = {}) {
     const version = await activeVersion(userId);
     return Promise.all((await store.list("job")).map((job) => jobView(job, version, userId)));
   }
-  const findingView = (row: Row) => ({ id: row.id, dimension: row.dimension, severity: row.severity, quote: row.quote, problem: row.problem, suggestion: row.suggestion, status: row.status });
+  const findingView = (row: Row, line?: number, appliedVersion?: number | null) => ({ id: row.id, dimension: row.dimension, severity: row.severity, quote: row.quote, problem: row.problem, summary: row.summary || summarizeFindingProblem(String(row.problem)), suggestion: row.suggestion, status: row.status, quote_verified: row.quoteVerified ?? true, quoteVerified: row.quoteVerified ?? true, applied_in_version_id: row.appliedInVersionId ?? null, appliedInVersion: appliedVersion ?? null, line: line ?? null });
   async function evaluationView(row: Row, userId: string) {
-    const findings = by(owned(await store.list("finding"), userId), "evaluationId", row.id).map(findingView);
+    const version = await getOwned("cvVersion", String(row.cvVersionId), userId);
+    const lines = String(version?.text ?? "").split(/\r?\n/u);
+    const rows = by(owned(await store.list("finding"), userId), "evaluationId", row.id);
+    const findings = await Promise.all(rows.map(async (finding) => {
+      const applied = finding.appliedInVersionId ? await getOwned("cvVersion", String(finding.appliedInVersionId), userId) : null;
+      return findingView(finding, lines.findIndex((line) => line.includes(String(finding.quote))) + 1, applied ? Number(applied.number) : null);
+    }));
+    const applied = rows.filter((finding) => finding.status === "aplicado").length;
+    const discarded = rows.filter((finding) => finding.status === "descartado").length;
+    const counts = { pending: rows.filter((finding) => finding.status === "abierto").length, high: rows.filter((finding) => finding.severity === "alta").length, medium: rows.filter((finding) => finding.severity === "media").length, applied, discarded, reviewed: applied + discarded, total: rows.length };
     const severity = { alta: 0, media: 1, baja: 2 } as Record<string, number>;
     const plan = [...findings].sort((a, b) => severity[String(a.severity)]! - severity[String(b.severity)]!).map((finding) => ({ finding_id: finding.id, severity: finding.severity, category: finding.dimension === "evidencia" ? "quantified" : "readability", action: finding.suggestion }));
-    return { evaluation: { id: row.id, cv_version_id: row.cvVersionId, score: row.score, band: String(row.band).toLowerCase(), label: "orientativo", breakdown: row.breakdownJson, created_at: row.createdAt }, findings, plan, ...(row.aiMode ? { ai_mode: row.aiMode } : {}),
+    const analysisMode = row.analysisMode === "ai" || row.aiMode === "llm" ? "ai" : "deterministic";
+    return { evaluation: { id: row.id, cv_version_id: row.cvVersionId, score: row.score, band: String(row.band).toLowerCase(), label: "orientativo", breakdown: row.breakdownJson, created_at: row.createdAt, analysisMode }, findings, plan, counts, analysis_mode: analysisMode, analysisMode, ...(row.aiMode ? { ai_mode: row.aiMode } : {}),
       review: { ok: row.reviewOk ?? findings.length > 0, discarded_quotes: row.discardedQuotes ?? 0, ...(row.reviewOk === false ? { error_code: row.reviewErrorCode ?? "AI_UNAVAILABLE" } : {}) } };
   }
 
@@ -124,18 +148,7 @@ export function createV1(store: Store, options: AuthDeps = {}) {
     });
   });
   app.post("/cv", async (c) => {
-    const length = Number(c.req.header("content-length") ?? 0);
-    if (length > 5 * 1024 * 1024 + 1024) error("FILE_TOO_LARGE", "El PDF supera 5 MB.", 413);
-    const form = await c.req.formData();
-    const file = form.get("file");
-    if (!(file instanceof File)) error("VALIDATION_ERROR", "Adjunta un archivo PDF.", 400);
-    if (file.size > 5 * 1024 * 1024) error("FILE_TOO_LARGE", "El PDF supera 5 MB.", 413);
-    const bytes = Buffer.from(await file.arrayBuffer());
-    if (file.type !== "application/pdf" || bytes.subarray(0, 5).toString() !== "%PDF-") error("UNSUPPORTED_FORMAT", "Solo se admiten archivos PDF.", 415);
-    let parsed: { text: string; numpages: number };
-    try { parsed = await pdfParse(bytes); } catch { return error("UNSUPPORTED_FORMAT", "No se pudo leer el PDF.", 415); }
-    if (parsed.numpages > 4) error("PDF_TOO_MANY_PAGES", "El PDF supera cuatro páginas.", 422);
-    if (isScannedPdfText(parsed.text)) error("PDF_SCANNED", "Este PDF parece escaneado; sube uno con texto seleccionable.", 422);
+    const { file, bytes, parsed } = await parseUploadedPdf(c);
     const userId = user(c);
     const extracted = await ai.extractWithStatus(parsed.text, userId);
     const useHeuristic = !extracted.profile && extracted.failureCode !== "AI_INVALID_OUTPUT";
@@ -146,6 +159,38 @@ export function createV1(store: Store, options: AuthDeps = {}) {
     const version = await store.insert("cvVersion", { id: newId(), userId, cvId: cv.id, number: 1, text: parsed.text, profileJson: profile, source: "upload", createdAt: ISO() });
     const ats = await saveScore(version, userId, parsed.numpages);
     return c.json({ cv: { id: cv.id, filename: cv.filename, uploaded_at: cv.uploadedAt }, version: versionView(version), profile, ats: { score: ats.score, band: String(ats.band).toLowerCase(), label: "orientativo" }, ai_ok: extracted.profile !== null, ai_mode: useHeuristic ? "heuristic" : "llm" }, 201);
+  });
+  app.post("/onboarding/cv", async (c) => {
+    const { file, bytes, parsed } = await parseUploadedPdf(c);
+    const userId = user(c);
+    const extracted = await ai.extractWithStatus(parsed.text, userId);
+    const profile = !extracted.profile && extracted.failureCode !== "AI_INVALID_OUTPUT" ? extractProfileHeuristic(parsed.text) : extracted.profile;
+    if (!(await store.getUserProfile(userId))?.onboardingCompletedAt) {
+      for (const cv of owned(await store.list("cvDocument"), userId)) {
+        if (store.kind === "memory") {
+          for (const version of by(owned(await store.list("cvVersion"), userId), "cvId", cv.id)) {
+            for (const ats of by(owned(await store.list("atsEvaluation"), userId), "cvVersionId", version.id)) {
+              for (const finding of by(owned(await store.list("finding"), userId), "evaluationId", ats.id)) await store.remove("finding", finding.id);
+              await store.remove("atsEvaluation", ats.id);
+            }
+            for (const match of by(owned(await store.list("jobMatch"), userId), "cvVersionId", version.id)) await store.remove("jobMatch", match.id);
+            await store.remove("cvVersion", version.id);
+          }
+        }
+        await store.remove("cvDocument", cv.id);
+        if (store.kind === "postgres") try { await Bun.file(String(cv.storagePath)).delete(); } catch (cause) { if ((cause as { code?: string }).code !== "ENOENT") throw cause; }
+      }
+    }
+    const storagePath = `${process.env.UPLOAD_DIR ?? "uploads"}/${newId()}.pdf`;
+    if (store.kind === "postgres") await Bun.write(storagePath, bytes);
+    const cv = await store.insert("cvDocument", { id: newId(), userId, filename: file.name, storagePath, uploadedAt: ISO() });
+    const version = await store.insert("cvVersion", { id: newId(), userId, cvId: cv.id, number: 1, text: parsed.text, profileJson: profile, source: "upload", createdAt: ISO() });
+    const ats = await saveScore(version, userId, parsed.numpages);
+    const review = await ai.review(parsed.text, userId);
+    const findings = review.findings.length ? review.findings : reviewCvHeuristic(parsed.text, profile ?? extractProfileHeuristic(parsed.text));
+    await store.update("atsEvaluation", ats.id, { analysisMode: review.findings.length ? "ai" : "deterministic" });
+    for (const finding of findings) await store.insert("finding", { ...finding, summary: summarizeFindingProblem(finding.summary ?? finding.problem), quoteVerified: true, id: newId(), userId, evaluationId: ats.id });
+    return c.json({ fileName: file.name, pages: parsed.numpages, sizeBytes: bytes.length, status: "ready" }, 201);
   });
   app.get("/cv/current", async (c) => {
     const { cv, version } = await current(user(c));
@@ -196,8 +241,9 @@ export function createV1(store: Store, options: AuthDeps = {}) {
     // "heuristic" = no LLM configured (designed mode); "fallback" = LLM configured but the review failed.
     const aiMode = review.findings.length ? "llm" : review.configured ? "fallback" : "heuristic";
     const findings = aiMode === "llm" ? review.findings : reviewCvHeuristic(String(version.text), (version.profileJson as Profile | null) ?? extractProfileHeuristic(String(version.text)));
-    const row = { ...score, reviewOk: aiMode !== "fallback", reviewErrorCode: aiMode === "fallback" ? review.failureCode ?? "AI_INVALID_OUTPUT" : undefined, discardedQuotes: review.discardedCount, aiMode };
-    for (const finding of findings) await store.insert("finding", { ...finding, id: newId(), userId: user(c), evaluationId: score.id });
+    const persisted = await store.update("atsEvaluation", score.id, { analysisMode: aiMode === "llm" ? "ai" : "deterministic" });
+    const row = { ...persisted!, reviewOk: aiMode !== "fallback", reviewErrorCode: aiMode === "fallback" ? review.failureCode ?? "AI_INVALID_OUTPUT" : undefined, discardedQuotes: review.discardedCount, aiMode };
+    for (const finding of findings) await store.insert("finding", { ...finding, summary: summarizeFindingProblem(finding.summary ?? finding.problem), quoteVerified: true, id: newId(), userId: user(c), evaluationId: score.id });
     return c.json(await evaluationView(row, user(c)), 201);
   });
   app.get("/evaluations/:id", async (c) => {
@@ -206,12 +252,29 @@ export function createV1(store: Store, options: AuthDeps = {}) {
     return c.json(await evaluationView(row, user(c)));
   });
   app.patch("/findings/:id", async (c) => {
-    const input = await body(c, z.object({ status: z.enum(["abierto", "aplicado", "descartado"]) }));
+    const input = await body(c, z.object({ status: z.enum(["abierto", "aplicado", "descartado", "pending", "applied", "discarded"]) }));
     const id = uuid(c.req.param("id"));
     if (!(await getOwned("finding", id, user(c)))) error("NOT_FOUND", "Hallazgo no encontrado.", 404);
-    const row = await store.update("finding", id, input);
+    const status = input.status === "pending" ? "abierto" : input.status === "applied" ? "aplicado" : input.status === "discarded" ? "descartado" : input.status;
+    const row = await store.update("finding", id, { status });
     if (!row) error("NOT_FOUND", "Hallazgo no encontrado.", 404);
     return c.json({ finding: findingView(row) });
+  });
+  app.post("/findings/:id/apply", async (c) => {
+    const input = await body(c, z.object({ text: z.string().trim().min(1) }));
+    const id = uuid(c.req.param("id"));
+    const finding = await getOwned("finding", id, user(c));
+    if (!finding) error("NOT_FOUND", "Hallazgo no encontrado.", 404);
+    if (hasUnresolvedPlaceholders(input.text)) error("PENDING_PLACEHOLDERS", "Completa los datos entre corchetes antes de guardar.", 422);
+    const { cv, version } = await current(user(c));
+    const previous = await evaluation(version.id, user(c));
+    const original = String(version.text);
+    const quote = String(finding.quote);
+    const nextText = original.includes(quote) ? original.replace(quote, input.text) : `${original}\n${input.text}`;
+    const next = await store.insert("cvVersion", { id: newId(), userId: user(c), cvId: cv.id, number: Number(version.number) + 1, text: nextText, profileJson: version.profileJson, source: "edit", createdAt: ISO() });
+    const ats = await saveScore(next, user(c));
+    await store.update("finding", id, { status: "aplicado", appliedInVersionId: next.id });
+    return c.json({ version: versionView(next), newVersion: Number(next.number), score: Number(ats.score), delta: Number(ats.score) - Number(previous?.score ?? 0), categories: ats.breakdownJson, ats: scoreView(ats) }, 201);
   });
   app.post("/crawl", async (c) => {
     const input = await body(c, z.object({ query: z.string().trim().min(1), location: z.string().trim().min(1).default("Panamá") }));
@@ -419,6 +482,7 @@ export function createV1(store: Store, options: AuthDeps = {}) {
   app.put("/me/onboarding", async (c) => {
     const input = await body(c, OnboardingInputSchema);
     const userId = user(c);
+    if (input.requireCv === true && owned(await store.list("cvDocument"), userId).length === 0) error("CV_REQUIRED", "Sube un CV válido antes de terminar el registro.", 409);
     const now = ISO();
     const prior = await store.getUserProfile(userId);
     await store.upsertUserProfile({ userId, displayName: input.displayName, stage: input.stage,
