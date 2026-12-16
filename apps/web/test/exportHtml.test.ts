@@ -58,7 +58,8 @@ describe("buildPrintableResumeHtml", () => {
     expect(html).toContain("Logística Istmo S.A.");
     expect(html).toContain("Desarrollé 3 módulos en React");
     expect(html).toContain("Universidad del Istmo Tecnológico");
-    expect(html).toContain("React, TypeScript");
+    expect(html).toContain("React");
+    expect(html).toContain("TypeScript");
     expect(html).toContain("Inglés (B2)");
     expect(html).not.toContain("undefined");
   });
@@ -92,6 +93,32 @@ describe("buildPrintableResumeHtml", () => {
     expect(html).not.toContain("<img src=x");
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
     expect(html).toContain("&lt;img src=x onerror=alert(1)&gt;");
+  });
+});
+
+describe("plantillas de CV", () => {
+  test("editorial incluye encabezado serif, iconos, columnas, divisores e impresión Carta", () => {
+    const html = buildPrintableResumeHtml(profile);
+    expect(html).toContain('font: 12px/1.45 Georgia, "Times New Roman", serif');
+    expect(html).toContain('<div class="contact-strip">');
+    expect(html).toContain('<svg viewBox="0 0 24 24"');
+    expect(html).toContain('border-bottom: 1.5px solid #111');
+    expect(html).toContain('grid-template-columns: 19% 81%');
+    expect(html).toContain('@page { size: letter; margin: 0.6in 0.65in; }');
+    expect(html).toContain('break-inside: avoid');
+  });
+
+  test("clásica conserva la salida compacta", () => {
+    const html = buildPrintableResumeHtml(profile, { template: "classic" });
+    expect(html).toContain('font-family: Arial, Helvetica, sans-serif');
+    expect(html).toContain('<h2>Resumen</h2>');
+  });
+
+  test("rol objetivo solo aparece si se proporciona y se escapa", () => {
+    expect(buildPrintableResumeHtml(profile)).not.toContain('class="target-role"');
+    const html = buildPrintableResumeHtml(profile, { targetRole: '<img src=x onerror="evil()">' });
+    expect(html).toContain('&lt;img src=x onerror=&quot;evil()&quot;&gt;');
+    expect(html).not.toContain('<img src=x');
   });
 });
 
