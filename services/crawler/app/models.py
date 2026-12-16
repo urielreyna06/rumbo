@@ -16,7 +16,7 @@ class CrawlRequest(BaseModel):
 
     query: str = Field(min_length=1, max_length=200)
     location: str = Field(default="Panamá", min_length=1, max_length=120)
-    source: SourceName = "fixture"
+    source: SourceName | None = None
     # Required only when source == "scrapling": listing page of a Panama portal.
     portal_url: str | None = Field(default=None, max_length=2000)
     # BR-08: never more than 50 jobs per run.

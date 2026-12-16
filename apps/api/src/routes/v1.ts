@@ -124,7 +124,7 @@ export function createV1(store: Store, options: AuthDeps = {}) {
     const monthCalls = calls.filter((row) => String(row.createdAt).startsWith(month) && (!auth.authEnabled || (row.userId ?? "local") === healthUser));
     const labels: Record<string, string> = {
       extractor: "Lectura y estructura del CV",
-      reviewer: "Revisión adversarial del CV",
+      reviewer: "Revisión crítica del CV",
       job_analyst: "Análisis de vacantes",
       match_explainer: "Compatibilidad con vacantes",
     };
@@ -304,7 +304,11 @@ export function createV1(store: Store, options: AuthDeps = {}) {
   app.post("/crawl", async (c) => {
     const input = await body(c, z.object({ query: z.string().trim().min(1), location: z.string().trim().min(1).default("Panamá") }));
     const last = [...owned(await store.list("crawlRun"), user(c))].sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)))[0];
-    if (last && Date.now() - Date.parse(String(last.startedAt)) < 60000) { c.header("Retry-After", String(Math.ceil((60000 - (Date.now() - Date.parse(String(last.startedAt)))) / 1000))); error("CRAWL_RATE_LIMITED", "Espera un minuto antes de buscar otra vez.", 429); }
+    if (last && Date.now() - Date.parse(String(last.startedAt)) < 60000) {
+      const retrySeconds = Math.max(1, Math.ceil((60000 - (Date.now() - Date.parse(String(last.startedAt)))) / 1000));
+      c.header("Retry-After", String(retrySeconds));
+      return c.json({ error: { code: "CRAWL_RATE_LIMITED", message: `Espera ${retrySeconds} segundos antes de buscar otra vez.`, retry_after: retrySeconds } }, 429);
+    }
     const run = await store.insert("crawlRun", { id: newId(), userId: user(c), ...input, startedAt: ISO(), finishedAt: null, found: null, inserted: null, error: null });
     try {
       const jobs = (await ai.search(input.query, input.location, user(c))).slice(0, 50);
@@ -313,16 +317,7 @@ export function createV1(store: Store, options: AuthDeps = {}) {
         const prior = by(await store.list("job"), "url", source.url)[0];
         if (prior) { await store.update("job", prior.id, { title: source.title, company: source.company, description: source.description, location: source.location, modality: source.modality, fetchedAt: ISO() }); for (const item of by(owned(await store.list("jobMatch"), user(c)), "jobId", prior.id)) await store.remove("jobMatch", item.id); }
         else {
-          let requiredSkills = source.requiredSkills;
-          if (!requiredSkills || requiredSkills.length === 0) {
-            try {
-              const analyzed = await ai.analyze(source, user(c));
-              requiredSkills = analyzed?.requiredSkills ?? null;
-            } catch {
-              requiredSkills = null;
-            }
-          }
-          await store.insert("job", { id: newId(), url: source.url, title: source.title, company: source.company, description: source.description, location: source.location, modality: source.modality, requiredSkillsJson: requiredSkills, source: source.source, postedAt: source.postedAt ?? null, fetchedAt: ISO() });
+          await store.insert("job", { id: newId(), url: source.url, title: source.title, company: source.company, description: source.description, location: source.location, modality: source.modality, requiredSkillsJson: source.requiredSkills ?? null, source: source.source, postedAt: source.postedAt ?? null, fetchedAt: ISO() });
           inserted++;
         }
       }

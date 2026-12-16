@@ -393,7 +393,7 @@ export function registerTools(server: McpServer, deps: ToolDeps, userId = "local
     const response = await doFetch(`${deps.crawlerUrl.replace(/\/+$/u, "")}/crawl`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ query, location, limit: 50 }),
+      body: JSON.stringify({ query, location, limit: 50, ...(process.env.CRAWLER_SOURCE?.trim() ? { source: process.env.CRAWLER_SOURCE.trim() } : {}) }),
     });
     if (!response.ok) throw new ToolError(`crawler respondió ${response.status}`);
     const parsed = CrawlerResponseSchema.safeParse(await response.json());

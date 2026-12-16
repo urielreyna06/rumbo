@@ -8,6 +8,9 @@ In Panama, JobSpy only covers Indeed (Glassdoor does not), per arch. §5.
 
 from __future__ import annotations
 
+import asyncio
+import math
+import os
 from datetime import datetime, timezone
 from typing import Any
 
@@ -19,36 +22,43 @@ class JobSpyUnavailableError(RuntimeError):
     """Raised when the optional python-jobspy dependency is not installed."""
 
 
+def _clean_str(value: Any) -> str:
+    if value is None or isinstance(value, float) and math.isnan(value):
+        return ""
+    cleaned = str(value).strip()
+    return "" if cleaned.casefold() in ("nan", "none", "nat", "<na>") else cleaned
+
+
 def _modality(row: dict[str, Any]) -> Modality:
     if row.get("is_remote"):
         return "remoto"
-    job_type = str(row.get("job_type") or "").lower()
+    job_type = _clean_str(row.get("job_type")).lower()
     if "hybrid" in job_type or "híbrido" in job_type or "hibrido" in job_type:
         return "hibrido"
     return "presencial"
 
 
 def _posted_at(value: Any) -> datetime | None:
-    if value is None:
+    if not _clean_str(value):
         return None
     if isinstance(value, datetime):
         return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
     try:
         return datetime.fromisoformat(str(value)).replace(tzinfo=timezone.utc)
-    except ValueError:
+    except (ValueError, TypeError):
         return None
 
 
 def row_to_job(row: dict[str, Any]) -> NormalizedJob:
     """Map one python-jobspy result row to NormalizedJob."""
     return NormalizedJob(
-        url=str(row.get("job_url") or row.get("job_url_direct") or ""),
-        title=str(row.get("title") or ""),
-        company=str(row.get("company") or ""),
-        location=str(row.get("location") or "") or None,
+        url=_clean_str(row.get("job_url")) or _clean_str(row.get("job_url_direct")),
+        title=_clean_str(row.get("title")),
+        company=_clean_str(row.get("company")),
+        location=_clean_str(row.get("location")) or None,
         modality=_modality(row),
-        description=str(row.get("description") or ""),
-        source="indeed",
+        description=_clean_str(row.get("description")),
+        source=_clean_str(row.get("site")).lower() or "indeed",
         posted_at=_posted_at(row.get("date_posted")),
     )
 
@@ -67,16 +77,16 @@ class JobSpyAdapter(JobSourceAdapter):
                 "o usa source='fixture'/'scrapling'."
             ) from exc
 
-        frame = scrape_jobs(
-            site_name=["indeed"],
-            search_term=query,
-            location=location or "Panama",
-            country_indeed="Panama",
-            results_wanted=limit,
-            hours_old=24 * 30,
-        )
+        sites = [site.strip() for site in os.getenv("CRAWLER_JOBSPY_SITES", "indeed").split(",") if site.strip()]
+        def _run_scrape() -> Any:
+            return scrape_jobs(
+                site_name=sites or ["indeed"], search_term=query,
+                location=_clean_str(location) or "Panama", country_indeed="Panama",
+                results_wanted=min(max(1, limit), 50), hours_old=24 * 30,
+            )
+        frame = await asyncio.wait_for(asyncio.to_thread(_run_scrape), timeout=20.0)
         if frame is None or getattr(frame, "empty", True):
             return []
         records: list[dict[str, Any]] = frame.to_dict("records")
-        jobs = [row_to_job(row) for row in records if row.get("job_url")]
+        jobs = [row_to_job(row) for row in records if _clean_str(row.get("job_url")) or _clean_str(row.get("job_url_direct"))]
         return jobs[:limit]

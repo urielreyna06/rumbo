@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import html
 import re
 from datetime import datetime, timezone
@@ -12,6 +13,7 @@ import httpx
 
 from app.adapters.base import JobSourceAdapter, deduplicate_jobs
 from app.adapters.fixture_adapter import FixtureJobSourceAdapter
+from app.adapters.jobspy_adapter import JobSpyAdapter
 from app.models import NormalizedJob
 
 REMOTIVE_URL = "https://remotive.com/api/remote-jobs"
@@ -36,12 +38,19 @@ def _relevance_score(job: NormalizedJob, query: str) -> int:
     description = job.description.casefold()
     query_terms = {term for term in STACK_TERMS if _has_term(query.casefold(), term)}
     is_software = any(_has_term(title, term) for term in ROLE_TERMS)
-    score = 80 if is_software else -80
+    is_software_query = any(_has_term(query.casefold(), term) for term in ROLE_TERMS + STACK_TERMS + ("desarrollador",))
+    score = 80 if is_software and is_software_query else -80
     score += 15 * sum(_has_term(title, term) for term in STACK_TERMS)
     score += 3 * sum(_has_term(description, term) for term in query_terms)
     score += 8 * sum(_has_term(title, term) for term in query_terms)
+    tokens = {token for token in re.findall(r"\w+", query.casefold()) if len(token) >= 3 and token not in {"de", "la", "el", "en", "con", "para", "por", "del", "los", "las", "una", "uno"}}
+    score += 30 * sum(_has_term(title, token) for token in tokens)
+    if "panama" in (job.location or "").casefold() or "panamá" in (job.location or "").casefold() or job.source in ("indeed", "linkedin", "google"):
+        score += 35
     if any(_has_term(title, term) for term in JUNIOR_TERMS):
         score += 55
+        if is_software_query and is_software:
+            score += 20
     if any(_has_term(title, term) for term in SENIOR_TERMS):
         score -= 130
     if any(_has_term(title, term) for term in NON_SOFTWARE_TERMS):
@@ -112,8 +121,13 @@ class RemotiveAdapter(JobSourceAdapter):
 
     async def fetch(self, *, query: str, location: str, limit: int) -> list[NormalizedJob]:
         # The public API search is a phrase filter; the whole profile query is too restrictive.
-        search = "developer" if "developer" in query.casefold().split() else "software"
-        data = await _get_json(REMOTIVE_URL, {"category": "software-dev", "search": search, "limit": MAX_JOBS}, self._client)
+        tokens = re.findall(r"\w+", query.casefold())
+        is_software_query = any(_has_term(query.casefold(), term) for term in ROLE_TERMS + ("desarrollador",))
+        search = ("developer" if "developer" in tokens else "software") if is_software_query else next((token for token in tokens if len(token) >= 3 and token not in {"para", "con", "del", "los", "las", "una", "uno"}), query)
+        params = {"search": search, "limit": MAX_JOBS}
+        if is_software_query:
+            params = {"category": "software-dev", **params}
+        data = await _get_json(REMOTIVE_URL, params, self._client)
         rows = data.get("jobs")
         if not isinstance(rows, list):
             raise PublicApiResponseError("Remotive no devolvió una lista de vacantes.")
@@ -166,21 +180,26 @@ class MultiSourceAdapter(JobSourceAdapter):
         self, remotive: JobSourceAdapter | None = None,
         arbeitnow: JobSourceAdapter | None = None,
         fixture: JobSourceAdapter | None = None,
+        jobspy: JobSourceAdapter | None = None,
     ) -> None:
-        self._live = (remotive or RemotiveAdapter(), arbeitnow or ArbeitnowAdapter())
+        public = (remotive or RemotiveAdapter(), arbeitnow or ArbeitnowAdapter())
+        self._live = (jobspy or JobSpyAdapter(), *public) if jobspy is not None or remotive is None and arbeitnow is None else public
         self._fixture = fixture or FixtureJobSourceAdapter()
 
     async def fetch(self, *, query: str, location: str, limit: int) -> list[NormalizedJob]:
         cap = min(limit, MAX_JOBS)
         live_jobs: list[NormalizedJob] = []
         errors: list[Exception] = []
-        for adapter in self._live:
-            try:
-                live_jobs.extend(await adapter.fetch(query=query, location=location, limit=MAX_JOBS))
-            except Exception as exc:
-                errors.append(exc)
+        results = await asyncio.gather(*(adapter.fetch(query=query, location=location, limit=MAX_JOBS) for adapter in self._live), return_exceptions=True)
+        for result in results:
+            if isinstance(result, BaseException):
+                if not isinstance(result, Exception):
+                    raise result
+                errors.append(result)
+            else:
+                live_jobs.extend(result)
         if len(errors) == len(self._live):
-            raise RuntimeError("Remotive y Arbeitnow no están disponibles.") from errors[0]
+            raise RuntimeError("Ninguna fuente en vivo respondió.") from errors[0]
         unique_live = deduplicate_jobs(live_jobs)
         if len(unique_live) < MIN_LIVE_JOBS:
             fixture_jobs = await self._fixture.fetch(query=query, location=location, limit=MAX_JOBS)

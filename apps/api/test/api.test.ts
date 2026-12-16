@@ -104,19 +104,22 @@ describe("API v1", () => {
     expect(matches.some((row) => row.cvVersionId === secondVersionId && row.score === listed.jobs[0].match.score)).toBe(true);
   });
 
-  test("crawl analyzes a new job when the crawler omits required skills", async () => {
+  test("crawl saves five jobs without analyzing each one", async () => {
     const source = { url: "https://example.com/crawled", title: "Frontend", company: "Acme", description: "TypeScript", location: null, modality: "remoto" as const, requiredSkills: null, source: "crawler" };
     const originalCreateAi = aiService.createAi;
+    let analyzeCalls = 0;
     const createAi = spyOn(aiService, "createAi").mockImplementation((store) => ({
       ...originalCreateAi(store),
-      search: async () => [source],
-      analyze: async () => ({ requiredSkills: ["TypeScript"] }),
+      search: async () => Array.from({ length: 5 }, (_, i) => ({ ...source, url: `${source.url}/${i}` })),
+      analyze: async () => { analyzeCalls++; return { requiredSkills: ["TypeScript"] }; },
     }));
     try {
       const store = createMemoryStore();
       const response = await request(createApp(store), "POST", "/crawl", { query: "frontend" });
       expect(response.status).toBe(201);
-      expect((await store.list("job"))[0]?.requiredSkillsJson).toEqual(["TypeScript"]);
+      expect(await store.list("job")).toHaveLength(5);
+      expect(analyzeCalls).toBe(0);
+      expect(await store.list("aiCall")).toHaveLength(0);
     } finally { createAi.mockRestore(); }
   });
 
@@ -293,7 +296,10 @@ describe("API v1", () => {
     const limited = await request(app, "POST", "/crawl", { query: "react" });
     expect(limited.status).toBe(429);
     expect(limited.headers.get("Retry-After")).toBeTruthy();
-    expect((await limited.json()).error.code).toBe("CRAWL_RATE_LIMITED");
+    const limitedError = (await limited.json()).error;
+    expect(limitedError.code).toBe("CRAWL_RATE_LIMITED");
+    expect(limitedError.retry_after).toBeGreaterThanOrEqual(1);
+    expect(limitedError.retry_after).toBeLessThanOrEqual(60);
   });
 
   test("application events and deletion require confirmation", async () => {

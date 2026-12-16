@@ -22,6 +22,7 @@ Only the HTTP ``Fetcher`` is used; never ``StealthyFetcher`` or browsers.
 from __future__ import annotations
 
 import math
+import os
 import threading
 import time
 from collections.abc import Callable, Mapping
@@ -40,7 +41,7 @@ from app.adapters.scrapling_adapter import (
     ScraplingPortalAdapter,
     ScraplingUnavailableError,
 )
-from app.models import CrawlRequest, CrawlResponse
+from app.models import CrawlRequest, CrawlResponse, SourceName
 
 MAX_JOBS_PER_RUN = 50
 RATE_LIMIT_SECONDS = 60.0
@@ -55,21 +56,27 @@ def _error(status_code: int, code: str, message: str) -> JSONResponse:
     )
 
 
-def _build_adapter(payload: CrawlRequest) -> JobSourceAdapter:
+def _env_default_source() -> SourceName:
+    value = os.getenv("CRAWLER_DEFAULT_SOURCE", "fixture")
+    return value if value in ("fixture", "jobspy", "scrapling", "remotive", "arbeitnow", "multi") else "fixture"
+
+
+def _build_adapter(payload: CrawlRequest, default_source: SourceName = "fixture") -> JobSourceAdapter:
     """Construct the adapter for one request (scrapling needs its URL)."""
-    if payload.source == "scrapling":
+    requested_source = payload.source or default_source
+    if requested_source == "scrapling":
         if not payload.portal_url:
             raise ValueError(
                 "source='scrapling' requiere portal_url (página de listado del portal)."
             )
         return ScraplingPortalAdapter(portal_url=payload.portal_url)
-    if payload.source == "jobspy":
+    if requested_source == "jobspy":
         return JobSpyAdapter()
-    if payload.source == "remotive":
+    if requested_source == "remotive":
         return RemotiveAdapter()
-    if payload.source == "arbeitnow":
+    if requested_source == "arbeitnow":
         return ArbeitnowAdapter()
-    if payload.source == "multi":
+    if requested_source == "multi":
         return MultiSourceAdapter()
     return FixtureJobSourceAdapter()
 
@@ -98,6 +105,7 @@ class _RateLimiter:
 def create_app(
     *,
     adapters: Mapping[str, JobSourceAdapter] | None = None,
+    default_source: SourceName | None = None,
     rate_limit_seconds: float = RATE_LIMIT_SECONDS,
     clock: Callable[[], float] = time.monotonic,
 ) -> FastAPI:
@@ -105,6 +113,7 @@ def create_app(
     app = FastAPI(title="Rumbo Crawler", version=__version__)
     app.state.rate_limiter = _RateLimiter(rate_limit_seconds, clock)
     app.state.adapters = dict(adapters) if adapters is not None else None
+    app.state.default_source = default_source or _env_default_source()
 
     @app.get("/health")
     async def health() -> dict[str, str]:
@@ -126,12 +135,13 @@ def create_app(
         limit = min(payload.limit, MAX_JOBS_PER_RUN)
         fallback_used = False
         warning: str | None = None
-        effective_source = payload.source
+        requested_source = payload.source or request.app.state.default_source
+        effective_source = requested_source
         try:
             adapter = (
-                injected[payload.source]
-                if injected is not None and payload.source in injected
-                else _build_adapter(payload)
+                injected[requested_source]
+                if injected is not None and requested_source in injected
+                else _build_adapter(payload, requested_source)
             )
             raw_jobs = await adapter.fetch(
                 query=payload.query, location=payload.location, limit=limit
@@ -139,7 +149,7 @@ def create_app(
         except ValueError as exc:
             return _error(400, "VALIDATION_ERROR", str(exc))
         except Exception as exc:
-            if payload.source == "fixture":
+            if requested_source == "fixture":
                 return _error(502, "CRAWLER_SOURCE_ERROR", f"La fuente falló: {exc}")
             # RNF-05: graceful fallback to deterministic Panama demo fixtures
             fallback_adapter = (
@@ -153,13 +163,13 @@ def create_app(
             fallback_used = True
             effective_source = "fixture"
             warning = (
-                f"Fuente '{payload.source}' no disponible ({exc}); "
+                f"Fuente '{requested_source}' no disponible ({exc}); "
                 "se devuelven vacantes de demostración de Panamá (RNF-05)."
             )
 
         # BR-07 dedup by canonical URL + BR-08 hard cap, whatever the source sent.
         jobs = deduplicate_jobs(list(raw_jobs), max_jobs=MAX_JOBS_PER_RUN)[:limit]
-        if payload.source == "multi" and any(job.source == "fixture" for job in jobs):
+        if requested_source == "multi" and any(job.source == "fixture" for job in jobs):
             fallback_used = True
             warning = "Las fuentes públicas devolvieron menos de 20 vacantes; se añadieron vacantes de demostración de Panamá."
         return CrawlResponse(
