@@ -1,6 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { FindingSchema, JobSchema, MatchExplanationSchema, ProfileSchema, type Finding, type Job, type MatchExplanation, type Profile } from "@rumbo/shared";
+import { FindingSchema, JobSchema, MatchExplanationSchema, ProfileSchema, signMcpUserHeaders, type Finding, type Job, type MatchExplanation, type Profile } from "@rumbo/shared";
 import { validateFindings } from "@rumbo/scoring";
 import { z } from "zod";
 import type { Store } from "../db/store";
@@ -46,8 +46,14 @@ function logRejected(agent: Agent, attempt: number, reason: "json_parse" | "sche
   console.warn(JSON.stringify({ event: "ai_output_rejected", agent, attempt, reason, detail }));
 }
 
-export function createAi(store: Store, options: { key?: string; mcpUrl?: string; budget?: number; authEnabled?: boolean } = {}) {
+export function createAi(store: Store, options: { key?: string; mcpUrl?: string; budget?: number; authEnabled?: boolean; mcpSecret?: string } = {}) {
   const budget = options.budget ?? Number(process.env.MAX_AI_BUDGET_USD ?? 5);
+  const mcpSecret = options.mcpSecret ?? process.env.MCP_INTERNAL_SECRET ?? "";
+  function mcpTransport(userId: string): StreamableHTTPClientTransport {
+    if (options.authEnabled && !mcpSecret.trim()) throw new AiFailure("MCP_UNAVAILABLE");
+    return new StreamableHTTPClientTransport(mcpEndpoint(options.mcpUrl ?? process.env.MCP_URL ?? "http://localhost:3001"),
+      mcpSecret.trim() ? { requestInit: { headers: signMcpUserHeaders(userId, mcpSecret) } } : {});
+  }
   async function call<T>(agent: Agent, input: string, parser: z.ZodType<T>, userId = "local"): Promise<T> {
     const config = resolveLlmConfig(options.key);
     if (!config || !Number.isFinite(budget) || input.length > 100_000) throw new AiFailure("AI_UNAVAILABLE");
@@ -58,7 +64,7 @@ export function createAi(store: Store, options: { key?: string; mcpUrl?: string;
     reservedUsd += RESERVED_USD;
     const mcp = new Client({ name: "rumbo-api", version: "0.1.0" });
     try {
-      await mcp.connect(new StreamableHTTPClientTransport(mcpEndpoint(options.mcpUrl ?? process.env.MCP_URL ?? "http://localhost:3001")));
+      await mcp.connect(mcpTransport(userId));
     } catch { reservedUsd -= RESERVED_USD; throw new AiFailure("MCP_UNAVAILABLE"); }
     try {
       const available = await mcp.listTools();
@@ -124,10 +130,10 @@ export function createAi(store: Store, options: { key?: string; mcpUrl?: string;
       try { return await call("job_analyst", JSON.stringify(job), SkillsSchema, userId); } catch { return null; }
     },
     async explain(input: string, userId = "local"): Promise<MatchExplanation> { return call("match_explainer", input, MatchExplanationSchema, userId); },
-    async search(query: string, location: string, _userId = "local"): Promise<Job[]> {
+    async search(query: string, location: string, userId = "local"): Promise<Job[]> {
       const mcp = new Client({ name: "rumbo-api", version: "0.1.0" });
       try {
-        await mcp.connect(new StreamableHTTPClientTransport(mcpEndpoint(options.mcpUrl ?? process.env.MCP_URL ?? "http://localhost:3001")));
+        await mcp.connect(mcpTransport(userId));
         const result = await mcp.callTool({ name: "search_jobs", arguments: { query, location, limit: 50 } });
         const content = result.content as Array<{ type: string; text?: string }>;
         const text = content.find((part) => part.type === "text");

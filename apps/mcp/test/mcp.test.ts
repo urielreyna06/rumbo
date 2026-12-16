@@ -3,7 +3,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { evaluateAts, scoreJobMatch } from "@rumbo/scoring";
-import type { Profile } from "@rumbo/shared";
+import { signMcpUserHeaders, type Profile } from "@rumbo/shared";
 import { createHttpHandler } from "../src/index";
 import {
   createMcpServer, dedupeJobsByUrl, InMemoryAdapter, normalizeJobUrl, TOOL_NAMES, type FetchFn,
@@ -303,9 +303,42 @@ describe("HTTP server", () => {
     await httpClient.connect(transport);
     const { tools } = await httpClient.listTools();
     expect(tools).toHaveLength(9);
+    expect(tools.every((tool) => !("userId" in (tool.inputSchema.properties ?? {})))).toBe(true);
     const result = (await httpClient.callTool({ name: "get_ats_score", arguments: { cvVersionId } })) as ToolResult;
     expect(result.isError ?? false).toBe(false);
     expect(result.structuredContent?.label).toBe("orientativo");
     await httpClient.close();
+  });
+  test("requires a current signature and keeps health public", async () => {
+    const handler = createHttpHandler({ adapter, crawlerUrl: "x" }, { authEnabled: true, internalSecret: "secret", nowSec: () => 1000 });
+    expect((await handler(new Request("http://localhost/health"))).status).toBe(200);
+    expect((await handler(new Request("http://localhost/mcp"))).status).toBe(401);
+    for (const headers of [
+      { ...signMcpUserHeaders("user-a", "wrong", 1000) },
+      signMcpUserHeaders("user-a", "secret", 699),
+    ]) expect((await handler(new Request("http://localhost/mcp", { headers }))).status).toBe(401);
+  });
+  test("signed user cannot read or modify another user's CV or evaluation", async () => {
+    const ownId = adapter.addCvVersion(CV_TEXT, PROFILE, crypto.randomUUID(), "user-a");
+    const otherId = adapter.addCvVersion(CV_TEXT, PROFILE, crypto.randomUUID(), "user-b");
+    const otherEvaluation = adapter.addEvaluation(otherId, crypto.randomUUID(), "user-b");
+    const handler = createHttpHandler({ adapter, crawlerUrl: "x" }, { authEnabled: true, internalSecret: "secret" });
+    const transport = new StreamableHTTPClientTransport(new URL("http://localhost/mcp"), {
+      requestInit: { headers: signMcpUserHeaders("user-a", "secret") },
+      fetch: (input, init) => handler(new Request(input, init)),
+    });
+    const signed = new Client({ name: "signed", version: "0" });
+    await signed.connect(transport);
+    expect(((await signed.callTool({ name: "get_cv_text", arguments: { cvVersionId: ownId } })) as ToolResult).isError ?? false).toBe(false);
+    for (const name of ["get_cv_text", "get_profile", "get_ats_score", "save_profile", "get_match"]) {
+      const result = await signed.callTool({ name, arguments: { cvVersionId: otherId, userId: "user-b", profile: PROFILE, jobId: crypto.randomUUID() } }) as ToolResult;
+      expect(result.isError).toBe(true);
+    }
+    const finding = { dimension: "evidencia", severity: "media", quote: "Resumen", problem: "x", suggestion: "y" };
+    const result = await signed.callTool({ name: "save_findings", arguments: { evaluationId: otherEvaluation, findings: [finding, finding, finding], userId: "user-b" } }) as ToolResult;
+    expect(result.isError).toBe(true);
+    expect(adapter.findings).toHaveLength(0);
+    expect(adapter.cvVersions.get(otherId)?.profile).toEqual(PROFILE);
+    await signed.close();
   });
 });

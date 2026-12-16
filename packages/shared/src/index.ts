@@ -1,4 +1,5 @@
 import { z } from "zod";
+export * from "./mcpAuth";
 
 const ContactSchema = z.object({
   name: z.string().optional(),
