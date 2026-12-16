@@ -1,7 +1,6 @@
 function readAuthEnabled(): boolean {
   try {
-    const env = (import.meta as { env?: Record<string, string | undefined> }).env;
-    return env?.VITE_AUTH_ENABLED === "true";
+    return import.meta.env.VITE_AUTH_ENABLED === "true";
   } catch {
     return false;
   }

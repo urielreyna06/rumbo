@@ -1,4 +1,4 @@
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { SignIn, SignUp } from "@clerk/react";
 import { Compass } from "lucide-react";
 import { useAppAuth } from "../auth/AuthProvider";
@@ -13,10 +13,13 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-wrap">
       <aside className="hidden md:flex flex-[1_1_440px] flex-col justify-between gap-10 p-12 bg-accent text-on-accent">
-        <span className="flex items-center gap-2.5 min-h-11">
+        <Link
+          to="/"
+          className="flex items-center gap-2.5 min-h-11 self-start text-on-accent no-underline transition-opacity duration-150 hover:opacity-85"
+        >
           <Compass className="w-7 h-7" aria-hidden="true" />
           <span className="text-[20px] font-bold">Rumbo</span>
-        </span>
+        </Link>
         <div className="flex flex-col gap-5 max-w-[440px]">
           <h2 className="m-0 text-[34px] leading-[42px] font-bold">Tu CV, línea por línea</h2>
           <ul className="m-0 p-0 list-none flex flex-col gap-3.5 text-[16px] leading-[24px]">
@@ -29,25 +32,30 @@ export function AuthPage({ mode }: { mode: "sign-in" | "sign-up" }) {
       </aside>
 
       <main className="flex-[999_1_480px] flex items-center justify-center px-5 py-10">
-        <div className="w-full max-w-[420px] flex flex-col gap-[18px] p-8 rounded-[14px] border border-line bg-surface shadow-card">
-          <div className="text-center">
-            <span className="mb-3 flex items-center justify-center gap-2 text-accent md:hidden">
+        <div className="w-full max-w-[464px] flex flex-col items-center gap-[18px] p-6 sm:p-8 rounded-[14px] border border-line bg-surface shadow-card">
+          <div className="text-center w-full">
+            <Link
+              to="/"
+              className="mb-3 inline-flex items-center justify-center gap-2 text-accent no-underline md:hidden transition-opacity duration-150 hover:opacity-85"
+            >
               <Compass className="w-6 h-6" aria-hidden="true" />
               <span className="text-[18px] font-bold text-ink">Rumbo</span>
-            </span>
+            </Link>
             <h1 className="m-0 text-[22px] font-bold">{isSignIn ? "Inicia sesión en Rumbo" : "Crea tu cuenta en Rumbo"}</h1>
             <p className="mt-1.5 mb-0 text-[14px] text-ink-2">
               {isSignIn ? "Bienvenido de vuelta. Continúa para ver tu evaluación." : "Empieza a evaluar tu CV en minutos."}
             </p>
           </div>
 
-          {isSignIn ? (
-            <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" fallbackRedirectUrl="/app" />
-          ) : (
-            <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" fallbackRedirectUrl="/onboarding" />
-          )}
+          <div className="w-full flex justify-center">
+            {isSignIn ? (
+              <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" fallbackRedirectUrl="/app" />
+            ) : (
+              <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" fallbackRedirectUrl="/onboarding" />
+            )}
+          </div>
 
-          <p className="m-0 pt-3.5 border-t border-line text-center text-[12px] text-ink-3">Protegido por Clerk</p>
+          <p className="m-0 w-full pt-3.5 border-t border-line text-center text-[12px] text-ink-3">Protegido por Clerk</p>
         </div>
       </main>
     </div>
