@@ -75,22 +75,32 @@ export function SavedSearchToggle({ query, location }: { query: string; location
   return (
     <section aria-label="Búsqueda programada" className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 rounded-[12px] border border-line bg-surface">
       <div className="flex flex-col gap-1">
-        <label htmlFor="saved-search-toggle" className="text-[14px] font-medium text-ink">
+        <span id="saved-search-toggle-label" className="text-[14px] font-medium text-ink">
           Actualizar esta búsqueda automáticamente cada 24 h
-        </label>
+        </span>
         <span className="text-[12px] text-ink-3">
           {isAvailable ? "Se activa solo si tú lo decides." : "La programación no está disponible por ahora."}
         </span>
       </div>
-      <input
+      <button
         id="saved-search-toggle"
-        type="checkbox"
+        type="button"
         role="switch"
-        checked={enabled}
-        onChange={(event) => void update(event.target.checked)}
+        aria-checked={enabled}
+        aria-labelledby="saved-search-toggle-label"
+        onClick={() => void update(!enabled)}
         disabled={isLoading || isSaving || !isAvailable || !query.trim()}
-        className="h-5 w-5 accent-accent cursor-pointer disabled:cursor-not-allowed"
-      />
+        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+          enabled ? "bg-accent" : "bg-surface-2 border border-line"
+        }`}
+      >
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none block h-5 w-5 rounded-full bg-surface shadow transition-transform duration-200 ${
+            enabled ? "translate-x-[22px]" : "translate-x-[2px]"
+          }`}
+        />
+      </button>
       {error && <p role="alert" className="w-full m-0 text-[12px] text-sev-high">{error}</p>}
     </section>
   );
