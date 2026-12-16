@@ -31,7 +31,7 @@ export function CategoryGrid({ breakdown }: { breakdown?: AtsBreakdown }) {
   }
   return (
     <div className="flex flex-col gap-2.5 pt-3 border-t border-line">
-      <button type="button" onClick={toggle} aria-expanded={open} className="flex justify-between items-center h-7 p-0 border-0 bg-transparent text-ink text-[13px] font-semibold cursor-pointer">
+      <button type="button" onClick={toggle} aria-expanded={open} className="flex justify-between items-center h-7 p-0 border-0 bg-transparent text-ink text-[13px] font-semibold cursor-pointer transition-colors duration-150 hover:text-accent">
         Desglose por categoría
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>

@@ -96,14 +96,14 @@ export function InterviewDrawer({ open, onClose, application }: {
             <p className="m-0 mt-1 text-[13px] text-ink-2">{application.title} · {application.company}</p>
           </div>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Cerrar práctica de entrevista"
-            className="p-2 rounded-[8px] text-ink-2 hover:bg-surface-2"><X className="w-5 h-5" aria-hidden="true" /></button>
+            className="p-2 rounded-[8px] border border-transparent text-ink-2 cursor-pointer transition-all duration-150 hover:bg-sev-high-soft hover:text-sev-high hover:border-sev-high/40 active:scale-[0.95]"><X className="w-5 h-5" aria-hidden="true" /></button>
         </div>
         {!session && <>
           <fieldset className="flex flex-col gap-2 border-0 p-0 m-0">
             <legend className="text-[13px] font-semibold text-ink">Idioma de la entrevista</legend>
             <div className="flex gap-2">
               {(["es", "en"] as const).map((value) => <button key={value} type="button" aria-pressed={language === value}
-                onClick={() => setLanguage(value)} className={`px-3 py-2 rounded-[8px] border text-[13px] ${language === value ? "border-accent bg-accent-soft text-accent" : "border-line text-ink-2"}`}>
+                onClick={() => setLanguage(value)} className={`px-3 py-2 rounded-[8px] border text-[13px] cursor-pointer transition-all duration-150 active:scale-[0.97] ${language === value ? "border-accent bg-accent-soft text-accent hover:brightness-95" : "border-line text-ink-2 hover:border-accent/60 hover:bg-surface-2"}`}>
                 {value === "es" ? "Español" : "English"}
               </button>)}
             </div>

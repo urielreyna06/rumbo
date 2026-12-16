@@ -47,17 +47,17 @@ export function Button({
   const heightCls = size === "sm" ? "min-h-9 px-3 text-[13px]" : "min-h-11 sm:min-h-10 px-4 text-[14px]";
   const variantCls =
     variant === "primary"
-      ? "bg-accent text-on-accent border-0 font-semibold hover:opacity-95"
+      ? "bg-accent text-on-accent border-0 font-semibold hover:brightness-110"
       : variant === "secondary"
-        ? "bg-surface text-ink border border-line font-medium hover:bg-surface-2"
+        ? "bg-surface text-ink border border-line font-medium hover:bg-surface-2 hover:border-accent/50"
         : variant === "danger"
-          ? "bg-sev-high text-white border-0 font-semibold hover:opacity-95"
-          : "bg-transparent text-ink-2 border-0 font-medium hover:bg-surface-2";
+          ? "bg-sev-high text-white border-0 font-semibold hover:brightness-110"
+          : "bg-transparent text-ink-2 border-0 font-medium hover:bg-surface-2 hover:text-ink";
 
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-[8px] transition-opacity cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${heightCls} ${variantCls} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-[8px] transition-all duration-150 active:scale-[0.98] disabled:active:scale-100 enabled:hover:shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${heightCls} ${variantCls} ${className}`}
       {...rest}
     />
   );
@@ -78,7 +78,7 @@ export function SkillChip({
           type="button"
           onClick={onRemove}
           aria-label={`Quitar ${name}`}
-          className="w-6 h-6 grid place-items-center rounded-full text-accent hover:bg-accent/15 cursor-pointer"
+          className="w-6 h-6 grid place-items-center rounded-full text-accent hover:bg-sev-high-soft hover:text-sev-high transition-colors duration-150 active:scale-[0.95] cursor-pointer"
         >
           <X className="w-3.5 h-3.5" aria-hidden="true" />
         </button>

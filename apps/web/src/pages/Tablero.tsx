@@ -243,7 +243,7 @@ export function Tablero() {
             setNotesStatus("");
           }}
           aria-label={`Ver detalle: ${card.title} en ${card.company}`}
-          className={`flex flex-col gap-1 p-0 border-0 bg-transparent text-ink text-left cursor-pointer ${drag ? "pr-6" : ""}`}
+          className={`flex flex-col gap-1 p-0 border-0 bg-transparent text-ink text-left cursor-pointer transition-colors duration-150 hover:text-accent ${drag ? "pr-6" : ""}`}
         >
           <span className="flex justify-between gap-2 w-full items-center">
             <span className="text-[13px] font-medium text-ink-2 truncate">{card.company}</span>
@@ -272,7 +272,7 @@ export function Tablero() {
               prevCol && moveMutation.mutate({ id: card.id, status: prevCol.key })
             }
             aria-label={prevCol ? `Mover a ${prevCol.name}` : "Primera columna"}
-            className="w-9 h-8 grid place-items-center rounded-[6px] border border-line bg-surface text-ink-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-2"
+            className="w-9 h-8 grid place-items-center rounded-[6px] border border-line bg-surface text-ink-2 cursor-pointer transition-all duration-150 active:scale-[0.95] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-2"
           >
             <ChevronLeft className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -284,7 +284,7 @@ export function Tablero() {
               nextCol && moveMutation.mutate({ id: card.id, status: nextCol.key })
             }
             aria-label={nextCol ? `Mover a ${nextCol.name}` : "Última columna"}
-            className="inline-flex items-center gap-1 h-8 pl-2.5 pr-2 rounded-[6px] border border-line bg-surface text-ink-2 text-[12px] font-medium cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-2"
+            className="inline-flex items-center gap-1 h-8 pl-2.5 pr-2 rounded-[6px] border border-line bg-surface text-ink-2 text-[12px] font-medium cursor-pointer transition-all duration-150 active:scale-[0.95] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-surface-2"
           >
             <span>{nextCol ? nextCol.shortNext : "Final"}</span>
             <ChevronRight className="w-4 h-4" aria-hidden="true" />
@@ -295,7 +295,7 @@ export function Tablero() {
             type="button"
             onClick={() => setInterviewApp(card)}
             aria-label={`Practicar entrevista: ${card.title} en ${card.company}`}
-            className="px-2.5 py-1 rounded-[6px] border border-accent text-accent text-[12px] font-semibold hover:bg-accent-soft cursor-pointer"
+            className="px-2.5 py-1 rounded-[6px] border border-accent text-accent text-[12px] font-semibold hover:bg-accent-soft cursor-pointer transition-all duration-150 active:scale-[0.97]"
           >
             Practicar entrevista
           </button>
@@ -303,7 +303,7 @@ export function Tablero() {
             type="button"
             onClick={() => setFollowUpAppId(card.id)}
             aria-label={`Borrador de seguimiento: ${card.title} en ${card.company}`}
-            className="px-2.5 py-1 rounded-[6px] border border-line text-ink-2 text-[12px] font-medium hover:bg-surface-2 cursor-pointer"
+            className="px-2.5 py-1 rounded-[6px] border border-line text-ink-2 text-[12px] font-medium hover:bg-surface-2 cursor-pointer transition-all duration-150 active:scale-[0.97]"
           >
             Seguimiento
           </button>
@@ -419,10 +419,10 @@ export function Tablero() {
               type="button"
               aria-selected={active}
               onClick={() => setMobileCol(col.key)}
-              className={`shrink-0 inline-flex items-center gap-2 min-h-10 px-3 rounded-full border text-[13px] font-medium cursor-pointer ${
+              className={`shrink-0 inline-flex items-center gap-2 min-h-10 px-3 rounded-full border text-[13px] font-medium cursor-pointer transition-all duration-150 active:scale-[0.97] ${
                 active
-                  ? "border-accent bg-accent-soft text-accent font-semibold"
-                  : "border-line bg-surface text-ink-2"
+                  ? "border-accent bg-accent-soft text-accent font-semibold hover:brightness-95"
+                  : "border-line bg-surface text-ink-2 hover:border-accent/60 hover:bg-surface-2"
               }`}
             >
               <span>{col.name}</span>

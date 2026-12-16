@@ -134,7 +134,7 @@ export function EnglishCvModal({ open, onClose }: { open: boolean; onClose: () =
             type="button"
             onClick={onClose}
             aria-label="Cerrar versión en inglés"
-            className="w-9 h-9 shrink-0 grid place-items-center rounded-[8px] border border-line bg-surface text-ink-2 cursor-pointer hover:bg-surface-2"
+            className="w-9 h-9 shrink-0 grid place-items-center rounded-[8px] border border-line bg-surface text-ink-2 cursor-pointer transition-all duration-150 hover:bg-sev-high-soft hover:text-sev-high hover:border-sev-high/40 active:scale-[0.95]"
           >
             <X className="w-[18px] h-[18px]" aria-hidden="true" />
           </button>

@@ -44,9 +44,9 @@ export function FindingDetail({ finding, isEditing, draft, onDraftChange, onAppl
         <div className="flex items-center gap-2 pt-3 border-t border-line flex-wrap">
           {f.status === "abierto" && (
             <>
-              <button type="button" onClick={onApply} className="h-9 px-3.5 rounded-[8px] border-0 bg-accent text-on-accent font-semibold cursor-pointer">Aplicar sugerencia</button>
-              <button type="button" onClick={onEdit} className="h-9 px-3.5 rounded-[8px] border border-line bg-transparent text-ink font-medium cursor-pointer">Editar manualmente</button>
-              <button type="button" onClick={onDiscard} className="ml-auto h-9 px-2.5 border-0 bg-transparent text-ink-3 text-[13px] cursor-pointer">Descartar</button>
+              <button type="button" onClick={onApply} className="h-9 px-3.5 rounded-[8px] border-0 bg-accent text-on-accent font-semibold cursor-pointer transition-all duration-150 hover:brightness-110 active:scale-[0.98]">Aplicar sugerencia</button>
+              <button type="button" onClick={onEdit} className="h-9 px-3.5 rounded-[8px] border border-line bg-transparent text-ink font-medium cursor-pointer transition-all duration-150 hover:bg-surface-2 hover:border-accent/50 active:scale-[0.98]">Editar manualmente</button>
+              <button type="button" onClick={onDiscard} className="ml-auto h-9 px-2.5 rounded-[8px] border-0 bg-transparent text-ink-3 text-[13px] cursor-pointer transition-colors duration-150 hover:bg-sev-high-soft hover:text-sev-high">Descartar</button>
             </>
           )}
           {f.status === "aplicado" && (

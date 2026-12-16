@@ -145,6 +145,21 @@ html {
   animation: rumboViewEnter 180ms ease-out backwards;
 }
 
+@keyframes rumboStepEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rumbo-step-enter {
+  animation: rumboStepEnter 200ms ease-out backwards;
+}
+
 .rumbo-sidebar {
   width: 240px;
   flex: 0 0 240px;
@@ -191,7 +206,8 @@ html {
     animation: none !important;
     transition: none !important;
   }
-  .rumbo-view-enter {
+  .rumbo-view-enter,
+  .rumbo-step-enter {
     animation: none !important;
   }
 }

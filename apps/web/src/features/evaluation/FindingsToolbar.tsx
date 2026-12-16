@@ -22,7 +22,7 @@ export function FindingsToolbar({ filter, onFilterChange, counts }: {
           const on = filter === key;
           return (
             <button key={key} type="button" aria-pressed={on} onClick={() => onFilterChange(key)}
-              className={`h-[30px] px-[11px] rounded-full border text-[12px] font-semibold cursor-pointer ${on ? "border-accent bg-accent-soft text-accent" : "border-line bg-transparent text-ink-2"}`}>
+              className={`h-[30px] px-[11px] rounded-full border text-[12px] font-semibold cursor-pointer transition-all duration-150 active:scale-[0.97] ${on ? "border-accent bg-accent-soft text-accent hover:brightness-95" : "border-line bg-transparent text-ink-2 hover:border-accent/60 hover:bg-surface-2 hover:text-ink"}`}>
               {label} <span className="font-mono font-medium">({count(counts)})</span>
             </button>
           );

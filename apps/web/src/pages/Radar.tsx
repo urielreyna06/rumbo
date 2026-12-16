@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ExternalLink, Loader2, Minus, SearchX } from "lucide-react";
-import { type JobItem, type Modality, api, bandFromScore } from "../lib/api";
+import { ApiError, type JobItem, type Modality, api, bandFromScore } from "../lib/api";
 import { appPath } from "../lib/routes";
 import { useAppAuth } from "../auth/AuthProvider";
 import { Button, CategoryBar, InlineAlert, Skeleton, bandStyle } from "../components/ui";
@@ -19,6 +19,21 @@ function daysSince(iso: string | null): number {
   if (!iso) return 0;
   const diff = Date.now() - new Date(iso).getTime();
   return Math.max(0, Math.floor(diff / 86_400_000));
+}
+
+const SOURCE_LABELS: Record<string, string> = {
+  indeed: "Indeed (Panamá)",
+  linkedin: "LinkedIn",
+  google: "Google Jobs",
+  remotive: "Remotive",
+  arbeitnow: "Arbeitnow",
+  fixture: "Catálogo demo (Panamá)",
+  manual: "Vacante pegada",
+  "Vacante pegada": "Vacante pegada",
+};
+
+function formatSourceLabel(source: string): string {
+  return SOURCE_LABELS[source] ?? SOURCE_LABELS[source.toLowerCase()] ?? source;
 }
 
 function formatDaysAgo(iso: string | null): string {
@@ -51,6 +66,7 @@ export function Radar() {
   const [pasteModality, setPasteModality] = useState<Modality>("hibrido");
   const [pasteDesc, setPasteDesc] = useState("");
   const [sourceError, setSourceError] = useState<string | null>(null);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
   const editedRef = useRef({ query: false, location: false });
 
@@ -81,12 +97,27 @@ export function Radar() {
     mutationFn: () => api.crawlJobs(query, location || "Panamá"),
     onSuccess: (res) => {
       setSourceError(res.run.error);
+      setCooldownSeconds(0);
       queryClient.invalidateQueries({ queryKey: ["jobs"] });
     },
     onError: (err) => {
+      if (err instanceof ApiError && (err.code === "CRAWL_RATE_LIMITED" || err.status === 429)) {
+        setSourceError(null);
+        setCooldownSeconds(Math.max(1, err.retryAfterSeconds ?? 60));
+        return;
+      }
       setSourceError(err instanceof Error ? err.message : "No pudimos consultar las fuentes.");
     },
   });
+
+  const cooldownActive = cooldownSeconds > 0;
+  useEffect(() => {
+    if (!cooldownActive) return;
+    const id = window.setInterval(() => {
+      setCooldownSeconds((s) => (s > 0 ? s - 1 : 0));
+    }, 1_000);
+    return () => window.clearInterval(id);
+  }, [cooldownActive]);
 
   const manualMutation = useMutation({
     mutationFn: () =>
@@ -133,6 +164,7 @@ export function Radar() {
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
+    if (crawlMutation.isPending || cooldownSeconds > 0) return;
     crawlMutation.mutate();
   }
 
@@ -205,8 +237,8 @@ export function Radar() {
         </div>
 
         <div className="pb-[22px]">
-          <Button type="submit" disabled={crawlMutation.isPending}>
-            {crawlMutation.isPending ? "Buscando…" : "Buscar vacantes"}
+          <Button type="submit" disabled={crawlMutation.isPending || cooldownSeconds > 0}>
+            {crawlMutation.isPending ? "Buscando…" : cooldownSeconds > 0 ? `Espera ${cooldownSeconds} s` : "Buscar vacantes"}
           </Button>
         </div>
       </form>
@@ -352,10 +384,10 @@ export function Radar() {
                 type="button"
                 aria-pressed={on}
                 onClick={() => setModalities((prev) => ({ ...prev, [m]: !prev[m] }))}
-                className={`h-9 px-3 rounded-full border text-[13px] font-medium cursor-pointer transition-colors ${
+                className={`h-9 px-3 rounded-full border text-[13px] font-medium cursor-pointer transition-all duration-150 active:scale-[0.97] ${
                   on
-                    ? "border-accent bg-accent-soft text-accent"
-                    : "border-line bg-surface text-ink-2"
+                    ? "border-accent bg-accent-soft text-accent hover:brightness-95"
+                    : "border-line bg-surface text-ink-2 hover:border-accent/60 hover:bg-surface-2"
                 }`}
               >
                 {MODALITY_LABELS[m]}
@@ -368,6 +400,12 @@ export function Radar() {
           {filteredJobs.length} de {allJobs.length} vacantes · ordenadas por compatibilidad
         </span>
       </div>
+
+      {cooldownSeconds > 0 && (
+        <InlineAlert tone="warning" title="Búsqueda reciente completada">
+          Puedes iniciar una nueva consulta en {cooldownSeconds} s. Mientras tanto puedes filtrar las vacantes ya cargadas.
+        </InlineAlert>
+      )}
 
       {sourceError && (
         <InlineAlert
@@ -425,8 +463,8 @@ export function Radar() {
                     type="button"
                     onClick={() => setSelectedId(job.id)}
                     aria-current={isSelected ? "true" : undefined}
-                    className={`w-full flex gap-4 items-start p-4 rounded-[12px] bg-surface text-ink text-left cursor-pointer transition-colors ${
-                      isSelected ? "border-2 border-accent" : "border border-line hover:bg-surface-2/40"
+                    className={`w-full flex gap-4 items-start p-4 rounded-[12px] bg-surface text-ink text-left cursor-pointer transition-all duration-150 active:scale-[0.99] ${
+                      isSelected ? "border-2 border-accent" : "border border-line hover:border-accent/50 hover:bg-surface-2/40"
                     }`}
                   >
                     <div className="flex-1 min-w-0 flex flex-col gap-1">
@@ -437,7 +475,7 @@ export function Radar() {
                       <span className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[12px] text-ink-3">
                         <span>{job.modality ? MODALITY_LABELS[job.modality] : "Sin especificar"}</span>
                         <span>{formatDaysAgo(job.posted_at)}</span>
-                        <span>Fuente: {job.source}</span>
+                        <span>Fuente: {formatSourceLabel(job.source)}</span>
                       </span>
                     </div>
                     <div
@@ -473,7 +511,7 @@ export function Radar() {
                   {selectedJob.modality ? MODALITY_LABELS[selectedJob.modality] : "Sin especificar"}
                 </p>
                 <p className="m-0 mt-1 text-[12px] text-ink-3">
-                  {formatDaysAgo(selectedJob.posted_at)} · Fuente: {selectedJob.source}
+                  {formatDaysAgo(selectedJob.posted_at)} · Fuente: {formatSourceLabel(selectedJob.source)}
                 </p>
               </div>
               <div className="text-right shrink-0">
@@ -604,9 +642,9 @@ export function Radar() {
                 href={selectedJob.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-[8px] border border-line text-ink no-underline text-[14px] font-medium hover:bg-surface-2"
+                className="inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-[8px] border border-line text-ink no-underline text-[14px] font-medium transition-all duration-150 hover:bg-surface-2 hover:border-accent/50 active:scale-[0.98]"
               >
-                <span>Ver en {selectedJob.source}</span>
+                <span>Ver en {formatSourceLabel(selectedJob.source)}</span>
                 <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
               </a>
             </div>
