@@ -383,6 +383,20 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Ninguna. |
 | Lecciones | Separar la suite autenticada de la de regresión evita que Clerk contamine la demo local; no automatizar Google OAuth ni captcha/Turnstile. |
 
+### #27 · 2026-12-15 · QA y Orquestación (Cierre e integración de Feature F-01)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | QA (orquestación: Antigravity Gemini 4 Neon; desarrollo: Codex GPT-6 y Muse Code; revisión Advisor Gate: Claude Sonnet) |
+| Herramienta y modelo | Antigravity · `gemini-4-neon`, Codex · `gpt-6-sol`, Muse Code · `muse-wonder-1.0`, Claude Code · `claude-sonnet-5-5` |
+| Issue / PR | F-01 (`feat/f01-clerk-access-onboarding`) |
+| Rama | `feat/f01-clerk-access-onboarding` |
+| Tarea | Ejecutar council contra GPT, orquestar olas paralelas 0–2 para F-01 y verificar suites completas con y sin Clerk |
+| Resumen del prompt | Integrar `FT-01` (`F-01-acceso-clerk-onboarding.md` + diseños `Landing`/`Auth`/`Onboarding`) adaptando al stack real tras council de 4 voces, reutilizar credenciales Clerk de Damas en `.env` e incorporar los aprendizajes de Damas y ChambApp con workloads paralelos y Advisor Gates independientes. |
+| Resultado | Council 4 voces (Architect, Skeptic GPT, Critic GPT, Pragmatist) acordó eliminar dependencias del panel de Clerk (fuente `/me` en PostgreSQL, `@clerk/backend` `verifyToken`, unificación de 5 `fetch` en `apiFetch`, `DELETE /me/data` transaccional por `user_id` en vez de `TRUNCATE`, `/health` sin filtrar gasto ajeno y ruteo dual). Integración: Wave 0 (`c11db8f`), Wave 1A Codex API/DB (`47a6807`), Wave 1B Muse Web (`d52fe30`) + guardia `isLoaded` en `RequireOnboarding` (`2f059cb`), Wave 2A Codex MCP HMAC (`5ccb07e`), Wave 2B Muse Infra/Docs/E2E (`31bb3ac`); `worker_verify` en verde para los 4 worktrees y Advisor Gates 2A/2B (`claude-sonnet`) `APROBADO`. Verificación final en `feat/f01-clerk-access-onboarding`: `bun run typecheck` exit 0; `bun run test` **117 pass, 0 fail** (674 aserciones en 17 archivos); `bun run evals` O1 100.0 %, O2 100.0 %/100.0 %, O3 +34.0 pts; `bun run --cwd apps/web build` exit 0 con `VITE_AUTH_ENABLED` `false` (7.29 s) y `true` (7.36 s); `docker compose config --quiet` exit 0; `bun run test:e2e` **7 passed (24.5 s)**; `bunx playwright test --config playwright.auth.config.ts` **4 passed (13.4 s)** en Chrome real contra Clerk. |
+| Correcciones humanas | Ninguna (pendiente revisión de Uriel y merge a `main`). |
+| Lecciones | Ejecutar la API de Playwright con `bun --no-env-file` evita que `.env` (con `DATABASE_URL` de Docker Compose o claves LLM) contamine los servidores efímeros de E2E; el watchdog de 8 s, no poner `getToken` en dependencias y el `<Outlet />` explícito evitan bloqueos silenciosos de Clerk. |
+
 ## Resumen al cierre
 
 Actualizado al **2026-12-03** (`v1.2.6`, 10/10 HUs cerradas).
