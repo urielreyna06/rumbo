@@ -2,8 +2,9 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { createMemoryStore, createPostgresStore, initializePostgres, type Store } from "./db/store";
 import { createV1 } from "./routes/v1";
+import type { AuthDeps } from "./middleware/auth";
 
-export function createApp(store: Store = process.env.DATABASE_URL ? createPostgresStore(process.env.DATABASE_URL) : createMemoryStore()) {
+export function createApp(store: Store = process.env.DATABASE_URL ? createPostgresStore(process.env.DATABASE_URL) : createMemoryStore(), options: AuthDeps = {}) {
   const app = new Hono();
   app.use("*", async (c, next) => {
     const requestId = crypto.randomUUID();
@@ -12,7 +13,7 @@ export function createApp(store: Store = process.env.DATABASE_URL ? createPostgr
     try { await next(); }
     finally { console.info(JSON.stringify({ request_id: requestId, method: c.req.method, path: c.req.path, status: c.res.status, duration_ms: Math.round(performance.now() - start) })); }
   });
-  app.route("/api/v1", createV1(store));
+  app.route("/api/v1", createV1(store, options));
   app.notFound((c) => c.json({ error: { code: "NOT_FOUND", message: "Ruta no encontrada." } }, 404));
   app.onError((cause, c) => {
     const known = cause as Error & { code?: string; status?: number };

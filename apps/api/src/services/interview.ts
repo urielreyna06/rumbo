@@ -15,6 +15,7 @@ export interface InterviewTurn {
   answered_at: string;
 }
 export interface InterviewSession {
+  userId?: string;
   id: string;
   application_id: string;
   job_id: string | null;
@@ -111,7 +112,7 @@ export function createInterviewService() {
   const sessions = new Map<string, InterviewSession>();
   const copy = (session: InterviewSession) => structuredClone(session);
   return {
-    createSession(input: InterviewSessionInput | InterviewSessionRequest): InterviewSession {
+    createSession(input: InterviewSessionInput | InterviewSessionRequest, userId = "local"): InterviewSession {
       const normalized: InterviewSessionInput = "applicationId" in input ? input : {
         applicationId: input.application_id, jobId: input.job_id, cvVersionId: input.cv_version_id,
         roleTitle: input.role_title, company: input.company, language: input.language,
@@ -119,7 +120,7 @@ export function createInterviewService() {
       };
       if (!normalized.applicationId || !clean(normalized.applicationId)) throw new Error("Se requiere una postulación.");
       const session: InterviewSession = {
-        id: crypto.randomUUID(), application_id: normalized.applicationId,
+        id: crypto.randomUUID(), userId, application_id: normalized.applicationId,
         job_id: normalized.jobId ?? null, cv_version_id: normalized.cvVersionId ?? null,
         language: normalized.language,
         questions: generateInterviewQuestions({ ...normalized, matchedSkills: normalized.matchedSkills ?? [], gapSkills: normalized.gapSkills ?? [] }),
@@ -128,12 +129,12 @@ export function createInterviewService() {
       sessions.set(session.id, session);
       return copy(session);
     },
-    getSession(id: string): InterviewSession | null {
+    getSession(id: string, userId = "local"): InterviewSession | null {
       const session = sessions.get(id);
-      return session ? copy(session) : null;
+      return session && (session.userId ?? "local") === userId ? copy(session) : null;
     },
-    submitAnswer(id: string, questionId: string, answer: string): InterviewTurn {
-      const session = sessions.get(id);
+    submitAnswer(id: string, questionId: string, answer: string, userId = "local"): InterviewTurn {
+      const session = this.getSession(id, userId);
       if (!session) throw new Error("Sesión de entrevista no encontrada.");
       const question = session.questions.find((item) => item.id === questionId);
       if (!question) throw new Error("Pregunta no encontrada en esta sesión.");
@@ -142,8 +143,9 @@ export function createInterviewService() {
       sessions.set(id, { ...session, turns: [...session.turns, turn] });
       return structuredClone(turn);
     },
-    clear(): void {
-      sessions.clear();
+    clear(userId?: string): void {
+      if (!userId) sessions.clear();
+      else for (const [id, session] of sessions) if ((session.userId ?? "local") === userId) sessions.delete(id);
     },
   };
 }
