@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, Languages, X } from "lucide-react";
+import { apiFetch } from "../lib/api";
 import { Button } from "./ui";
 
 export interface EnglishCvResult {
@@ -50,7 +51,7 @@ export function EnglishCvModal({ open, onClose }: { open: boolean; onClose: () =
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/v1/cv/current/translate", {
+        const res = await apiFetch("/cv/current/translate", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ target_lang: "en" }),

@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ExternalLink, Loader2, Minus, SearchX } from "lucide-react";
 import { type JobItem, type Modality, api, bandFromScore } from "../lib/api";
+import { appPath } from "../lib/routes";
+import { useAppAuth } from "../auth/AuthProvider";
 import { Button, CategoryBar, InlineAlert, Skeleton, bandStyle } from "../components/ui";
 import { TailorModal } from "../components/TailorModal";
 import { SavedSearchToggle } from "../components/SavedSearchToggle";
@@ -28,6 +30,7 @@ function formatDaysAgo(iso: string | null): string {
 }
 
 export function Radar() {
+  const { authEnabled, isLoaded, isSignedIn } = useAppAuth();
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("Desarrollador frontend junior");
   const [location, setLocation] = useState("Panamá");
@@ -48,6 +51,21 @@ export function Radar() {
   const [pasteModality, setPasteModality] = useState<Modality>("hibrido");
   const [pasteDesc, setPasteDesc] = useState("");
   const [sourceError, setSourceError] = useState<string | null>(null);
+
+  const editedRef = useRef({ query: false, location: false });
+
+  const { data: me } = useQuery({
+    queryKey: ["me"],
+    queryFn: () => api.getMe(),
+    enabled: authEnabled && isLoaded && isSignedIn,
+  });
+
+  useEffect(() => {
+    const profile = me?.profile;
+    if (!profile) return;
+    if (!editedRef.current.query && profile.targetRole) setQuery(profile.targetRole);
+    if (!editedRef.current.location && profile.location) setLocation(profile.location);
+  }, [me]);
 
   const { data: currentCv } = useQuery({
     queryKey: ["cv-current"],
@@ -159,7 +177,7 @@ export function Radar() {
           <input
             id="radar-q"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { editedRef.current.query = true; setQuery(e.target.value); }}
             className="h-10 px-3 rounded-[8px] border border-line bg-surface text-[14px] text-ink w-full"
           />
           <span className="text-[12px] text-ink-3">
@@ -180,7 +198,7 @@ export function Radar() {
           <input
             id="radar-loc"
             value={location}
-            onChange={(e) => setLocation(e.target.value)}
+            onChange={(e) => { editedRef.current.location = true; setLocation(e.target.value); }}
             className="h-10 px-3 rounded-[8px] border border-line bg-surface text-[14px] text-ink w-full"
           />
           <span className="text-[12px] text-ink-3">Incluye remoto desde Panamá</span>
@@ -504,7 +522,7 @@ export function Radar() {
             ) : (
               <p className="m-0 text-[13px] text-ink-2">
                 Sube un CV en{" "}
-                <Link to="/" className="font-semibold text-accent underline">
+                <Link to={appPath("/")} className="font-semibold text-accent underline">
                   Inicio
                 </Link>{" "}
                 para calcular la compatibilidad con esta vacante.
@@ -576,7 +594,7 @@ export function Radar() {
                     <Check className="w-4 h-4" aria-hidden="true" />
                     En “Por aplicar”
                   </span>
-                  <Link to="/tablero" className="text-[14px] font-semibold text-accent">
+                  <Link to={appPath("/tablero")} className="text-[14px] font-semibold text-accent">
                     Ir al tablero
                   </Link>
                 </>

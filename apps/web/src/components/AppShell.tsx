@@ -11,7 +11,10 @@ import {
   Sun,
   User,
 } from "lucide-react";
+import { UserButton } from "@clerk/react";
 import { api } from "../lib/api";
+import { appPath } from "../lib/routes";
+import { useAppAuth } from "../auth/AuthProvider";
 import { ScorePill } from "./ui";
 
 const NAV_ITEMS = [
@@ -23,6 +26,7 @@ const NAV_ITEMS = [
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const { authEnabled, isLoaded, isSignedIn } = useAppAuth();
   const location = useLocation();
   const [dark, setDark] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -44,6 +48,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     queryKey: ["cv-current"],
     queryFn: () => api.getCurrentCv(),
     staleTime: 10_000,
+    enabled: !authEnabled || (isLoaded && isSignedIn),
   });
 
   const hasCv = Boolean(currentCv?.cv?.filename);
@@ -60,8 +65,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="rumbo-sidebar flex flex-col gap-1 px-4 py-5 bg-surface border-r border-line"
       >
         <Link
-          to="/"
-          aria-current={location.pathname === "/" ? "page" : undefined}
+          to={appPath("/")}
+          aria-current={location.pathname === appPath("/") ? "page" : undefined}
           className="flex items-center gap-2.5 h-11 px-2 mb-4 no-underline text-ink rounded-[8px] hover:bg-surface-2"
         >
           <Compass className="w-[26px] h-[26px] text-accent" aria-hidden="true" />
@@ -71,7 +76,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {NAV_ITEMS.map(({ to, label, Icon }) => (
           <NavLink
             key={to}
-            to={to}
+            to={appPath(to)}
             className={({ isActive }) =>
               `flex items-center gap-3 h-11 px-3 rounded-[8px] text-[14px] no-underline transition-colors ${
                 isActive
@@ -105,6 +110,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-3">
             {atsScore !== null && <ScorePill score={atsScore} band={atsBand} />}
+            {authEnabled && <UserButton />}
             <button
               type="button"
               onClick={() => setDark((d) => !d)}
@@ -131,7 +137,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {NAV_ITEMS.map(({ to, label, Icon }) => (
           <NavLink
             key={to}
-            to={to}
+            to={appPath(to)}
             className={({ isActive }) =>
               `flex flex-col items-center justify-center gap-0.5 min-w-[56px] min-h-[44px] px-1.5 py-1 no-underline text-[11px] ${
                 isActive ? "text-accent font-semibold" : "text-ink-2 font-medium"
