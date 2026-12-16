@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { ClerkProvider, useAuth, useUser } from "@clerk/react";
-import { esES } from "@clerk/localizations";
 import { dark } from "@clerk/themes";
+import { buildRumboClerkLocalization } from "./clerkLocalization";
 import { AUTH_ENABLED } from "../lib/routes";
 import { clearTokenGetter, setTokenGetter } from "./tokenStore";
 
@@ -119,7 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return (
     <ClerkProvider
       publishableKey={publishableKey}
-      localization={esES}
+      localization={buildRumboClerkLocalization()}
       signInUrl="/sign-in"
       signUpUrl="/sign-up"
       signInFallbackRedirectUrl="/app"
