@@ -225,6 +225,7 @@ export function Inicio() {
               <Loader2 className="w-7 h-7 animate-spin text-accent shrink-0" aria-hidden="true" />
               <div>
                 <p className="m-0 text-[17px] font-semibold text-ink">Leyendo tu CV</p>
+                <p className="m-0 text-[14px] text-ink-2">Leyendo tu PDF y calculando puntaje ATS...</p>
                 <p className="m-0 mt-0.5 font-mono text-[13px] text-ink-3">
                   {fileLabel} · {fileSizeKb} KB
                 </p>
@@ -352,14 +353,14 @@ export function Inicio() {
             </div>
 
             <p className="m-0 text-[13px] leading-[20px] text-ink-3">
-              Todavía no se guardó ningún cambio en tu perfil. Revisa los datos en Perfil y pulsa
-              “Guardar versión” para confirmar.
+              Tu CV quedó guardado. Mira el desglose y los hallazgos en Evaluación; después puedes editar tus datos en Perfil.
             </p>
 
             <div className="flex gap-2.5 flex-wrap">
+              <Link to={appPath("/evaluacion")} className="inline-flex items-center justify-center min-h-11 px-5 rounded-[8px] bg-accent text-on-accent text-[15px] font-semibold no-underline">Ver evaluación</Link>
               <Link
                 to={appPath("/perfil")}
-                className="inline-flex items-center justify-center min-h-11 px-5 rounded-[8px] bg-accent text-on-accent text-[15px] font-semibold no-underline hover:opacity-95"
+                className="inline-flex items-center justify-center min-h-11 px-5 rounded-[8px] border border-line text-accent text-[15px] font-semibold no-underline hover:opacity-95"
               >
                 Revisar perfil
               </Link>

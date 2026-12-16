@@ -93,7 +93,7 @@ export function createV1(store: Store, options: AuthDeps = {}) {
     const calls = db && (!auth.authEnabled || healthUser) ? await store.list("aiCall").catch(() => []) : [];
     const [mcp, crawler] = await Promise.all([
       probeServiceHealth(process.env.MCP_URL),
-      probeServiceHealth(process.env.CRAWLER_URL ?? process.env.MCP_URL),
+      probeServiceHealth(process.env.CRAWLER_URL?.trim() || process.env.MCP_URL),
     ]);
     const month = ISO().slice(0, 7);
     const monthCalls = calls.filter((row) => String(row.createdAt).startsWith(month) && (!auth.authEnabled || (row.userId ?? "local") === healthUser));
