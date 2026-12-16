@@ -36,7 +36,7 @@ export function FindingsAccordion({ findings, openIds, onToggle, editingId, draf
         return (
           <li key={f.id} className={`${i > 0 ? "border-t border-line" : ""} ${isDisc ? "opacity-55" : ""}`}>
             <div className={`flex items-center gap-2 pr-3 ${open ? "bg-surface-2" : ""}`}>
-              <button type="button" aria-expanded={open} aria-controls={detailId} onClick={() => onToggle(f.id)}
+              <button type="button" aria-expanded={open} aria-controls={open ? detailId : undefined} onClick={() => onToggle(f.id)}
                 className="flex-1 min-w-0 flex items-center gap-3 min-h-[52px] px-4 py-2 border-0 bg-transparent text-ink text-left cursor-pointer">
                 <span className={`flex-[0_0_58px] inline-flex justify-center h-[22px] items-center rounded-full text-[11px] font-bold ${SEV_CLASS[f.severity]}`}>{SEV_LABEL[f.severity]}</span>
                 <span className="flex-[0_0_82px] text-[12px] text-ink-3">{DIMENSION_LABELS[f.dimension]}</span>

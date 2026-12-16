@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2 } from "lucide-react";
-import { api, type EvaluationResponse, type Finding } from "../lib/api";
+import { api, type CurrentCvResponse, type EvaluationResponse, type Finding } from "../lib/api";
 import { appPath } from "../lib/routes";
 import { VersionDiff } from "../components/VersionDiff";
 import { CvExportModal } from "../components/CvExportModal";
@@ -21,10 +21,9 @@ export function Evaluacion() {
   const { data: versionsData } = useQuery({ queryKey: ["cv-versions"], queryFn: () => api.getVersions() });
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.getMe() });
   const [exportOpen, setExportOpen] = useState(false);
-  const [pinnedEvalId, setPinnedEvalId] = useState<string | null>(null);
   const versionId = currentCv?.version?.id;
-  const knownEvalId = pinnedEvalId ?? currentCv?.ats?.evaluation_id ?? null;
-  const evalQueryKey = ["evaluation", pinnedEvalId ?? versionId] as const;
+  const knownEvalId = currentCv?.ats?.evaluation_id ?? null;
+  const evalQueryKey = ["evaluation", knownEvalId ?? versionId] as const;
 
   const { data: evalData, isLoading: loadingEval, refetch: refetchEval } = useQuery({
     queryKey: evalQueryKey,
@@ -32,9 +31,9 @@ export function Evaluacion() {
       if (knownEvalId) {
         try {
           const existing = await api.getEvaluation(knownEvalId);
-          if (existing.findings.length > 0 || pinnedEvalId) return existing;
+          if (existing.findings.length > 0) return existing;
         } catch {
-          if (pinnedEvalId) throw new Error("No se pudo cargar la evaluación.");
+          // fallback to evaluateVersion
         }
       }
       return api.evaluateVersion(versionId!);
@@ -64,10 +63,22 @@ export function Evaluacion() {
   const reevaluateMutation = useMutation({
     mutationFn: () => api.evaluateVersion(versionId!),
     onSuccess: (fresh) => {
-      setPinnedEvalId(fresh.evaluation.id);
       setLastDelta(0);
       queryClient.setQueryData(["evaluation", fresh.evaluation.id], fresh);
-      queryClient.invalidateQueries({ queryKey: ["cv-current"] });
+      queryClient.setQueryData<CurrentCvResponse | null>(["cv-current"], (prev) =>
+        prev
+          ? {
+              ...prev,
+              ats: {
+                evaluation_id: fresh.evaluation.id,
+                score: fresh.evaluation.score,
+                band: fresh.evaluation.band,
+                label: "orientativo",
+                breakdown: fresh.evaluation.breakdown,
+              },
+            }
+          : prev
+      );
       queryClient.invalidateQueries({ queryKey: ["cv-versions"] });
     },
   });
@@ -96,25 +107,26 @@ export function Evaluacion() {
       setLastDelta(res.delta);
       setEditingId(null);
       setDraftText("");
-      const currentEval = evalData ?? queryClient.getQueryData<EvaluationResponse>(evalQueryKey);
-      if (currentEval) {
+      const nextEval = res.evaluation ?? (() => {
+        const currentEval = evalData ?? queryClient.getQueryData<EvaluationResponse>(evalQueryKey);
+        if (!currentEval) return null;
         const nextFindings = currentEval.findings.map((item) =>
           item.id === finding.id ? { ...item, status: "aplicado" as const, applied_version: res.newVersion } : item
         );
-        const updatedEval: EvaluationResponse = {
+        return {
           ...currentEval,
-          evaluation: {
-            ...currentEval.evaluation,
-            score: res.score,
-            band: res.ats.band,
-            breakdown: res.categories,
-          },
+          evaluation: { ...currentEval.evaluation, id: res.ats.evaluation_id, cv_version_id: res.version.id, score: res.score, band: res.ats.band, breakdown: res.categories },
           findings: nextFindings,
           counts: computeCounts(nextFindings),
         };
-        setPinnedEvalId(currentEval.evaluation.id);
-        queryClient.setQueryData(["evaluation", currentEval.evaluation.id], updatedEval);
+      })();
+      if (nextEval) {
+        initializedForRef.current = res.ats.evaluation_id;
+        queryClient.setQueryData(["evaluation", res.ats.evaluation_id], nextEval);
       }
+      queryClient.setQueryData<CurrentCvResponse | null>(["cv-current"], (prev) =>
+        prev ? { ...prev, version: res.version, ats: res.ats } : prev
+      );
       queryClient.invalidateQueries({ queryKey: ["cv-current"] });
       queryClient.invalidateQueries({ queryKey: ["cv-versions"] });
     },

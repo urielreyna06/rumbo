@@ -178,5 +178,10 @@ test.describe("Rumbo v1.2.5: flujos reales en Chrome", () => {
     await page.getByRole("button", { name: /^Aplicados/ }).click();
     await expect(page.getByText(/Aplicada en v2/)).toBeVisible();
     await expect(page.getByText("El texto completo no está disponible")).toHaveCount(0);
+
+    // Reloading Evaluación must preserve "Aplicada en v2" and applied count on v2
+    await page.reload();
+    await page.getByRole("button", { name: /^Aplicados \(1\)/ }).click();
+    await expect(page.getByText(/Aplicada en v2/)).toBeVisible();
   });
 });

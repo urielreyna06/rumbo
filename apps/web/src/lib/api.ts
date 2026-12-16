@@ -170,6 +170,7 @@ export interface ApplyFindingResponse {
   delta: number;
   categories: AtsBreakdown;
   ats: UpdateTextResponse["ats"];
+  evaluation?: EvaluationResponse;
 }
 
 export interface UpdateTextResponse {
@@ -1395,7 +1396,7 @@ export const api = {
         const baseText = demoStore.text;
         const updatedText =
           currentFinding && baseText.includes(currentFinding.quote)
-            ? baseText.replace(currentFinding.quote, text)
+            ? baseText.replace(currentFinding.quote, () => text)
             : `${baseText}\n${text}`;
         const updated = await api.updateCvText({
           text: updatedText,

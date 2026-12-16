@@ -96,11 +96,12 @@ export function createV1(store: Store, options: AuthDeps = {}) {
   async function evaluationView(row: Row, userId: string) {
     const version = await getOwned("cvVersion", String(row.cvVersionId), userId);
     const lines = String(version?.text ?? "").split(/\r?\n/u);
+    const versionNumById = new Map(owned(await store.list("cvVersion"), userId).map((v) => [String(v.id), Number(v.number)]));
     const rows = by(owned(await store.list("finding"), userId), "evaluationId", row.id);
-    const findings = await Promise.all(rows.map(async (finding) => {
-      const applied = finding.appliedInVersionId ? await getOwned("cvVersion", String(finding.appliedInVersionId), userId) : null;
-      return findingView(finding, lines.findIndex((line) => line.includes(String(finding.quote))) + 1, applied ? Number(applied.number) : null);
-    }));
+    const findings = rows.map((finding) => {
+      const appliedVer = finding.appliedInVersionId ? versionNumById.get(String(finding.appliedInVersionId)) ?? null : null;
+      return findingView(finding, lines.findIndex((line) => line.includes(String(finding.quote))) + 1, appliedVer);
+    });
     const applied = rows.filter((finding) => finding.status === "aplicado").length;
     const discarded = rows.filter((finding) => finding.status === "descartado").length;
     const counts = { pending: rows.filter((finding) => finding.status === "abierto").length, high: rows.filter((finding) => finding.severity === "alta").length, medium: rows.filter((finding) => finding.severity === "media").length, applied, discarded, reviewed: applied + discarded, total: rows.length };
@@ -262,19 +263,43 @@ export function createV1(store: Store, options: AuthDeps = {}) {
   });
   app.post("/findings/:id/apply", async (c) => {
     const input = await body(c, z.object({ text: z.string().trim().min(1) }));
+    const userId = user(c);
     const id = uuid(c.req.param("id"));
-    const finding = await getOwned("finding", id, user(c));
+    const finding = await getOwned("finding", id, userId);
     if (!finding) error("NOT_FOUND", "Hallazgo no encontrado.", 404);
+    if (finding.status !== "abierto") error("INVALID_TRANSITION", "Esta observación ya fue revisada.", 409);
     if (hasUnresolvedPlaceholders(input.text)) error("PENDING_PLACEHOLDERS", "Completa los datos entre corchetes antes de guardar.", 422);
-    const { cv, version } = await current(user(c));
-    const previous = await evaluation(version.id, user(c));
+    const { cv, version } = await current(userId);
+    const previous = await evaluation(version.id, userId);
+    const sourceEval = await getOwned("atsEvaluation", String(finding.evaluationId), userId);
+    const analysisMode = sourceEval?.analysisMode === "ai" ? "ai" : "deterministic";
     const original = String(version.text);
     const quote = String(finding.quote);
-    const nextText = original.includes(quote) ? original.replace(quote, input.text) : `${original}\n${input.text}`;
-    const next = await store.insert("cvVersion", { id: newId(), userId: user(c), cvId: cv.id, number: Number(version.number) + 1, text: nextText, profileJson: version.profileJson, source: "edit", createdAt: ISO() });
-    const ats = await saveScore(next, user(c));
+    const nextText = original.includes(quote) ? original.replace(quote, () => input.text) : `${original}\n${input.text}`;
+    const next = await store.insert("cvVersion", { id: newId(), userId, cvId: cv.id, number: Number(version.number) + 1, text: nextText, profileJson: version.profileJson, source: "edit", createdAt: ISO() });
+    const scored = await saveScore(next, userId);
+    const nextEval = (await store.update("atsEvaluation", scored.id, { analysisMode })) ?? { ...scored, analysisMode };
     await store.update("finding", id, { status: "aplicado", appliedInVersionId: next.id });
-    return c.json({ version: versionView(next), newVersion: Number(next.number), score: Number(ats.score), delta: Number(ats.score) - Number(previous?.score ?? 0), categories: ats.breakdownJson, ats: scoreView(ats) }, 201);
+    const sourceFindings = by(owned(await store.list("finding"), userId), "evaluationId", String(finding.evaluationId));
+    for (const item of sourceFindings) {
+      const appliedHere = item.id === id;
+      await store.insert("finding", {
+        id: newId(),
+        userId,
+        evaluationId: nextEval.id,
+        dimension: item.dimension,
+        severity: item.severity,
+        quote: item.quote,
+        problem: item.problem,
+        summary: item.summary ?? summarizeFindingProblem(String(item.problem)),
+        suggestion: item.suggestion,
+        quoteVerified: item.quoteVerified ?? true,
+        status: appliedHere ? "aplicado" : item.status,
+        ...(appliedHere ? { appliedInVersionId: next.id } : item.appliedInVersionId ? { appliedInVersionId: item.appliedInVersionId } : {}),
+      });
+    }
+    const evalPayload = await evaluationView(nextEval, userId);
+    return c.json({ version: versionView(next), newVersion: Number(next.number), score: Number(nextEval.score), delta: Number(nextEval.score) - Number(previous?.score ?? 0), categories: nextEval.breakdownJson, ats: scoreView(nextEval), evaluation: evalPayload }, 201);
   });
   app.post("/crawl", async (c) => {
     const input = await body(c, z.object({ query: z.string().trim().min(1), location: z.string().trim().min(1).default("Panamá") }));

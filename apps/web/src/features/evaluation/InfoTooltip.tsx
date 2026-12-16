@@ -1,17 +1,26 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Info } from "lucide-react";
 
 export function InfoTooltip() {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
   return (
     <span className="relative inline-flex" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <button
         type="button"
         aria-label="Qué es la revisión crítica"
-        aria-describedby="rc-tip"
+        aria-describedby={open ? "rc-tip" : undefined}
         onFocus={() => setOpen(true)}
         onBlur={(e) => { if (!e.currentTarget.parentElement?.contains(e.relatedTarget as Node)) setOpen(false); }}
-        onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
         className="w-7 h-7 grid place-items-center rounded-full bg-transparent text-ink-3 cursor-help border-0"
       >
         <Info className="w-4 h-4" aria-hidden="true" />
