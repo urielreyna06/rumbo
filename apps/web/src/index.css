@@ -22,6 +22,8 @@
   --md-s: #F4E9DC;
   --ok: #086B43;
   --ok-s: #DFEFE6;
+  --tip-bg: #141B22;
+  --tip-fg: #F6F7F4;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
 }
 
@@ -42,6 +44,8 @@
   --md-s: #3A2913;
   --ok: #4CCB8A;
   --ok-s: #0F2E1F;
+  --tip-bg: #E6EAF0;
+  --tip-fg: #0D1117;
   --shadow: none;
 }
 
@@ -62,6 +66,8 @@
   --color-sev-mid-soft: var(--md-s);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-s);
+  --color-tip-bg: var(--tip-bg);
+  --color-tip-fg: var(--tip-fg);
 
   --font-sans: "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;

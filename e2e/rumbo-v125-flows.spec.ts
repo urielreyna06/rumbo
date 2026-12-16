@@ -161,13 +161,33 @@ test.describe("Rumbo v1.2.5: flujos reales en Chrome", () => {
     await page.getByRole("button", { name: "Probar con CV de ejemplo" }).click();
     expect((await demoUpload).status()).toBe(201);
 
-    // #36 VersionDiff renders real diff between v1 and v2
+    // #36 & F-02 Evaluación v2: tooltip accesible, filtros, applyFinding y VersionDiff
     await page.goto("/evaluacion");
-    await page.getByRole("button", { name: /Editar|Aplicar sugerencia/i }).first().click();
+    await expect(page.getByRole("heading", { name: "Revisión crítica del CV" })).toBeVisible();
+    const tipBtn = page.getByRole("button", { name: "Qué es la revisión crítica" });
+    await tipBtn.focus();
+    await expect(page.getByRole("tooltip")).toContainText("reclutador exigente");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+
+    await page.getByRole("button", { name: /Aplicar sugerencia|Editar manualmente/i }).first().click();
     await page.locator("textarea").first().fill("Desarrollé 3 módulos en React reduciendo el tiempo de carga en 40%.");
-    const putText = page.waitForResponse((r) => r.url().endsWith("/api/v1/cv/current/text") && r.request().method() === "PUT");
+    const applyRes = page.waitForResponse((r) => r.url().includes("/api/v1/findings/") && r.url().endsWith("/apply") && r.request().method() === "POST");
     await page.getByRole("button", { name: "Guardar y recalcular" }).click();
-    expect((await putText).status()).toBe(201);
+    expect((await applyRes).status()).toBe(201);
+    await page.getByRole("button", { name: /^Aplicados \(1\)/ }).click();
+    const appliedRow = page.getByRole("region", { name: "Revisión crítica del CV" }).getByRole("button", { name: /Aplicada$/ }).first();
+    await expect(appliedRow).toBeVisible();
+    await appliedRow.click();
+    await expect(page.getByText(/Aplicada en v2/)).toBeVisible();
     await expect(page.getByText("El texto completo no está disponible")).toHaveCount(0);
+
+    // Reloading Evaluación must preserve "Aplicada en v2" and applied count on v2
+    await page.reload();
+    await page.getByRole("button", { name: /^Aplicados \(1\)/ }).click();
+    const appliedAfterReload = page.getByRole("region", { name: "Revisión crítica del CV" }).getByRole("button", { name: /Aplicada$/ }).first();
+    await expect(appliedAfterReload).toBeVisible();
+    await appliedAfterReload.click();
+    await expect(page.getByText(/Aplicada en v2/)).toBeVisible();
   });
 });

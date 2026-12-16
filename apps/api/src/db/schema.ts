@@ -26,13 +26,14 @@ export const cvVersion = pgTable("cv_version", {
 export const atsEvaluation = pgTable("ats_evaluation", {
   userId: text("user_id").notNull().default("local"),
   id: id(), cvVersionId: uuid("cv_version_id").notNull().references(() => cvVersion.id, { onDelete: "cascade" }),
-  score: integer("score").notNull(), band: text("band").notNull(), breakdownJson: jsonb("breakdown_json").notNull(), createdAt: at("created_at"),
+  score: integer("score").notNull(), band: text("band").notNull(), breakdownJson: jsonb("breakdown_json").notNull(), analysisMode: text("analysis_mode").notNull().default("ai"), createdAt: at("created_at"),
 }, (table) => [index("ats_evaluation_user_id_idx").on(table.userId), check("ats_score_check", sql`${table.score} between 0 and 100`), check("ats_band_check", sql`${table.band} in ('Bajo','Medio','Bueno','Competitivo')`)]);
 export const finding = pgTable("finding", {
   userId: text("user_id").notNull().default("local"),
   id: id(), evaluationId: uuid("evaluation_id").notNull().references(() => atsEvaluation.id, { onDelete: "cascade" }),
   dimension: text("dimension").notNull(), severity: text("severity").notNull(), quote: text("quote").notNull(),
-  problem: text("problem").notNull(), suggestion: text("suggestion").notNull(), status: text("status").notNull().default("abierto"),
+  problem: text("problem").notNull(), summary: text("summary"), suggestion: text("suggestion").notNull(), status: text("status").notNull().default("abierto"),
+  appliedInVersionId: uuid("applied_in_version_id").references(() => cvVersion.id, { onDelete: "set null" }), quoteVerified: boolean("quote_verified").notNull().default(true),
 }, (table) => [index("finding_user_id_idx").on(table.userId), check("finding_dimension_check", sql`${table.dimension} in ('claridad','evidencia','coherencia','enfoque')`), check("finding_severity_check", sql`${table.severity} in ('alta','media','baja')`), check("finding_status_check", sql`${table.status} in ('abierto','aplicado','descartado')`)]);
 export const job = pgTable("job", {
   id: id(), url: text("url").notNull(), title: text("title").notNull(), company: text("company").notNull(),
