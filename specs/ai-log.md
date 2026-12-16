@@ -369,6 +369,20 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Ninguna. |
 | Lecciones | Registrar la integración con su commit para poder rastrearla. |
 
+### #26 · 2026-12-15 · Orquestador y equipo multiagente (Feature F-01 · Acceso, Clerk, Onboarding y Aislamiento)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | DevOps y documentación |
+| Herramienta y modelo | Muse Code · muse-wonder-1.0 |
+| Issue / PR | — |
+| Rama | `feat/f01-w2-infra` |
+| Tarea | Configurar F-01 en Compose, Playwright auth E2E y anexos de documentación |
+| Resumen del prompt | Actualizar solo `.env.example`, `docker-compose.yml`, `apps/web/Dockerfile`, `playwright.config.ts`, crear `playwright.auth.config.ts` y `e2e/rumbo-auth.spec.ts`, y anexar F-01 al final de arquitectura, PRD y este registro, sin claves reales ni tocar código de producto. |
+| Resultado | `.env.example` con flags de Clerk/MCP vacíos o seguros; Compose con `AUTH_ENABLED`/`LOCAL_USER_ID`/`MCP_INTERNAL_SECRET` en `mcp` y `api` (más claves Clerk en `api`) y build args `VITE_*` en `web`; `apps/web/Dockerfile` con `ARG`/`ENV` Vite antes del build; regresión aislada con `testIgnore` y auth desactivada en `playwright.config.ts`; nueva suite `playwright.auth.config.ts` (puertos 3002/5174, lee `.env` sin hardcodear secretos) y `e2e/rumbo-auth.spec.ts` (landing, redirección sin sesión, widget Clerk en español y 401/health por `request`); anexos F-01 en `specs/architecture.md` y en el PRD. Verificación en la nota de entrega del commit. |
+| Correcciones humanas | Ninguna. |
+| Lecciones | Separar la suite autenticada de la de regresión evita que Clerk contamine la demo local; no automatizar Google OAuth ni captcha/Turnstile. |
+
 ## Resumen al cierre
 
 Actualizado al **2026-12-03** (`v1.2.6`, 10/10 HUs cerradas).
