@@ -1,4 +1,5 @@
 export type SavedSearch = {
+  userId?: string;
   id: string;
   query: string;
   location: string;
@@ -25,11 +26,11 @@ const MIN_CRAWL_GAP_MS = 60_000;
 export function createSavedSearchService() {
   let searches: SavedSearch[] = [];
 
-  function list(): SavedSearch[] {
-    return searches.map((search) => ({ ...search }));
+  function list(userId = "local"): SavedSearch[] {
+    return searches.filter((search) => (search.userId ?? "local") === userId).map((search) => ({ ...search }));
   }
 
-  function upsert(input: SavedSearchInput): SavedSearch {
+  function upsert(input: SavedSearchInput, userId = "local"): SavedSearch {
     const query = input.query?.trim();
     if (!query) throw new Error("El término de búsqueda es obligatorio.");
     if (input.interval_hours !== undefined && !Number.isFinite(input.interval_hours)) {
@@ -38,7 +39,7 @@ export function createSavedSearchService() {
     const location = input.location?.trim() || "Panamá";
     const source = input.source?.trim() || "todas";
     const existing = searches.find((search) =>
-      search.query === query && search.location === location && search.source === source);
+      search.userId === userId && search.query === query && search.location === location && search.source === source);
     const next: SavedSearch = existing
       ? {
           ...existing,
@@ -49,6 +50,7 @@ export function createSavedSearchService() {
         }
       : {
           id: crypto.randomUUID(),
+          userId,
           query,
           location,
           source,
@@ -63,8 +65,8 @@ export function createSavedSearchService() {
     return { ...next };
   }
 
-  function toggle(id: string, enabled: boolean): SavedSearch | null {
-    const existing = searches.find((search) => search.id === id);
+  function toggle(id: string, enabled: boolean, userId = "local"): SavedSearch | null {
+    const existing = searches.find((search) => search.id === id && (search.userId ?? "local") === userId);
     if (!existing) return null;
     const next = { ...existing, enabled };
     searches = searches.map((search) => search.id === id ? next : search);
@@ -81,8 +83,8 @@ export function createSavedSearchService() {
     return nowMs - lastRunMs >= Math.max(intervalMs, MIN_CRAWL_GAP_MS);
   }
 
-  function markRun(id: string, atIso = new Date().toISOString()): SavedSearch | null {
-    const existing = searches.find((search) => search.id === id);
+  function markRun(id: string, atIso = new Date().toISOString(), userId = "local"): SavedSearch | null {
+    const existing = searches.find((search) => search.id === id && (search.userId ?? "local") === userId);
     if (!existing) return null;
     const atMs = Date.parse(atIso);
     if (!Number.isFinite(atMs)) throw new Error("La fecha de la corrida no es válida.");
@@ -91,8 +93,8 @@ export function createSavedSearchService() {
     return { ...next };
   }
 
-  function clear(): void {
-    searches = [];
+  function clear(userId?: string): void {
+    searches = userId ? searches.filter((search) => (search.userId ?? "local") !== userId) : [];
   }
 
   return { list, upsert, toggle, isDue, markRun, clear };

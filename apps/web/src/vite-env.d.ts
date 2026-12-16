@@ -1,1 +1,8 @@
 /// <reference types="vite/client" />
+
+interface ImportMetaEnv {
+  readonly VITE_AUTH_ENABLED?: string;
+  readonly VITE_CLERK_PUBLISHABLE_KEY?: string;
+  readonly VITE_DEMO?: string;
+  readonly VITE_API_URL?: string;
+}

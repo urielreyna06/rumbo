@@ -1,4 +1,5 @@
 import { z } from "zod";
+export * from "./mcpAuth";
 
 const ContactSchema = z.object({
   name: z.string().optional(),
@@ -90,3 +91,37 @@ export const CrawlRequestSchema = z.object({
   query: z.string().trim().min(1), location: z.string().trim().min(1).default("Panamá"),
 });
 export type CrawlRequest = z.infer<typeof CrawlRequestSchema>;
+
+export const OnboardingStageSchema = z.enum(["estudiante", "egresado", "junior", "cambio"]);
+export type OnboardingStage = z.infer<typeof OnboardingStageSchema>;
+
+export const ModalitySchema = z.enum(["presencial", "hibrido", "remoto"]);
+
+export const OnboardingInputSchema = z.object({
+  displayName: z.string().trim().min(1).max(80),
+  stage: OnboardingStageSchema,
+  targetRole: z.string().trim().min(2).max(120),
+  modalities: z.array(ModalitySchema).min(1),
+  location: z.string().trim().min(2).max(80),
+  acks: z.object({
+    scoreIsIndicative: z.literal(true),
+    userDecides: z.literal(true),
+  }),
+});
+export type OnboardingInput = z.infer<typeof OnboardingInputSchema>;
+
+export const UserProfileViewSchema = z.object({
+  displayName: z.string(),
+  stage: OnboardingStageSchema,
+  targetRole: z.string(),
+  modalities: z.array(ModalitySchema),
+  location: z.string(),
+  onboardingCompletedAt: z.string().nullable(),
+});
+export type UserProfileView = z.infer<typeof UserProfileViewSchema>;
+
+export const MeResponseSchema = z.object({
+  onboardingComplete: z.boolean(),
+  profile: UserProfileViewSchema.nullable(),
+});
+export type MeResponse = z.infer<typeof MeResponseSchema>;

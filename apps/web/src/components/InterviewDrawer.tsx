@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { apiFetch } from "../lib/api";
 import { Button, InlineAlert } from "./ui";
 
 type Language = "es" | "en";
@@ -13,7 +14,7 @@ interface Session { id: string; questions: Question[]; turns: Turn[] }
 interface Application { id: string; title: string; company: string; job_id?: string | null }
 
 async function postJson<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(`/api/v1${path}`, {
+  const response = await apiFetch(path, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   if (!response.ok) throw new Error(`No se pudo completar la solicitud (${response.status}).`);

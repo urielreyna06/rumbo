@@ -1,3 +1,7 @@
+import type { MeResponse, OnboardingInput } from "@rumbo/shared";
+import { getAuthToken } from "../auth/tokenStore";
+import { AUTH_ENABLED } from "./routes";
+
 export type Band = "bajo" | "medio" | "bueno" | "competitivo";
 export type Severity = "alta" | "media" | "baja";
 export type Dimension = "claridad" | "evidencia" | "coherencia" | "enfoque";
@@ -906,13 +910,52 @@ export function isDemoMode(): boolean {
 const API_BASE = "/api/v1";
 const DEMO_ENABLED = import.meta.env.VITE_DEMO === "true";
 
+export type FetchImpl = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
+
+export interface ApiFetchOptions {
+  authEnabled?: boolean;
+  tokenGetter?: (options?: { skipCache?: boolean }) => Promise<string | null>;
+  fetchImpl?: FetchImpl;
+  baseUrl?: string;
+}
+
+export function createApiFetch(options: ApiFetchOptions = {}) {
+  const authEnabled = options.authEnabled ?? AUTH_ENABLED;
+  const tokenGetter = options.tokenGetter ?? getAuthToken;
+  const fetchImpl: FetchImpl =
+    options.fetchImpl ?? ((input: RequestInfo | URL, init?: RequestInit) => globalThis.fetch(input, init));
+  const baseUrl = options.baseUrl ?? API_BASE;
+
+  return async function apiFetchImpl(path: string, init?: RequestInit): Promise<Response> {
+    const isAbsolute = /^https?:\/\//i.test(path);
+    const url = isAbsolute || path.startsWith(`${baseUrl}/`) || path === baseUrl
+      ? path
+      : `${baseUrl}${path.startsWith("/") ? path : `/${path}`}`;
+    const apiPath = url.startsWith(baseUrl) ? url.slice(baseUrl.length) || "/" : path;
+    const pathOnly = apiPath.split("?")[0];
+    const isHealth = pathOnly === "/health";
+
+    const headers = new Headers(init?.headers);
+    if (authEnabled) {
+      const token = await tokenGetter();
+      if (!token && !isHealth) {
+        throw new ApiError(401, "AUTH_TOKEN_MISSING", "No se pudo obtener el token de sesión. Reintenta.");
+      }
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+    }
+    return fetchImpl(url, { ...init, headers });
+  };
+}
+
+export const apiFetch: (path: string, init?: RequestInit) => Promise<Response> = createApiFetch();
+
 async function requestJson<T>(
   path: string,
   init: RequestInit | undefined,
   fallback: () => T | Promise<T>
 ): Promise<T> {
   try {
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await apiFetch(path, {
       ...init,
       headers: {
         ...(init?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
@@ -1013,6 +1056,31 @@ export const api = {
   async getHealth(): Promise<HealthResponse> {
     return requestJson<HealthResponse>("/health", { method: "GET" }, () =>
       structuredClone(demoStore.health)
+    );
+  },
+
+  async getMe(): Promise<MeResponse> {
+    return requestJson<MeResponse>("/me", { method: "GET" }, () => ({
+      onboardingComplete: false,
+      profile: null,
+    }));
+  },
+
+  async completeOnboarding(input: OnboardingInput): Promise<MeResponse> {
+    return requestJson<MeResponse>(
+      "/me/onboarding",
+      { method: "PUT", body: JSON.stringify(input) },
+      () => ({
+        onboardingComplete: true,
+        profile: {
+          displayName: input.displayName,
+          stage: input.stage,
+          targetRole: input.targetRole,
+          modalities: [...input.modalities],
+          location: input.location,
+          onboardingCompletedAt: new Date().toISOString(),
+        },
+      })
     );
   },
 

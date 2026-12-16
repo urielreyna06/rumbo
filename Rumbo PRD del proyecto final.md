@@ -496,3 +496,7 @@ Reglas que la interfaz debe reflejar:
 
 Entrega: las 6 pantallas en escritorio y las pantallas 3 y 5 también en móvil, con estados vacío, cargando y error. Usa componentes compatibles con React y Tailwind, con un sistema de tokens (colores, espaciado, radios, tipografía) definido al inicio. Usa datos de ejemplo realistas de un desarrollador junior en Panamá, con nombres y empresas ficticios.
 ```
+
+## Anexo F-01: Autenticación con Clerk y aislamiento multiusuario (2026-12-15)
+
+Rumbo incorpora Clerk como servicio externo de identidad detrás del flag `AUTH_ENABLED` / `VITE_AUTH_ENABLED`: `@clerk/react` en la web y `@clerk/backend` (`verifyToken`) en la API. Con los flags en `false`, se mantiene el usuario local (`LOCAL_USER_ID=local`) y el comportamiento previo. El aislamiento multiusuario usa la tabla `user_profile` y la columna `user_id` en las tablas de usuario, manteniendo `job` compartido, y firma la identidad hacia `apps/mcp` con HMAC `X-Rumbo-User` (`MCP_INTERNAL_SECRET`) sin exponer `userId` en los esquemas de herramientas MCP. Detalle en el anexo homónimo de `specs/architecture.md`.

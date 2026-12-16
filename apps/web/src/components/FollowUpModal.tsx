@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Copy, X } from "lucide-react";
+import { apiFetch } from "../lib/api";
 import { Button } from "./ui";
 
 type Tone = "breve" | "formal";
@@ -44,7 +45,7 @@ export function FollowUpModal({ open, applicationId, onClose }: {
     setError("");
     setCopied(false);
     try {
-      const response = await fetch(`/api/v1/applications/${encodeURIComponent(applicationId)}/followup-draft`, {
+      const response = await apiFetch(`/applications/${encodeURIComponent(applicationId)}/followup-draft`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ tone, language }),

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Check, FileUp, Loader2 } from "lucide-react";
 import { ApiError, type UploadCvResponse, api, bandLabel } from "../lib/api";
+import { appPath } from "../lib/routes";
 import { Button, bandStyle } from "../components/ui";
 
 type UploadState = "vacio" | "cargando" | "error" | "exito";
@@ -163,7 +164,7 @@ export function Inicio() {
         {pendingCount > 0 && (
           <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-line bg-accent-soft p-3 text-[13px] text-ink">
             <span>{pendingCount} {pendingCount === 1 ? "postulación necesita" : "postulaciones necesitan"} seguimiento.</span>
-            <Link to="/tablero" className="font-semibold text-accent underline focus-visible:outline-2">Ver tablero</Link>
+            <Link to={appPath("/tablero")} className="font-semibold text-accent underline focus-visible:outline-2">Ver tablero</Link>
           </div>
         )}
 
@@ -357,7 +358,7 @@ export function Inicio() {
 
             <div className="flex gap-2.5 flex-wrap">
               <Link
-                to="/perfil"
+                to={appPath("/perfil")}
                 className="inline-flex items-center justify-center min-h-11 px-5 rounded-[8px] bg-accent text-on-accent text-[15px] font-semibold no-underline hover:opacity-95"
               >
                 Revisar perfil

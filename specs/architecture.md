@@ -105,3 +105,9 @@ Repositorio evaluado: [D4Vinci/Scrapling](https://github.com/D4Vinci/Scrapling).
 - Una sola fuente de vacantes en la entrega del 16 de diciembre (D1).
 - Presupuesto de IA de hasta USD 5 para desarrollo y demo.
 - Rumbo **no postula** en nombre de la persona.
+
+## Anexo F-01: Autenticación con Clerk y aislamiento multiusuario (2026-12-15)
+
+Rumbo incorpora Clerk como servicio externo de identidad detrás de flags, sin cambiar el modo local por defecto. En la web, `@clerk/react` provee los componentes `<SignIn />` y `<SignUp />` y la sesión; en la API, `@clerk/backend` verifica el token Bearer con `verifyToken` antes de resolver el `userId`. Con `AUTH_ENABLED=false` y `VITE_AUTH_ENABLED=false`, la app sigue operando con el usuario local `LOCAL_USER_ID=local`, así que la regresión y la demo sin claves no cambian. Las claves (`CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `VITE_CLERK_PUBLISHABLE_KEY`) solo viven en el entorno local o en Compose, nunca versionadas.
+
+El aislamiento es por fila: existe la tabla `user_profile` y una columna `user_id` en las tablas de datos de usuario (`cv_document`, `cv_version`, `ats_evaluation`, `finding`, `job_match`, `application`, `application_event`, `crawl_run` y `ai_call`), mientras la tabla `job` se mantiene compartida porque las vacantes no pertenecen a una persona. Cada consulta filtra por el `userId` resuelto, y `/api/v1/health` solo agrega el costo de IA del usuario resuelto, por lo que no filtra gasto ajeno. Hacia `apps/mcp`, la API firma la identidad con HMAC en el encabezado `X-Rumbo-User` usando `MCP_INTERNAL_SECRET`; el servidor MCP valida esa firma y los esquemas de las herramientas no reciben ningún `userId`, así el modelo nunca puede suplantar a otra persona. El servicio `mcp` sigue solo en la red `private` de Compose, sin puertos al host.

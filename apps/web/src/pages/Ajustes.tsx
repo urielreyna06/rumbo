@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import { type ServiceState, api } from "../lib/api";
+import { appPath } from "../lib/routes";
+import { useAppAuth } from "../auth/AuthProvider";
 import { Button, ConfirmDialog, Skeleton } from "../components/ui";
 
 function serviceBadge(state: ServiceState): {
@@ -25,9 +27,12 @@ function formatUsd(n: number): string {
 }
 
 export function Ajustes() {
+  const { authEnabled, signOut } = useAppAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleted, setDeleted] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const { data: health, isLoading } = useQuery({
     queryKey: ["health"],
@@ -46,8 +51,19 @@ export function Ajustes() {
 
   const deleteMutation = useMutation({
     mutationFn: () => api.deleteAllData(),
-    onSuccess: () => {
+    onSuccess: async () => {
       setDialogOpen(false);
+      setDeleteError("");
+      if (authEnabled) {
+        queryClient.clear();
+        try {
+          await signOut();
+        } catch {
+          // La cuenta ya fue borrada en el servidor; seguimos a la portada.
+        }
+        navigate("/");
+        return;
+      }
       setDeleted(true);
       queryClient.invalidateQueries({ queryKey: ["cv-current"] });
       queryClient.invalidateQueries({ queryKey: ["cv-versions"] });
@@ -55,6 +71,14 @@ export function Ajustes() {
       queryClient.invalidateQueries({ queryKey: ["evaluation"] });
       queryClient.invalidateQueries({ queryKey: ["jobs"] });
       queryClient.invalidateQueries({ queryKey: ["saved-searches"] });
+    },
+    onError: (err) => {
+      setDialogOpen(false);
+      setDeleteError(
+        err instanceof Error
+          ? `No pudimos borrar tu cuenta: ${err.message} Tus datos no se borraron por completo; inténtalo de nuevo.`
+          : "No pudimos borrar tu cuenta. Tus datos no se borraron por completo; inténtalo de nuevo."
+      );
     },
   });
 
@@ -114,6 +138,12 @@ export function Ajustes() {
     <main className="w-full max-w-[960px] mx-auto px-5 sm:px-8 py-8 pb-14 flex flex-col gap-5">
       <h1 className="m-0 text-[28px] leading-[36px] font-semibold text-ink">Ajustes</h1>
 
+      {deleteError && (
+        <div role="alert" className="px-4 py-3.5 rounded-[10px] bg-sev-high-soft text-sev-high text-[14px] font-medium">
+          {deleteError}
+        </div>
+      )}
+
       {deleted && (
         <div
           role="status"
@@ -122,7 +152,7 @@ export function Ajustes() {
           <Check className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
           <span>
             Borramos tu CV, sus versiones, las evaluaciones y tus postulaciones.{" "}
-            <Link to="/" className="text-ok font-semibold underline">
+            <Link to={appPath("/")} className="text-ok font-semibold underline">
               Volver al inicio
             </Link>
           </span>

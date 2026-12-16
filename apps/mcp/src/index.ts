@@ -1,6 +1,7 @@
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import postgres from "postgres";
+import { MCP_USER_HEADER, verifyMcpUserHeaders } from "@rumbo/shared";
 import { createMcpServer, PostgresAdapter, type ToolDeps } from "./tools";
 
 const MAX_BODY_BYTES = 1_000_000; // RNF-09: limited request body
@@ -19,7 +20,10 @@ function json(status: number, body: unknown): Response {
  * HTTP handler: GET /health and the MCP Streamable HTTP endpoint at /mcp (JSON-RPC).
  * Stateless: one server + transport per request, as recommended by the MCP SDK.
  */
-export function createHttpHandler(deps: ToolDeps): (req: Request) => Promise<Response> {
+export function createHttpHandler(deps: ToolDeps, options: { authEnabled?: boolean; internalSecret?: string; localUserId?: string; nowSec?: () => number } = {}): (req: Request) => Promise<Response> {
+  const authEnabled = options.authEnabled ?? process.env.AUTH_ENABLED === "true";
+  const internalSecret = options.internalSecret ?? process.env.MCP_INTERNAL_SECRET ?? "";
+  const localUserId = options.localUserId ?? process.env.LOCAL_USER_ID ?? "local";
   return async (req) => {
     const { pathname } = new URL(req.url);
     if (pathname === "/health") {
@@ -28,10 +32,14 @@ export function createHttpHandler(deps: ToolDeps): (req: Request) => Promise<Res
     }
     if (pathname !== "/mcp") return json(404, { error: { code: "not_found", message: "Ruta no encontrada" } });
 
+    const verified = verifyMcpUserHeaders(req.headers, internalSecret, options.nowSec ? { nowSec: options.nowSec() } : {});
+    if (authEnabled && !verified.ok) return json(401, { error: { code: "unauthorized", message: "Firma MCP inválida o vencida." } });
+    const userId = verified.ok ? verified.userId : localUserId;
+
     const length = Number(req.headers.get("content-length") ?? "0");
     if (length > MAX_BODY_BYTES) return json(413, { error: { code: "payload_too_large", message: "Cuerpo demasiado grande" } });
 
-    const server = createMcpServer(deps);
+    const server = createMcpServer(deps, userId);
     const transport = new WebStandardStreamableHTTPServerTransport({ enableJsonResponse: true }); // no sessionIdGenerator => stateless
     await server.connect(transport);
     try {

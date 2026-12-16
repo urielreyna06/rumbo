@@ -27,10 +27,10 @@ export type NewFinding = Omit<Finding, "id" | "evaluationId">;
 export interface DataAdapter {
   /** Returns seconds until the next crawl is allowed, or zero when claimed. */
   claimCrawl(nowMs: number): number;
-  getCvVersion(id: string): Promise<CvVersionRecord | null>;
-  saveProfile(cvVersionId: string, profile: Profile): Promise<boolean>;
-  getEvaluationCvVersionId(evaluationId: string): Promise<string | null>;
-  insertFindings(evaluationId: string, findings: readonly NewFinding[]): Promise<Finding[]>;
+  getCvVersion(id: string, userId?: string): Promise<CvVersionRecord | null>;
+  saveProfile(cvVersionId: string, profile: Profile, userId?: string): Promise<boolean>;
+  getEvaluationCvVersionId(evaluationId: string, userId?: string): Promise<string | null>;
+  insertFindings(evaluationId: string, findings: readonly NewFinding[], userId?: string): Promise<Finding[]>;
   /** BR-07: a job is identified by its URL; existing rows are updated, never duplicated. */
   upsertJobs(jobs: readonly NewJob[]): Promise<UpsertResult>;
   getJob(id: string): Promise<StoredJob | null>;
@@ -40,9 +40,10 @@ export interface DataAdapter {
 
 export class InMemoryAdapter implements DataAdapter {
   private lastCrawlAtMs: number | null = null;
-  readonly cvVersions = new Map<string, { id: string; text: string; profile: Profile | null }>();
-  readonly evaluations = new Map<string, string>(); // evaluationId -> cvVersionId
+  readonly cvVersions = new Map<string, { id: string; text: string; profile: Profile | null; userId: string }>();
+  readonly evaluations = new Map<string, { cvVersionId: string; userId: string }>();
   readonly findings: Finding[] = [];
+  readonly findingUserIds = new Map<string, string>();
   readonly jobs = new Map<string, StoredJob>(); // id -> job
 
   claimCrawl(nowMs: number): number {
@@ -52,13 +53,13 @@ export class InMemoryAdapter implements DataAdapter {
     return 0;
   }
 
-  addCvVersion(text: string, profile: Profile | null = null, id: string = crypto.randomUUID()): string {
-    this.cvVersions.set(id, { id, text, profile });
+  addCvVersion(text: string, profile: Profile | null = null, id: string = crypto.randomUUID(), userId = "local"): string {
+    this.cvVersions.set(id, { id, text, profile, userId });
     return id;
   }
 
-  addEvaluation(cvVersionId: string, id: string = crypto.randomUUID()): string {
-    this.evaluations.set(id, cvVersionId);
+  addEvaluation(cvVersionId: string, id: string = crypto.randomUUID(), userId = "local"): string {
+    this.evaluations.set(id, { cvVersionId, userId });
     return id;
   }
 
@@ -67,24 +68,28 @@ export class InMemoryAdapter implements DataAdapter {
     return id;
   }
 
-  async getCvVersion(id: string): Promise<CvVersionRecord | null> {
-    return this.cvVersions.get(id) ?? null;
+  async getCvVersion(id: string, userId = "local"): Promise<CvVersionRecord | null> {
+    const row = this.cvVersions.get(id);
+    return row?.userId === userId ? row : null;
   }
 
-  async saveProfile(cvVersionId: string, profile: Profile): Promise<boolean> {
+  async saveProfile(cvVersionId: string, profile: Profile, userId = "local"): Promise<boolean> {
     const row = this.cvVersions.get(cvVersionId);
-    if (!row) return false;
-    row.profile = profile;
+    if (!row || row.userId !== userId) return false;
+    this.cvVersions.set(cvVersionId, { ...row, profile });
     return true;
   }
 
-  async getEvaluationCvVersionId(evaluationId: string): Promise<string | null> {
-    return this.evaluations.get(evaluationId) ?? null;
+  async getEvaluationCvVersionId(evaluationId: string, userId = "local"): Promise<string | null> {
+    const row = this.evaluations.get(evaluationId);
+    return row?.userId === userId ? row.cvVersionId : null;
   }
 
-  async insertFindings(evaluationId: string, findings: readonly NewFinding[]): Promise<Finding[]> {
+  async insertFindings(evaluationId: string, findings: readonly NewFinding[], userId = "local"): Promise<Finding[]> {
+    if (!await this.getEvaluationCvVersionId(evaluationId, userId)) return [];
     const saved = findings.map((finding) => ({ ...finding, id: crypto.randomUUID(), evaluationId }));
     this.findings.push(...saved);
+    for (const finding of saved) this.findingUserIds.set(finding.id, userId);
     return saved;
   }
 
@@ -154,31 +159,31 @@ export class PostgresAdapter implements DataAdapter {
     return 0;
   }
 
-  async getCvVersion(id: string): Promise<CvVersionRecord | null> {
+  async getCvVersion(id: string, userId = "local"): Promise<CvVersionRecord | null> {
     const rows = await this.sql<{ id: string; text: string; profile_json: unknown }[]>`
-      SELECT id, text, profile_json FROM cv_version WHERE id = ${id}`;
+      SELECT id, text, profile_json FROM cv_version WHERE id = ${id} AND user_id = ${userId}`;
     const row = rows[0];
     if (!row) return null;
     const parsed = row.profile_json == null ? null : ProfileSchema.safeParse(row.profile_json);
     return { id: row.id, text: row.text, profile: parsed?.success ? parsed.data : null };
   }
 
-  async saveProfile(cvVersionId: string, profile: Profile): Promise<boolean> {
+  async saveProfile(cvVersionId: string, profile: Profile, userId = "local"): Promise<boolean> {
     const rows = await this.sql`
-      UPDATE cv_version SET profile_json = ${this.sql.json(profile as never)} WHERE id = ${cvVersionId} RETURNING id`;
+      UPDATE cv_version SET profile_json = ${this.sql.json(profile as never)} WHERE id = ${cvVersionId} AND user_id = ${userId} RETURNING id`;
     return rows.length > 0;
   }
 
-  async getEvaluationCvVersionId(evaluationId: string): Promise<string | null> {
+  async getEvaluationCvVersionId(evaluationId: string, userId = "local"): Promise<string | null> {
     const rows = await this.sql<{ cv_version_id: string }[]>`
-      SELECT cv_version_id FROM ats_evaluation WHERE id = ${evaluationId}`;
+      SELECT cv_version_id FROM ats_evaluation WHERE id = ${evaluationId} AND user_id = ${userId}`;
     return rows[0]?.cv_version_id ?? null;
   }
 
-  async insertFindings(evaluationId: string, findings: readonly NewFinding[]): Promise<Finding[]> {
+  async insertFindings(evaluationId: string, findings: readonly NewFinding[], userId = "local"): Promise<Finding[]> {
     if (findings.length === 0) return [];
     const values = findings.map((f) => ({
-      evaluation_id: evaluationId, dimension: f.dimension, severity: f.severity,
+      evaluation_id: evaluationId, user_id: userId, dimension: f.dimension, severity: f.severity,
       quote: f.quote, problem: f.problem, suggestion: f.suggestion, status: f.status,
     }));
     const rows = await this.sql<{ id: string }[]>`INSERT INTO finding ${this.sql(values)} RETURNING id`;
@@ -297,14 +302,14 @@ function ok<T extends Record<string, unknown>>(data: T) {
   return { content: [{ type: "text" as const, text: JSON.stringify(data) }], structuredContent: data };
 }
 
-async function requireCv(adapter: DataAdapter, id: string): Promise<CvVersionRecord> {
-  const cv = await adapter.getCvVersion(id);
+async function requireCv(adapter: DataAdapter, id: string, userId: string): Promise<CvVersionRecord> {
+  const cv = await adapter.getCvVersion(id, userId);
   if (!cv) throw new ToolError(`cv_version ${id} no existe`);
   return cv;
 }
 
-async function requireProfile(adapter: DataAdapter, id: string): Promise<CvVersionRecord & { profile: Profile }> {
-  const cv = await requireCv(adapter, id);
+async function requireProfile(adapter: DataAdapter, id: string, userId: string): Promise<CvVersionRecord & { profile: Profile }> {
+  const cv = await requireCv(adapter, id, userId);
   if (!cv.profile) throw new ToolError(`cv_version ${id} no tiene perfil guardado`);
   return { ...cv, profile: cv.profile };
 }
@@ -315,7 +320,7 @@ async function requireJob(adapter: DataAdapter, id: string): Promise<StoredJob> 
   return job;
 }
 
-export function registerTools(server: McpServer, deps: ToolDeps): void {
+export function registerTools(server: McpServer, deps: ToolDeps, userId = "local"): void {
   const { adapter } = deps;
   const doFetch: FetchFn = deps.fetch ?? ((input, init) => fetch(input, init));
 
@@ -325,7 +330,7 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
     outputSchema: { cvVersionId: uuid, text: z.string() },
     annotations: { readOnlyHint: true },
   }, async ({ cvVersionId }) => {
-    const cv = await requireCv(adapter, cvVersionId);
+    const cv = await requireCv(adapter, cvVersionId, userId);
     return ok({ cvVersionId, text: cv.text });
   });
 
@@ -335,7 +340,7 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
     outputSchema: { cvVersionId: uuid, profile: ProfileSchema.nullable() },
     annotations: { readOnlyHint: true },
   }, async ({ cvVersionId }) => {
-    const cv = await requireCv(adapter, cvVersionId);
+    const cv = await requireCv(adapter, cvVersionId, userId);
     return ok({ cvVersionId, profile: cv.profile });
   });
 
@@ -344,7 +349,7 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
     inputSchema: { cvVersionId: uuid, profile: ProfileSchema },
     outputSchema: { cvVersionId: uuid, saved: z.literal(true) },
   }, async ({ cvVersionId, profile }) => {
-    if (!(await adapter.saveProfile(cvVersionId, profile))) throw new ToolError(`cv_version ${cvVersionId} no existe`);
+    if (!(await adapter.saveProfile(cvVersionId, profile, userId))) throw new ToolError(`cv_version ${cvVersionId} no existe`);
     return ok({ cvVersionId, saved: true as const });
   });
 
@@ -354,7 +359,7 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
     outputSchema: { cvVersionId: uuid, label: z.literal("orientativo"), evaluation: AtsEvaluationSchema },
     annotations: { readOnlyHint: true },
   }, async ({ cvVersionId, pageCount }) => {
-    const cv = await requireProfile(adapter, cvVersionId);
+    const cv = await requireProfile(adapter, cvVersionId, userId);
     const evaluation = evaluateAts({ text: cv.text, pageCount, profile: cv.profile });
     return ok({ cvVersionId, label: "orientativo" as const, evaluation });
   });
@@ -364,14 +369,14 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
     inputSchema: { evaluationId: uuid, findings: z.array(NewFindingSchema).min(1).max(12) },
     outputSchema: { evaluationId: uuid, saved: z.array(FindingSchema), discardedCount: z.number().int().min(0) },
   }, async ({ evaluationId, findings }) => {
-    const cvVersionId = await adapter.getEvaluationCvVersionId(evaluationId);
+    const cvVersionId = await adapter.getEvaluationCvVersionId(evaluationId, userId);
     if (!cvVersionId) throw new ToolError(`ats_evaluation ${evaluationId} no existe`);
-    const cv = await requireCv(adapter, cvVersionId);
+    const cv = await requireCv(adapter, cvVersionId, userId);
     const { valid, discardedCount } = validateFindings(cv.text, findings);
     if (valid.length < 3 || valid.length > 12) {
       throw new ToolError("RF-08: se requieren entre 3 y 12 hallazgos con citas válidas");
     }
-    const saved = await adapter.insertFindings(evaluationId, valid);
+    const saved = await adapter.insertFindings(evaluationId, valid, userId);
     return ok({ evaluationId, saved, discardedCount });
   });
 
@@ -427,15 +432,15 @@ export function registerTools(server: McpServer, deps: ToolDeps): void {
     outputSchema: { cvVersionId: uuid, jobId: uuid, match: JobMatchSchema },
     annotations: { readOnlyHint: true },
   }, async ({ cvVersionId, jobId }) => {
-    const cv = await requireProfile(adapter, cvVersionId);
+    const cv = await requireProfile(adapter, cvVersionId, userId);
     const job = await requireJob(adapter, jobId);
     const match = scoreJobMatch({ profile: cv.profile, job, cvText: cv.text });
     return ok({ cvVersionId, jobId, match });
   });
 }
 
-export function createMcpServer(deps: ToolDeps): McpServer {
+export function createMcpServer(deps: ToolDeps, userId = "local"): McpServer {
   const server = new McpServer({ name: "rumbo-mcp", version: "0.1.0" });
-  registerTools(server, deps);
+  registerTools(server, deps, userId);
   return server;
 }

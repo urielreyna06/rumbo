@@ -7,9 +7,11 @@
     "dev": "bun --watch src/index.ts",
     "start": "bun src/index.ts",
     "test": "bun test test/api.test.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "claim-local-data": "bun run scripts/claim-local-data.ts"
   },
   "dependencies": {
+    "@clerk/backend": "^3.39.1",
     "@rumbo/shared": "workspace:*",
     "@rumbo/scoring": "workspace:*",
     "hono": "^4.10.0",
