@@ -7,7 +7,9 @@ import { appPath } from "../lib/routes";
 import { useAppAuth } from "../auth/AuthProvider";
 import { Button, ConfirmDialog, Skeleton } from "../components/ui";
 
-function serviceBadge(state: ServiceState): {
+type DisplayServiceState = ServiceState | "not_configured";
+
+function serviceBadge(state: DisplayServiceState): {
   label: string;
   color: string;
   soft: string;
@@ -17,6 +19,8 @@ function serviceBadge(state: ServiceState): {
       return { label: "Operativo", color: "var(--ok)", soft: "var(--ok-s)" };
     case "degraded":
       return { label: "Degradado", color: "var(--md)", soft: "var(--md-s)" };
+    case "not_configured":
+      return { label: "No configurado", color: "var(--tx2)", soft: "var(--sf2)" };
     case "down":
       return { label: "Caído", color: "var(--hi)", soft: "var(--hi-s)" };
   }
@@ -88,7 +92,7 @@ export function Ajustes() {
   const pctUsed = Math.min(100, Math.round((aiMonth / Math.max(0.01, aiLimit)) * 100));
   const breakdown = health?.ai_cost_usd.breakdown ?? [];
 
-  const services: { name: string; detail: string; state: ServiceState }[] = [
+  const services: { name: string; detail: string; state: DisplayServiceState }[] = [
     {
       name: "API de Rumbo",
       detail:
@@ -108,7 +112,9 @@ export function Ajustes() {
     {
       name: "Servidor MCP",
       detail:
-        health?.services.mcp === "ok"
+        (health?.services.mcp as DisplayServiceState) === "not_configured"
+          ? "Opcional en modo local; se activa al correr con Docker Compose."
+          : health?.services.mcp === "ok"
           ? "Herramientas MCP disponibles"
           : "Servidor MCP no configurado o sin respuesta",
       state: health?.services.mcp ?? "degraded",
@@ -116,7 +122,9 @@ export function Ajustes() {
     {
       name: "Crawler de vacantes",
       detail:
-        health?.services.crawler === "ok"
+        (health?.services.crawler as DisplayServiceState) === "not_configured"
+          ? "Opcional en modo local; se activa al correr con Docker Compose."
+          : health?.services.crawler === "ok"
           ? "Fuentes públicas respondiendo normalmente"
           : "Servicio de búsqueda no configurado o con demora",
       state: health?.services.crawler ?? "degraded",
@@ -191,8 +199,8 @@ export function Ajustes() {
                   <span className="text-[13px] text-ink-2">{srv.detail}</span>
                 </div>
                 <span
-                  className="px-2.5 py-0.5 rounded-[6px] text-[12px] font-semibold shrink-0"
-                  style={{ backgroundColor: badge.soft, color: badge.color }}
+                  className={`px-2.5 py-0.5 rounded-[6px] border text-[12px] font-semibold shrink-0 ${srv.state === "not_configured" ? "bg-surface-2 text-ink-2 border-line" : "border-transparent"}`}
+                  style={srv.state === "not_configured" ? undefined : { backgroundColor: badge.soft, color: badge.color }}
                 >
                   {badge.label}
                 </span>
