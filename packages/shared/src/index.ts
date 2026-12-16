@@ -45,6 +45,7 @@ export const FindingSchema = z.object({
   id: z.uuid().optional(), evaluationId: z.uuid().optional(),
   dimension: z.enum(["claridad", "evidencia", "coherencia", "enfoque"]),
   severity: z.enum(["alta", "media", "baja"]),
+  summary: z.string().min(1).max(90).optional(),
   quote: z.string().min(1), problem: z.string().min(1), suggestion: z.string().min(1),
   status: z.enum(["abierto", "aplicado", "descartado"]).default("abierto"),
 });
@@ -107,8 +108,28 @@ export const OnboardingInputSchema = z.object({
     scoreIsIndicative: z.literal(true),
     userDecides: z.literal(true),
   }),
+  requireCv: z.boolean().optional(),
 });
 export type OnboardingInput = z.infer<typeof OnboardingInputSchema>;
+
+export const OnboardingCvResponseSchema = z.object({
+  fileName: z.string(),
+  pages: z.number().int().positive(),
+  sizeBytes: z.number().int().nonnegative(),
+  status: z.literal("ready"),
+});
+export type OnboardingCvResponse = z.infer<typeof OnboardingCvResponseSchema>;
+
+export const EvaluationCountsSchema = z.object({
+  pending: z.number().int().nonnegative(),
+  high: z.number().int().nonnegative(),
+  medium: z.number().int().nonnegative(),
+  applied: z.number().int().nonnegative(),
+  discarded: z.number().int().nonnegative(),
+  reviewed: z.number().int().nonnegative(),
+  total: z.number().int().nonnegative(),
+});
+export type EvaluationCounts = z.infer<typeof EvaluationCountsSchema>;
 
 export const UserProfileViewSchema = z.object({
   displayName: z.string(),

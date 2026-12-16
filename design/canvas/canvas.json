@@ -125,6 +125,46 @@
       "title": "0c · Onboarding (después del registro)",
       "expand": "fill",
       "is_interactive": true
+    },
+    {
+      "file": "EvalV2.dc.html",
+      "x": 5240,
+      "y": 5900,
+      "w": 1280,
+      "h": 1180,
+      "title": "v2 · Evaluación — oscuro (tooltip abierto)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "EvalV2Claro.dc.html",
+      "x": 6600,
+      "y": 5900,
+      "w": 1280,
+      "h": 1180,
+      "title": "v2 · Evaluación — claro tenue (modo determinista)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "OnbPaso4.dc.html",
+      "x": 2500,
+      "y": 5900,
+      "w": 1280,
+      "h": 720,
+      "title": "v2 · Onboarding paso 4 — oscuro",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "OnbPaso4Claro.dc.html",
+      "x": 3860,
+      "y": 5900,
+      "w": 1280,
+      "h": 720,
+      "title": "v2 · Onboarding paso 4 — claro tenue",
+      "expand": "fill",
+      "is_interactive": true
     }
   ],
   "annotations": [
@@ -162,6 +202,15 @@
       "w": 560,
       "text": "Implementación con Clerk (React + Vite)\n\n• SDK: @clerk/react (Core 3) con React Router. Rutas públicas: / (landing), /sign-in/*, /sign-up/*. Protegidas: /onboarding y /app/* con un guard que usa useAuth().\n• Login y registro: <SignIn/> y <SignUp/> personalizados con appearance (colorPrimary #0B6A8C, borderRadius 8px, fontFamily Inter) y localización esES de @clerk/localizations. Si se quiere el diseño exacto de estas pantallas: flujos propios con useSignIn y useSignUp.\n• Proveedores: correo + contraseña (mín. 8), Google, LinkedIn (OIDC) y GitHub. Verificación de correo por código de 6 dígitos. Recuperación: reset_password_email_code.\n• Onboarding: al terminar, la API guarda onboardingComplete y las preferencias en publicMetadata (Clerk Backend SDK). Un guard en /app redirige a /onboarding si falta.\n• Spec completa: specs/features/F-01-acceso-clerk-onboarding.md\n• Header de la app: <UserButton/> en lugar del avatar.\n• API (Hono): verificar la sesión con @clerk/hono y filtrar todas las tablas por user_id de Clerk.\n• Borrar mis datos: borrar filas propias y luego el usuario en Clerk.",
       "fill": "orange"
+    },
+    {
+      "id": "t_v2",
+      "x": 2500,
+      "y": 5640,
+      "w": 240,
+      "maxW": 5380,
+      "text": "Rediseño v2 · Onboarding paso 4 y Evaluación",
+      "kind": "title1"
     }
   ],
   "launch": {

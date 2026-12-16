@@ -1,4 +1,5 @@
-import type { MeResponse, OnboardingInput } from "@rumbo/shared";
+import type { EvaluationCounts, MeResponse, OnboardingCvResponse, OnboardingInput } from "@rumbo/shared";
+export type { EvaluationCounts, OnboardingCvResponse };
 import { getAuthToken } from "../auth/tokenStore";
 import { AUTH_ENABLED } from "./routes";
 
@@ -69,7 +70,9 @@ export interface Finding {
   id: string;
   dimension: Dimension;
   severity: Severity;
+  summary?: string;
   quote: string;
+  quote_verified?: boolean;
   problem: string;
   suggestion: string;
   status: FindingStatus;
@@ -79,6 +82,7 @@ export interface Finding {
   estimated_gain?: number;
   applied_text?: string;
   applied_version?: number;
+  applied_in_version_id?: string | null;
 }
 
 export interface PlanItem {
@@ -148,6 +152,8 @@ export interface EvaluationResponse {
     breakdown: AtsBreakdown;
     created_at: string;
   };
+  analysis_mode?: "ai" | "deterministic";
+  counts?: EvaluationCounts;
   findings: Finding[];
   plan: PlanItem[];
   review: {
@@ -155,6 +161,15 @@ export interface EvaluationResponse {
     discarded_quotes?: number;
     error_code?: string;
   };
+}
+
+export interface ApplyFindingResponse {
+  version: CvVersion;
+  newVersion: number;
+  score: number;
+  delta: number;
+  categories: AtsBreakdown;
+  ats: UpdateTextResponse["ats"];
 }
 
 export interface UpdateTextResponse {
@@ -398,8 +413,10 @@ const INITIAL_FINDINGS: Finding[] = [
     estimated_gain: 6,
     line: 18,
     section: "Experiencia · Desarrolladora Web Jr., Logística Istmo S.A.",
+    summary: "Describe una responsabilidad, no un resultado medible",
     quote:
       "Responsable del desarrollo de funcionalidades para la plataforma web de la empresa.",
+    quote_verified: true,
     problem:
       "Describe una responsabilidad, no un resultado. Quien lee no sabe qué construiste ni qué cambió gracias a tu trabajo.",
     suggestion:
@@ -414,7 +431,9 @@ const INITIAL_FINDINGS: Finding[] = [
     estimated_gain: 2,
     line: 33,
     section: "Habilidades",
+    summary: "Lista herramientas que ninguna experiencia respalda",
     quote: "Docker, AWS, Kubernetes",
+    quote_verified: true,
     problem:
       "Ninguna experiencia ni proyecto muestra estas herramientas. En una entrevista técnica te las van a preguntar.",
     suggestion: "Conocimientos básicos: Docker, AWS",
@@ -428,7 +447,9 @@ const INITIAL_FINDINGS: Finding[] = [
     estimated_gain: 2,
     line: 24,
     section: "Experiencia · Pasante de Soporte TI, Clínica Altamira",
+    summary: "Formato de fechas distinto al resto del CV",
     quote: "03/2024 - 07/2024",
+    quote_verified: true,
     problem:
       "Usas tres formatos de fecha (“Ago 2024 – Presente”, “03/2024 - 07/2024”, “2021–2025”). Algunos ATS leen mal las fechas mezcladas.",
     suggestion: "Mar 2024 – Jul 2024",
@@ -442,7 +463,9 @@ const INITIAL_FINDINGS: Finding[] = [
     estimated_gain: 2,
     line: 27,
     section: "Experiencia · Pasante de Soporte TI, Clínica Altamira",
+    summary: "Viñeta vaga con un verbo débil",
     quote: "Apoyé en tareas varias de base de datos y otras cosas del backend.",
+    quote_verified: true,
     problem:
       "“Tareas varias” y “otras cosas” no dicen qué hiciste, y “apoyé” le quita protagonismo a tu trabajo.",
     suggestion:
@@ -457,7 +480,9 @@ const INITIAL_FINDINGS: Finding[] = [
     estimated_gain: 1,
     line: 6,
     section: "Resumen",
+    summary: "Resumen genérico que no dice a qué puesto apuntas",
     quote: "Me apasiona la tecnología y aprender cosas nuevas cada día.",
+    quote_verified: true,
     problem:
       "Es una frase genérica que podría estar en cualquier CV y no dice a qué puesto apuntas.",
     suggestion:
@@ -1084,6 +1109,39 @@ export const api = {
     );
   },
 
+  async uploadOnboardingCv(file: File): Promise<OnboardingCvResponse> {
+    if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
+      throw new ApiError(415, "UNSUPPORTED_FORMAT", "Solo se admiten archivos PDF.");
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      throw new ApiError(413, "FILE_TOO_LARGE", "El archivo supera el límite máximo de 5 MB.");
+    }
+    const form = new FormData();
+    form.append("file", file);
+    return requestJson<OnboardingCvResponse>(
+      "/onboarding/cv",
+      { method: "POST", body: form },
+      async () => {
+        await new Promise((r) => setTimeout(r, 700));
+        if (file.name.toLowerCase().includes("escaneado")) {
+          throw new ApiError(
+            422,
+            "PDF_SCANNED",
+            "Este PDF parece escaneado; sube uno con texto seleccionable."
+          );
+        }
+        demoStore.hasCv = true;
+        demoStore.filename = file.name || "CV_Daniela_Rios_2026.pdf";
+        return {
+          fileName: demoStore.filename,
+          pages: 2,
+          sizeBytes: file.size,
+          status: "ready",
+        };
+      }
+    );
+  },
+
   async uploadCv(file: File, simulateScanned = false): Promise<UploadCvResponse> {
     if (simulateScanned) {
       throw new ApiError(
@@ -1234,6 +1292,9 @@ export const api = {
         await new Promise((r) => setTimeout(r, 500));
         const latest = demoStore.versions[0];
         const score = latest?.score ?? 68;
+        const findings = structuredClone(demoStore.findings);
+        const applied = findings.filter((f) => f.status === "aplicado").length;
+        const discarded = findings.filter((f) => f.status === "descartado").length;
         return {
           evaluation: {
             id: `eval-${versionId}`,
@@ -1244,7 +1305,17 @@ export const api = {
             breakdown: structuredClone(demoStore.breakdown),
             created_at: latest?.created_at ?? new Date().toISOString(),
           },
-          findings: structuredClone(demoStore.findings),
+          analysis_mode: "ai",
+          counts: {
+            pending: findings.filter((f) => f.status === "abierto").length,
+            high: findings.filter((f) => f.severity === "alta").length,
+            medium: findings.filter((f) => f.severity === "media").length,
+            applied,
+            discarded,
+            reviewed: applied + discarded,
+            total: findings.length,
+          },
+          findings,
           plan: structuredClone(demoStore.plan),
           review: { ok: true, discarded_quotes: 0 },
         };
@@ -1266,6 +1337,41 @@ export const api = {
         }
         demoStore.findings[idx] = { ...demoStore.findings[idx], status };
         return { finding: structuredClone(demoStore.findings[idx]) };
+      }
+    );
+  },
+
+  async applyFinding(findingId: string, text: string): Promise<ApplyFindingResponse> {
+    if (hasPendingBrackets(text)) {
+      throw new ApiError(
+        422,
+        "PENDING_PLACEHOLDERS",
+        "Completa lo que está entre [corchetes] con tus datos reales antes de guardar."
+      );
+    }
+    return requestJson<ApplyFindingResponse>(
+      `/findings/${encodeURIComponent(findingId)}/apply`,
+      { method: "POST", body: JSON.stringify({ text }) },
+      async () => {
+        const currentFinding = demoStore.findings.find((f) => f.id === findingId);
+        const baseText = demoStore.text;
+        const updatedText =
+          currentFinding && baseText.includes(currentFinding.quote)
+            ? baseText.replace(currentFinding.quote, text)
+            : `${baseText}\n${text}`;
+        const updated = await api.updateCvText({
+          text: updatedText,
+          finding_id: findingId,
+          applied_snippet: text,
+        });
+        return {
+          version: updated.version,
+          newVersion: updated.version.number,
+          score: updated.ats.score,
+          delta: updated.delta,
+          categories: updated.ats.breakdown,
+          ats: updated.ats,
+        };
       }
     );
   },

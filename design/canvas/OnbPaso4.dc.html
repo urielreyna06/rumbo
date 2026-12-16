@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rumbo · Onboarding paso 4 (CV procesado)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}</style>
+</helmet>
+<div style="{{vars}} min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font-family:Inter,system-ui,sans-serif;font-size:14px">
+  <header style="background:var(--sf);border-bottom:1px solid var(--bd)">
+    <div style="max-width:1040px;margin:0 auto;height:60px;padding:0 24px;display:flex;align-items:center;justify-content:space-between">
+      <span style="display:flex;align-items:center;gap:10px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg><span style="font-size:17px;font-weight:700">Rumbo</span></span>
+      <button type="button" aria-label="Cuenta de Daniela Ríos" style="width:36px;height:36px;border-radius:50%;border:1px solid var(--bd);background:var(--accs);color:var(--acc);font-size:12px;font-weight:700">DR</button>
+    </div>
+  </header>
+
+  <main style="flex:1;width:100%;max-width:640px;margin:0 auto;padding:40px 20px 56px;display:flex;flex-direction:column;gap:20px">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--tx2)"><span>Paso 4 de 4 · Tu CV</span><span style="font-family:'JetBrains Mono',monospace">100 %</span></div>
+      <div role="progressbar" aria-label="Progreso del onboarding" aria-valuenow="4" aria-valuemin="1" aria-valuemax="4" style="height:4px;border-radius:999px;background:var(--sf2)"><div style="width:100%;height:100%;border-radius:999px;background:var(--acc)"></div></div>
+    </div>
+
+    <section style="display:flex;flex-direction:column;gap:22px;padding:32px;border-radius:14px;border:1px solid var(--bd);background:var(--sf);opacity:{{cardOp}};transform:translateY({{cardY}}px);transition:opacity .35s ease, transform .35s ease">
+      <div style="text-align:center"><h1 style="margin:0;font-size:24px;line-height:32px;font-weight:600">{{title}}</h1><p style="margin:6px 0 0;font-size:15px;line-height:23px;color:var(--tx2)">{{sub}}</p></div>
+
+      <sc-if value="{{isProc}}" hint-placeholder-val="{{ false }}">
+        <div role="status" aria-live="polite" style="display:flex;align-items:center;gap:14px;padding:18px;border-radius:14px;border:1px solid var(--bd);background:var(--sf2)">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="0.9s" repeatCount="indefinite"></animateTransform></path></svg>
+          <div style="display:flex;flex-direction:column;gap:2px"><span style="font-weight:600">Leyendo tu CV…</span><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--tx3)">CV_Daniela_Rios_2026.pdf</span></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isDone}}" hint-placeholder-val="{{ true }}">
+        <div role="status" style="display:flex;align-items:center;gap:14px;padding:18px;border-radius:14px;border:1px solid var(--bd);background:var(--sf2)">
+          <span style="flex:0 0 40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--oks);color:var(--ok)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></span>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">CV_Daniela_Rios_2026.pdf</span>
+            <span style="font-size:12px;color:var(--tx3)">2 páginas · 184 KB</span>
+          </div>
+          <span style="padding:3px 10px;border-radius:999px;background:var(--oks);color:var(--ok);font-size:12px;font-weight:700;white-space:nowrap">Listo para revisar</span>
+        </div>
+        <button type="button" onClick="{{change}}" style="align-self:center;margin-top:-10px;height:32px;padding:0 8px;border:0;background:transparent;color:var(--tx2);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer">Cambiar archivo</button>
+        <a href="EvalV2.dc.html" onClick="{{go}}" style="align-self:center;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 24px;border-radius:8px;background:var(--acc);color:var(--onacc);text-decoration:none;font-size:15px;font-weight:600">Ir a evaluación <span aria-hidden="true">→</span></a>
+      </sc-if>
+    </section>
+    <p style="margin:0;text-align:center;font-size:12px;color:var(--tx3)">Tu puntaje y las observaciones te esperan en el espacio de trabajo.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"tema":{"editor":"enum","options":["oscuro","claro"],"default":"oscuro"},"estado":{"editor":"enum","options":["listo","procesando"],"default":"listo"},"$preview":{"width":1280,"height":720}}'>
+const THEMES = {
+  oscuro: { bg: '#0D1117', sf: '#151B23', sf2: '#1C2430', bd: '#2E3A48', tx: '#E6EAF0', tx2: '#B4BDC9', tx3: '#929CAA', acc: '#5BB8DC', onacc: '#0B1015', accs: '#11303D', ok: '#4CCB8A', oks: '#0F2E1F' },
+  claro: { bg: '#ECEEE9', sf: '#F6F7F4', sf2: '#E4E7E1', bd: '#CFD5CC', tx: '#141B22', tx2: '#3F4A56', tx3: '#566370', acc: '#0B6384', onacc: '#F7F9FA', accs: '#DCEBF1', ok: '#086B43', oks: '#DFEFE6' }
+};
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { estado: null, leaving: false }; this.t = null; }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const t = THEMES[this.props.tema ?? 'oscuro'] || THEMES.oscuro;
+    const estado = this.state.estado ?? this.props.estado ?? 'listo';
+    const done = estado === 'listo';
+    return {
+      vars: Object.keys(t).map((k) => '--' + k + ':' + t[k]).join(';') + ';',
+      isProc: !done, isDone: done,
+      title: done ? 'Tu CV está listo' : 'Procesando tu CV',
+      sub: done ? 'Lo leímos sin problemas. Ya puedes pasar a tu espacio de trabajo.' : 'Esto toma unos segundos.',
+      cardOp: this.state.leaving ? 0 : 1, cardY: this.state.leaving ? -8 : 0,
+      go: () => this.setState({ leaving: true }),
+      change: () => { clearTimeout(this.t); this.setState({ estado: 'procesando' }); this.t = setTimeout(() => this.setState({ estado: 'listo' }), 1800); }
+    };
+  }
+}
+</script>
+</body>
+</html>
