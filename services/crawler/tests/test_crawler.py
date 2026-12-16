@@ -277,6 +277,60 @@ def test_scrapling_robots_txt_can_disallow_a_path() -> None:
 
 # -- JobSpy adapter: pure row mapping (no jobspy install needed) -----------------
 
+def test_jobspy_nan_fields_are_empty() -> None:
+    job = row_to_job({"job_url": "https://example.com/1", "title": "Analista", "company": "Acme", "location": float("nan"), "job_type": float("nan"), "date_posted": float("nan"), "description": float("nan")})
+    assert job.location is None
+    assert job.description == ""
+    assert job.posted_at is None
+    assert job.modality == "presencial"
+
+
+def test_env_default_multi_uses_injected_adapter(monkeypatch) -> None:
+    monkeypatch.setenv("CRAWLER_DEFAULT_SOURCE", "multi")
+    response = _client(adapters={"multi": _StubAdapter([_job("https://example.com/1")])}).post("/crawl", json={"query": "Analista"})
+    assert response.status_code == 200
+    assert response.json()["source"] == "multi"
+
+
+def test_multi_injected_jobspy_ranks_local_analista_and_survives_failure() -> None:
+    class FailingAdapter(_StubAdapter):
+        async def fetch(self, *, query: str, location: str, limit: int) -> list[NormalizedJob]:
+            raise RuntimeError("offline")
+
+    local = _job("https://example.com/local", "Analista de datos", source="indeed", location="Panamá")
+    remote = _job("https://example.com/remote", "Software Developer", source="remotive", location="Worldwide")
+    fixture = _StubAdapter([])
+    multi = MultiSourceAdapter(jobspy=_StubAdapter([local]), remotive=_StubAdapter([remote]), arbeitnow=_StubAdapter([]), fixture=fixture)
+    jobs = asyncio.run(multi.fetch(query="Analista", location="Panamá", limit=5))
+    assert jobs[0].url == local.url
+    assert remote in jobs
+    failed = MultiSourceAdapter(jobspy=FailingAdapter([]), remotive=_StubAdapter([remote]), arbeitnow=_StubAdapter([]), fixture=fixture)
+    assert remote in asyncio.run(failed.fetch(query="Analista", location="Panamá", limit=5))
+
+
+def test_multi_starts_all_live_sources_concurrently() -> None:
+    async def run() -> None:
+        started: set[str] = set()
+        ready = asyncio.Event()
+
+        class ConcurrentAdapter(_StubAdapter):
+            def __init__(self, name: str) -> None:
+                super().__init__([_job(f"https://example.com/{name}", source=name)])
+                self.name = name
+
+            async def fetch(self, *, query: str, location: str, limit: int) -> list[NormalizedJob]:
+                started.add(self.name)
+                if len(started) == 3:
+                    ready.set()
+                await asyncio.wait_for(ready.wait(), timeout=1)
+                return await super().fetch(query=query, location=location, limit=limit)
+
+        adapter = MultiSourceAdapter(jobspy=ConcurrentAdapter("indeed"), remotive=ConcurrentAdapter("remotive"), arbeitnow=ConcurrentAdapter("arbeitnow"), fixture=_StubAdapter([]))
+        jobs = await adapter.fetch(query="Analista", location="Panamá", limit=5)
+        assert len(jobs) == 3
+
+    asyncio.run(run())
+
 
 def test_jobspy_row_to_job_maps_indeed_row() -> None:
     job = row_to_job(

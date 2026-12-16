@@ -17,6 +17,8 @@ services:
   crawler:
     build: ./services/crawler
     environment:
+      CRAWLER_DEFAULT_SOURCE: ${CRAWLER_DEFAULT_SOURCE:-multi}
+      CRAWLER_JOBSPY_SITES: ${CRAWLER_JOBSPY_SITES:-indeed}
       DATABASE_URL: postgresql://rumbo:${POSTGRES_PASSWORD:-change-me}@db:5432/rumbo
     depends_on:
       db:
