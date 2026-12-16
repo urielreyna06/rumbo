@@ -339,7 +339,7 @@ export function Onboarding() {
 
           <div className="flex justify-between items-center gap-2.5 pt-1.5">
             {step > 1 ? (
-              <Button variant="secondary" onClick={() => setStep((s) => s - 1)}>Atrás</Button>
+              <Button variant="secondary" disabled={isCompleting || uploadState === "processing"} onClick={() => setStep((s) => s - 1)}>Atrás</Button>
             ) : (
               <span />
             )}

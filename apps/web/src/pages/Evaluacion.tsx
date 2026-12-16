@@ -21,10 +21,24 @@ export function Evaluacion() {
   const { data: versionsData } = useQuery({ queryKey: ["cv-versions"], queryFn: () => api.getVersions() });
   const { data: me } = useQuery({ queryKey: ["me"], queryFn: () => api.getMe() });
   const [exportOpen, setExportOpen] = useState(false);
+  const [pinnedEvalId, setPinnedEvalId] = useState<string | null>(null);
   const versionId = currentCv?.version?.id;
-  const { data: evalData, isLoading: loadingEval, isFetching: fetchingEval, refetch: refetchEval } = useQuery({
-    queryKey: ["evaluation", versionId],
-    queryFn: () => api.evaluateVersion(versionId!),
+  const knownEvalId = pinnedEvalId ?? currentCv?.ats?.evaluation_id ?? null;
+  const evalQueryKey = ["evaluation", pinnedEvalId ?? versionId] as const;
+
+  const { data: evalData, isLoading: loadingEval, refetch: refetchEval } = useQuery({
+    queryKey: evalQueryKey,
+    queryFn: async () => {
+      if (knownEvalId) {
+        try {
+          const existing = await api.getEvaluation(knownEvalId);
+          if (existing.findings.length > 0 || pinnedEvalId) return existing;
+        } catch {
+          if (pinnedEvalId) throw new Error("No se pudo cargar la evaluación.");
+        }
+      }
+      return api.evaluateVersion(versionId!);
+    },
     enabled: Boolean(versionId),
   });
 
@@ -39,40 +53,70 @@ export function Evaluacion() {
   const counts = evalData?.counts ?? computeCounts(sorted);
 
   useEffect(() => {
-    if (!evalData || !versionId) return;
-    if (initializedForRef.current === versionId) return;
-    initializedForRef.current = versionId;
+    const evalId = evalData?.evaluation.id;
+    if (!evalData || !evalId) return;
+    if (initializedForRef.current === evalId) return;
+    initializedForRef.current = evalId;
     const defaultId = getDefaultOpenId(sortFindings(evalData.findings));
     setOpenIds(defaultId ? new Set([defaultId]) : new Set());
-  }, [evalData, versionId]);
+  }, [evalData]);
+
+  const reevaluateMutation = useMutation({
+    mutationFn: () => api.evaluateVersion(versionId!),
+    onSuccess: (fresh) => {
+      setPinnedEvalId(fresh.evaluation.id);
+      setLastDelta(0);
+      queryClient.setQueryData(["evaluation", fresh.evaluation.id], fresh);
+      queryClient.invalidateQueries({ queryKey: ["cv-current"] });
+      queryClient.invalidateQueries({ queryKey: ["cv-versions"] });
+    },
+  });
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status }: { id: string; status: Finding["status"] }) => api.updateFindingStatus(id, status),
     onMutate: async ({ id, status }) => {
-      await queryClient.cancelQueries({ queryKey: ["evaluation", versionId] });
-      const previous = queryClient.getQueryData<EvaluationResponse>(["evaluation", versionId]);
+      await queryClient.cancelQueries({ queryKey: evalQueryKey });
+      const previous = queryClient.getQueryData<EvaluationResponse>(evalQueryKey);
       if (previous) {
         const findings = previous.findings.map((f) => (f.id === id ? { ...f, status } : f));
-        queryClient.setQueryData<EvaluationResponse>(["evaluation", versionId], { ...previous, findings, counts: computeCounts(findings) });
+        queryClient.setQueryData<EvaluationResponse>(evalQueryKey, { ...previous, findings, counts: computeCounts(findings) });
       }
       if (status === "descartado") setOpenIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
       return { previous };
     },
     onError: (_err, _vars, context) => {
-      if (context?.previous) queryClient.setQueryData(["evaluation", versionId], context.previous);
+      if (context?.previous) queryClient.setQueryData(evalQueryKey, context.previous);
     },
-    onSettled: () => { queryClient.invalidateQueries({ queryKey: ["evaluation", versionId] }); },
+    onSettled: () => { queryClient.invalidateQueries({ queryKey: evalQueryKey }); },
   });
 
   const applyMutation = useMutation({
     mutationFn: (finding: Finding) => api.applyFinding(finding.id, draftText),
-    onSuccess: (res) => {
+    onSuccess: (res, finding) => {
       setLastDelta(res.delta);
       setEditingId(null);
       setDraftText("");
+      const currentEval = evalData ?? queryClient.getQueryData<EvaluationResponse>(evalQueryKey);
+      if (currentEval) {
+        const nextFindings = currentEval.findings.map((item) =>
+          item.id === finding.id ? { ...item, status: "aplicado" as const, applied_version: res.newVersion } : item
+        );
+        const updatedEval: EvaluationResponse = {
+          ...currentEval,
+          evaluation: {
+            ...currentEval.evaluation,
+            score: res.score,
+            band: res.ats.band,
+            breakdown: res.categories,
+          },
+          findings: nextFindings,
+          counts: computeCounts(nextFindings),
+        };
+        setPinnedEvalId(currentEval.evaluation.id);
+        queryClient.setQueryData(["evaluation", currentEval.evaluation.id], updatedEval);
+      }
       queryClient.invalidateQueries({ queryKey: ["cv-current"] });
       queryClient.invalidateQueries({ queryKey: ["cv-versions"] });
-      queryClient.invalidateQueries({ queryKey: ["evaluation"] });
     },
   });
 
@@ -101,7 +145,7 @@ export function Evaluacion() {
 
   return (
     <main className="w-full max-w-[1040px] mx-auto px-5 sm:px-7 py-6 pb-12 flex flex-col gap-5">
-      <EvaluationHeader versionNum={versionNum} evaluatedAt={evalData?.evaluation.created_at} onReevaluate={() => void refetchEval()} reevaluating={fetchingEval} onExport={() => setExportOpen(true)} exportDisabled={!currentCv.profile} />
+      <EvaluationHeader versionNum={versionNum} evaluatedAt={evalData?.evaluation.created_at} onReevaluate={() => void (versionId ? reevaluateMutation.mutate() : refetchEval())} reevaluating={reevaluateMutation.isPending} onExport={() => setExportOpen(true)} exportDisabled={!currentCv.profile} />
       <div className="flex flex-wrap gap-5 items-start">
         <section aria-labelledby="rc-t" className="flex-[999_1_520px] min-w-0 flex flex-col gap-3">
           <div className="flex items-center gap-2">
@@ -124,7 +168,7 @@ export function Evaluacion() {
             <div role="alert" className="flex flex-col gap-2.5 p-6 rounded-[14px] border border-line bg-surface">
               <p className="m-0 text-[15px] font-semibold text-ink">El puntaje sigue disponible; la revisión no pudo completarse</p>
               <p className="m-0 text-[14px] leading-[22px] text-ink-2">Tu CV y tu puntaje no cambiaron. Puedes reintentar la revisión.</p>
-              <Button onClick={() => void refetchEval()} className="self-start">Reintentar revisión</Button>
+              <Button onClick={() => void (versionId ? reevaluateMutation.mutate() : refetchEval())} className="self-start">Reintentar revisión</Button>
             </div>
           ) : (
             <>

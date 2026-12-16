@@ -1284,6 +1284,44 @@ export const api = {
     return { ...result, profile: fromServerProfile(result.profile) };
   },
 
+  async getEvaluation(evaluationId: string): Promise<EvaluationResponse> {
+    return requestJson<EvaluationResponse>(
+      `/evaluations/${encodeURIComponent(evaluationId)}`,
+      { method: "GET" },
+      async () => {
+        const latest = demoStore.versions[0];
+        const score = latest?.score ?? 68;
+        const findings = structuredClone(demoStore.findings);
+        const applied = findings.filter((f) => f.status === "aplicado").length;
+        const discarded = findings.filter((f) => f.status === "descartado").length;
+        return {
+          evaluation: {
+            id: evaluationId,
+            cv_version_id: latest?.id ?? "ver-1",
+            score,
+            band: bandFromScore(score),
+            label: "orientativo",
+            breakdown: structuredClone(demoStore.breakdown),
+            created_at: latest?.created_at ?? new Date().toISOString(),
+          },
+          analysis_mode: "ai",
+          counts: {
+            pending: findings.filter((f) => f.status === "abierto").length,
+            high: findings.filter((f) => f.severity === "alta").length,
+            medium: findings.filter((f) => f.severity === "media").length,
+            applied,
+            discarded,
+            reviewed: applied + discarded,
+            total: findings.length,
+          },
+          findings,
+          plan: structuredClone(demoStore.plan),
+          review: { ok: true, discarded_quotes: 0 },
+        };
+      }
+    );
+  },
+
   async evaluateVersion(versionId: string): Promise<EvaluationResponse> {
     return requestJson<EvaluationResponse>(
       `/cv/versions/${encodeURIComponent(versionId)}/evaluate`,

@@ -92,7 +92,7 @@ export function createV1(store: Store, options: AuthDeps = {}) {
     const version = await activeVersion(userId);
     return Promise.all((await store.list("job")).map((job) => jobView(job, version, userId)));
   }
-  const findingView = (row: Row, line?: number, appliedVersion?: number | null) => ({ id: row.id, dimension: row.dimension, severity: row.severity, quote: row.quote, problem: row.problem, summary: row.summary || summarizeFindingProblem(String(row.problem)), suggestion: row.suggestion, status: row.status, quote_verified: row.quoteVerified ?? true, quoteVerified: row.quoteVerified ?? true, applied_in_version_id: row.appliedInVersionId ?? null, appliedInVersion: appliedVersion ?? null, line: line ?? null });
+  const findingView = (row: Row, line?: number, appliedVersion?: number | null) => ({ id: row.id, dimension: row.dimension, severity: row.severity, quote: row.quote, problem: row.problem, summary: row.summary || summarizeFindingProblem(String(row.problem)), suggestion: row.suggestion, status: row.status, quote_verified: row.quoteVerified ?? true, quoteVerified: row.quoteVerified ?? true, applied_in_version_id: row.appliedInVersionId ?? null, appliedInVersion: appliedVersion ?? null, applied_version: appliedVersion ?? null, line: line ?? null });
   async function evaluationView(row: Row, userId: string) {
     const version = await getOwned("cvVersion", String(row.cvVersionId), userId);
     const lines = String(version?.text ?? "").split(/\r?\n/u);
