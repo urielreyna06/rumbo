@@ -78,6 +78,7 @@ export function RequireOnboarding() {
   }, [isLoading]);
 
   if (!authEnabled) return <Outlet />;
+  if (!isLoaded) return <LoadingSkeleton label="Cargando tu perfil" />;
 
   if (isLoading) {
     if (timedOut) {
