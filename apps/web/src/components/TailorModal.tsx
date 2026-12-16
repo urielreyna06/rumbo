@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, hasPendingBrackets } from "../lib/api";
+import { api, apiFetch, hasPendingBrackets } from "../lib/api";
 import { Button, InlineAlert } from "./ui";
 
 type TailorResult = {
@@ -37,7 +37,7 @@ export function TailorModal({ jobId, onClose }: { jobId: string; onClose: () => 
     setResult(null);
     setDraft("");
     setError(null);
-    fetch(`/api/v1/jobs/${encodeURIComponent(jobId)}/tailor`, { method: "POST", signal: controller.signal })
+    apiFetch(`/jobs/${encodeURIComponent(jobId)}/tailor`, { method: "POST", signal: controller.signal })
       .then(async (response) => {
         const payload = await response.json() as TailorResult | { tailor: TailorResult; error?: { message?: string } };
         if (!response.ok) throw new Error("error" in payload ? payload.error?.message : "No se pudo adaptar el CV.");

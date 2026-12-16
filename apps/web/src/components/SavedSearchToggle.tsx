@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { apiFetch } from "../lib/api";
 
 type SavedSearchSummary = {
   query: string;
@@ -30,7 +31,7 @@ export function SavedSearchToggle({ query, location }: { query: string; location
     setError("");
     const timer = setTimeout(async () => {
       try {
-        const response = await fetch("/api/v1/saved-searches", { signal: controller.signal });
+        const response = await apiFetch("/saved-searches", { signal: controller.signal });
         if (!response.ok) throw new Error("No se pudieron cargar las búsquedas programadas.");
         const searches = readSearches(await response.json());
         if (controller.signal.aborted) return;
@@ -52,7 +53,7 @@ export function SavedSearchToggle({ query, location }: { query: string; location
     setIsSaving(true);
     setError("");
     try {
-      const response = await fetch("/api/v1/saved-searches", {
+      const response = await apiFetch("/saved-searches", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

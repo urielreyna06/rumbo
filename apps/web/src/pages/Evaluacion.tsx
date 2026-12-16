@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { appPath } from "../lib/routes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, Check, Loader2 } from "lucide-react";
 import {
@@ -147,7 +148,7 @@ export function Evaluacion() {
           title="Sube un CV para ver su evaluación"
           action={
             <Link
-              to="/"
+              to={appPath("/")}
               className="inline-flex items-center h-10 px-4 rounded-[8px] bg-accent text-on-accent text-[14px] font-semibold no-underline"
             >
               Ir a Inicio

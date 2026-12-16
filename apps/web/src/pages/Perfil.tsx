@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { appPath } from "../lib/routes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertCircle, Check } from "lucide-react";
 import { type Profile, api } from "../lib/api";
@@ -88,7 +89,7 @@ export function Perfil() {
           title="Todavía no hay un CV activo"
           action={
             <Link
-              to="/"
+              to={appPath("/")}
               className="inline-flex items-center h-10 px-4 rounded-[8px] bg-accent text-on-accent text-[14px] font-semibold no-underline"
             >
               Subir PDF
@@ -183,7 +184,7 @@ export function Perfil() {
           <Check className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
           <span>
             Guardaste la v{savedVersion}.{" "}
-            <Link to="/evaluacion" className="text-ok font-semibold underline">
+            <Link to={appPath("/evaluacion")} className="text-ok font-semibold underline">
               Ver su evaluación
             </Link>
           </span>
