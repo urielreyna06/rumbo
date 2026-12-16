@@ -11,14 +11,14 @@ describe("probeServiceHealth", () => {
   });
 
   test("reports a successful configured endpoint as ok", async () => {
-    globalThis.fetch = (async () => new Response("ok")) as typeof fetch;
+    globalThis.fetch = (async () => new Response("ok")) as unknown as typeof fetch;
     expect(await probeServiceHealth("http://localhost:9999/")).toBe("ok");
   });
 
   test("reports HTTP failure and network failure as down", async () => {
-    globalThis.fetch = (async () => new Response("error", { status: 503 })) as typeof fetch;
+    globalThis.fetch = (async () => new Response("error", { status: 503 })) as unknown as typeof fetch;
     expect(await probeServiceHealth("http://localhost:9999")).toBe("down");
-    globalThis.fetch = (async () => { throw new Error("connection refused"); }) as typeof fetch;
+    globalThis.fetch = (async () => { throw new Error("connection refused"); }) as unknown as typeof fetch;
     expect(await probeServiceHealth("http://localhost:9999")).toBe("down");
   });
 });
