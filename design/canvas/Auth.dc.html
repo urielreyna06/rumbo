@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rumbo · Registro e inicio de sesión (Clerk)</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rb{--bg:#F6F7F9;--sf:#FFFFFF;--sf2:#EFF2F5;--bd:#DCE1E7;--tx:#101828;--tx2:#475467;--tx3:#5D6B7E;--acc:#0B6A8C;--on-acc:#FFFFFF;--acc-s:#E3F0F5;--hi:#B42318;--hi-s:#FDECEA;--ok:#067647;--ok-s:#E6F5EC;font-family:Inter,system-ui,sans-serif;color:var(--tx);background:var(--bg)}
+.rb.dark{--bg:#0D1117;--sf:#151B23;--sf2:#1C2430;--bd:#2E3A48;--tx:#E6EAF0;--tx2:#B4BDC9;--tx3:#929CAA;--acc:#5BB8DC;--on-acc:#0B1015;--acc-s:#11303D;--hi:#F97066;--hi-s:#3B1A18;--ok:#4CCB8A;--ok-s:#0F2E1F}
+.rb *{box-sizing:border-box}
+.rb :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.rb button{font:inherit;cursor:pointer}.rb button:disabled{cursor:not-allowed;opacity:.5}
+.rb input[type=email],.rb input[type=password],.rb input[type=text]{font:inherit;font-size:15px;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:0 12px;height:44px;width:100%}
+.rb label{font-size:13px;font-weight:500;color:var(--tx2)}
+.soc{display:flex;align-items:center;justify-content:center;gap:10px;height:44px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-size:14px;font-weight:500;width:100%}
+.lk{border:0;background:none;padding:6px 2px;color:var(--acc);font-size:14px;font-weight:600}
+.pri{height:44px;width:100%;border-radius:8px;border:0;background:var(--acc);color:var(--on-acc);font-size:15px;font-weight:600}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+@media(max-width:860px){.brand{display:none!important}}
+</style>
+</helmet>
+<div class="rb {{themeCls}}" style="min-height:100vh;display:flex;flex-wrap:wrap">
+  <aside class="brand" style="flex:1 1 440px;display:flex;flex-direction:column;justify-content:space-between;gap:40px;padding:48px;background:var(--acc);color:var(--on-acc)">
+    <a href="Landing.dc.html" style="display:flex;align-items:center;gap:10px;color:var(--on-acc);text-decoration:none;min-height:44px"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg><span style="font-size:20px;font-weight:700">Rumbo</span></a>
+    <div style="display:flex;flex-direction:column;gap:20px;max-width:440px">
+      <h2 style="margin:0;font-size:34px;line-height:42px;font-weight:700">Tu CV, línea por línea</h2>
+      <ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px;font-size:16px;line-height:24px">
+        <li style="display:flex;gap:10px"><span aria-hidden="true">→</span>Puntaje orientativo con desglose por categoría</li>
+        <li style="display:flex;gap:10px"><span aria-hidden="true">→</span>Hallazgos que citan la línea exacta de tu CV</li>
+        <li style="display:flex;gap:10px"><span aria-hidden="true">→</span>Vacantes en Panamá ordenadas por compatibilidad</li>
+      </ul>
+    </div>
+    <p style="margin:0;font-size:13px;opacity:.85">Rumbo no postula por ti y no comparte tu CV.</p>
+  </aside>
+
+  <main style="flex:999 1 480px;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+    <div style="width:100%;max-width:420px;display:flex;flex-direction:column;gap:18px;padding:32px;border-radius:14px;border:1px solid var(--bd);background:var(--sf);box-shadow:0 8px 24px rgba(16,24,40,.08)">
+
+      <sc-if value="{{isSigninId}}" hint-placeholder-val="{{ true }}">
+        <div style="text-align:center"><h1 style="margin:0;font-size:22px;font-weight:700">Inicia sesión en Rumbo</h1><p style="margin:6px 0 0;font-size:14px;color:var(--tx2)">Bienvenido de vuelta. Continúa para ver tu evaluación.</p></div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <a href="Inicio.dc.html" class="soc" style="text-decoration:none"><span aria-hidden="true" style="width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--sf2);font-size:12px;font-weight:700">G</span>Continuar con Google</a>
+          <a href="Inicio.dc.html" class="soc" style="text-decoration:none"><span aria-hidden="true" style="width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--sf2);font-size:12px;font-weight:700">in</span>Continuar con LinkedIn</a>
+          <a href="Inicio.dc.html" class="soc" style="text-decoration:none"><span aria-hidden="true" style="width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--sf2);font-size:12px;font-weight:700">GH</span>Continuar con GitHub</a>
+        </div>
+        <div aria-hidden="true" style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--tx3)"><span style="flex:1;height:1px;background:var(--bd)"></span>o<span style="flex:1;height:1px;background:var(--bd)"></span></div>
+        <form onSubmit="{{goPw}}" style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;flex-direction:column;gap:6px"><label for="si-email">Correo electrónico</label><input id="si-email" type="email" autocomplete="email" value="{{email}}" onChange="{{onEmail}}" placeholder="tucorreo@ejemplo.com"></div>
+          <button type="submit" class="pri" disabled="{{noEmail}}">Continuar</button>
+        </form>
+        <p style="margin:0;text-align:center;font-size:14px;color:var(--tx2)">¿No tienes cuenta? <button type="button" class="lk" onClick="{{toSignup}}">Regístrate</button></p>
+      </sc-if>
+
+      <sc-if value="{{isSigninPw}}" hint-placeholder-val="{{ false }}">
+        <div style="text-align:center"><h1 style="margin:0;font-size:22px;font-weight:700">Ingresa tu contraseña</h1><p style="margin:6px 0 0;font-size:14px;color:var(--tx2)">{{email}} <button type="button" class="lk" onClick="{{toSignin}}" aria-label="Cambiar correo">Editar</button></p></div>
+        <form onSubmit="{{doLogin}}" style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><label for="si-pw">Contraseña</label><button type="button" class="lk" onClick="{{toForgot}}" style="font-size:13px">¿Olvidaste tu contraseña?</button></div>
+            <div style="position:relative"><input id="si-pw" type="{{pwType}}" autocomplete="current-password" value="{{pw}}" onChange="{{onPw}}" aria-describedby="si-err" style="padding-right:84px"><button type="button" onClick="{{togglePw}}" aria-pressed="{{pwShown}}" style="position:absolute;right:4px;top:4px;height:36px;padding:0 10px;border:0;background:none;color:var(--tx2);font-size:13px;font-weight:600">{{pwToggleTxt}}</button></div>
+            <sc-if value="{{pwErr}}" hint-placeholder-val="{{ false }}"><p id="si-err" role="alert" style="margin:0;font-size:13px;color:var(--hi)">La contraseña es incorrecta. Inténtalo de nuevo o usa otro método.</p></sc-if>
+          </div>
+          <button type="submit" class="pri">Iniciar sesión</button>
+        </form>
+        <button type="button" class="soc" onClick="{{toCode}}">Usar un código enviado a mi correo</button>
+        <sc-if value="{{loggedIn}}" hint-placeholder-val="{{ false }}"><a href="Inicio.dc.html" role="status" style="display:block;padding:12px;border-radius:8px;background:var(--ok-s);color:var(--ok);font-size:14px;font-weight:600;text-align:center">Sesión iniciada · ir a mi evaluación</a></sc-if>
+      </sc-if>
+
+      <sc-if value="{{isSignup}}" hint-placeholder-val="{{ false }}">
+        <div style="text-align:center"><h1 style="margin:0;font-size:22px;font-weight:700">Crea tu cuenta</h1><p style="margin:6px 0 0;font-size:14px;color:var(--tx2)">Empieza a evaluar tu CV en minutos.</p></div>
+        <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:8px">
+          <a href="Onboarding.dc.html" class="soc" style="text-decoration:none" aria-label="Registrarse con Google"><span aria-hidden="true" style="font-size:13px;font-weight:700">G</span>Google</a>
+          <a href="Onboarding.dc.html" class="soc" style="text-decoration:none" aria-label="Registrarse con LinkedIn"><span aria-hidden="true" style="font-size:13px;font-weight:700">in</span>LinkedIn</a>
+          <a href="Onboarding.dc.html" class="soc" style="text-decoration:none" aria-label="Registrarse con GitHub"><span aria-hidden="true" style="font-size:13px;font-weight:700">GH</span>GitHub</a>
+        </div>
+        <div aria-hidden="true" style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--tx3)"><span style="flex:1;height:1px;background:var(--bd)"></span>o con tu correo<span style="flex:1;height:1px;background:var(--bd)"></span></div>
+        <form onSubmit="{{doSignup}}" style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px">
+            <div style="display:flex;flex-direction:column;gap:6px"><label for="su-n">Nombre</label><input id="su-n" type="text" autocomplete="given-name"></div>
+            <div style="display:flex;flex-direction:column;gap:6px"><label for="su-a">Apellido</label><input id="su-a" type="text" autocomplete="family-name"></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px"><label for="su-e">Correo electrónico</label><input id="su-e" type="email" autocomplete="email" value="{{email}}" onChange="{{onEmail}}"></div>
+          <div style="display:flex;flex-direction:column;gap:6px"><label for="su-p">Contraseña</label><input id="su-p" type="password" autocomplete="new-password" value="{{pw}}" onChange="{{onPw}}" aria-describedby="su-ph"><span id="su-ph" style="font-size:12px;color:{{pwHintColor}}">{{pwHint}}</span></div>
+          <label style="display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:19px"><input type="checkbox" checked="{{terms}}" onChange="{{toggleTerms}}" style="width:18px;height:18px;margin-top:1px"><span>Acepto los <a href="#" style="color:var(--acc)">Términos</a> y la <a href="#" style="color:var(--acc)">Política de privacidad</a> de Rumbo.</span></label>
+          <button type="submit" class="pri" disabled="{{cantSignup}}">Crear cuenta</button>
+        </form>
+        <p style="margin:0;text-align:center;font-size:14px;color:var(--tx2)">¿Ya tienes cuenta? <button type="button" class="lk" onClick="{{toSignin}}">Inicia sesión</button></p>
+      </sc-if>
+
+      <sc-if value="{{isVerify}}" hint-placeholder-val="{{ false }}">
+        <div style="text-align:center"><h1 style="margin:0;font-size:22px;font-weight:700">{{verifyTitle}}</h1><p style="margin:6px 0 0;font-size:14px;line-height:21px;color:var(--tx2)">Enviamos un código de 6 dígitos a <strong style="color:var(--tx)">{{emailShown}}</strong>.</p></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><label for="code">Código de verificación</label><input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="{{code}}" onChange="{{onCode}}" class="mono" style="font-size:24px;letter-spacing:.6em;text-align:center"></div>
+        <sc-if value="{{codeOk}}" hint-placeholder-val="{{ false }}"><a href="{{afterVerify}}" class="pri" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Verificar y continuar</a></sc-if>
+        <sc-if value="{{codeNotOk}}" hint-placeholder-val="{{ true }}"><button type="button" class="pri" disabled="{{ true }}">Verificar y continuar</button></sc-if>
+        <p style="margin:0;text-align:center;font-size:14px;color:var(--tx2)">¿No te llegó? <button type="button" class="lk" onClick="{{resend}}">{{resendTxt}}</button></p>
+        <button type="button" class="lk" onClick="{{back}}" style="align-self:center">Volver</button>
+      </sc-if>
+
+      <sc-if value="{{isForgot}}" hint-placeholder-val="{{ false }}">
+        <div style="text-align:center"><h1 style="margin:0;font-size:22px;font-weight:700">Restablece tu contraseña</h1><p style="margin:6px 0 0;font-size:14px;line-height:21px;color:var(--tx2)">Te enviaremos un código para crear una contraseña nueva.</p></div>
+        <form onSubmit="{{sendReset}}" style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;flex-direction:column;gap:6px"><label for="fg-e">Correo electrónico</label><input id="fg-e" type="email" autocomplete="email" value="{{email}}" onChange="{{onEmail}}"></div>
+          <button type="submit" class="pri" disabled="{{noEmail}}">Enviar código</button>
+        </form>
+        <button type="button" class="lk" onClick="{{toSignin}}" style="align-self:center">Volver a iniciar sesión</button>
+      </sc-if>
+
+      <sc-if value="{{isReset}}" hint-placeholder-val="{{ false }}">
+        <div style="text-align:center"><h1 style="margin:0;font-size:22px;font-weight:700">Crea una contraseña nueva</h1><p style="margin:6px 0 0;font-size:14px;color:var(--tx2)">Para {{emailShown}}</p></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><label for="rs-c">Código del correo</label><input id="rs-c" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="mono" style="letter-spacing:.4em"></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><label for="rs-p">Contraseña nueva</label><input id="rs-p" type="password" autocomplete="new-password"><span style="font-size:12px;color:var(--tx3)">Mínimo 8 caracteres.</span></div>
+        <label style="display:flex;gap:10px;align-items:center;font-size:13px"><input type="checkbox" checked="" style="width:18px;height:18px">Cerrar sesión en otros dispositivos</label>
+        <a href="Inicio.dc.html" class="pri" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Restablecer y entrar</a>
+      </sc-if>
+
+      <p style="margin:4px 0 0;padding-top:14px;border-top:1px solid var(--bd);text-align:center;font-size:12px;color:var(--tx3)">Protegido por Clerk</p>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"pantalla":{"editor":"enum","options":["signin","signin_password","signup","verificar","olvide","restablecer"],"default":"signin"},"oscuro":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { screen: null, dark: null, email: '', pw: '', pwShown: false, pwErr: false, loggedIn: false, terms: false, code: '', from: 'signup', resent: false }; }
+  renderVals() {
+    const s = this.state; const dark = s.dark ?? this.props.oscuro ?? false;
+    const map = { signin: 'signin_id', signin_password: 'signin_pw', signup: 'signup', verificar: 'verify', olvide: 'forgot', restablecer: 'reset' };
+    const screen = s.screen ?? map[this.props.pantalla ?? 'signin'] ?? 'signin_id';
+    const go = (x, extra) => this.setState({ screen: x, pwErr: false, ...(extra || {}) });
+    const validEmail = /.+@.+\..+/.test(s.email);
+    const pwLen = s.pw.length;
+    const digits = s.code.replace(/\D/g, '');
+    return {
+      themeCls: dark ? 'dark' : '',
+      isSigninId: screen === 'signin_id', isSigninPw: screen === 'signin_pw', isSignup: screen === 'signup', isVerify: screen === 'verify', isForgot: screen === 'forgot', isReset: screen === 'reset',
+      email: s.email, emailShown: s.email || 'daniela.rios@correo.pa', onEmail: (e) => this.setState({ email: e.target.value }), noEmail: !validEmail,
+      pw: s.pw, onPw: (e) => this.setState({ pw: e.target.value, pwErr: false }),
+      pwType: s.pwShown ? 'text' : 'password', pwShown: s.pwShown ? 'true' : 'false', pwToggleTxt: s.pwShown ? 'Ocultar' : 'Mostrar', togglePw: () => this.setState({ pwShown: !s.pwShown }),
+      pwErr: s.pwErr, loggedIn: s.loggedIn,
+      goPw: (e) => { e.preventDefault(); if (validEmail) go('signin_pw'); },
+      doLogin: (e) => { e.preventDefault(); if (pwLen >= 8) this.setState({ loggedIn: true, pwErr: false }); else this.setState({ pwErr: true, loggedIn: false }); },
+      toSignup: () => go('signup'), toSignin: () => go('signin_id'), toForgot: () => go('forgot'),
+      toCode: () => go('verify', { from: 'signin', code: '' }),
+      pwHint: pwLen === 0 ? 'Mínimo 8 caracteres.' : pwLen < 8 ? 'Faltan ' + (8 - pwLen) + ' caracteres.' : 'Contraseña válida.', pwHintColor: pwLen > 0 && pwLen < 8 ? 'var(--hi)' : pwLen >= 8 ? 'var(--ok)' : 'var(--tx3)',
+      terms: s.terms, toggleTerms: () => this.setState({ terms: !s.terms }), cantSignup: !(validEmail && pwLen >= 8 && s.terms),
+      doSignup: (e) => { e.preventDefault(); if (validEmail && pwLen >= 8 && s.terms) go('verify', { from: 'signup', code: '' }); },
+      verifyTitle: s.from === 'signup' ? 'Verifica tu correo' : 'Revisa tu correo',
+      code: s.code, onCode: (e) => this.setState({ code: e.target.value.replace(/\D/g, '').slice(0, 6) }), codeOk: digits.length === 6, codeNotOk: digits.length !== 6,
+      afterVerify: s.from === 'signup' ? 'Onboarding.dc.html' : 'Inicio.dc.html',
+      resend: () => this.setState({ resent: true }), resendTxt: s.resent ? 'Código reenviado' : 'Reenviar código',
+      back: () => go(s.from === 'signup' ? 'signup' : 'signin_pw'),
+      sendReset: (e) => { e.preventDefault(); if (validEmail) go('reset'); }
+    };
+  }
+}
+</script>
+</body>
+</html>

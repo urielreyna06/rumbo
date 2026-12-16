@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rumbo · Onboarding</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.rb{--bg:#F6F7F9;--sf:#FFFFFF;--sf2:#EFF2F5;--bd:#DCE1E7;--tx:#101828;--tx2:#475467;--tx3:#5D6B7E;--acc:#0B6A8C;--on-acc:#FFFFFF;--acc-s:#E3F0F5;--ok:#067647;--ok-s:#E6F5EC;font-family:Inter,system-ui,sans-serif;color:var(--tx);background:var(--bg)}
+.rb.dark{--bg:#0D1117;--sf:#151B23;--sf2:#1C2430;--bd:#2E3A48;--tx:#E6EAF0;--tx2:#B4BDC9;--tx3:#929CAA;--acc:#5BB8DC;--on-acc:#0B1015;--acc-s:#11303D;--ok:#4CCB8A;--ok-s:#0F2E1F}
+.rb *{box-sizing:border-box}
+.rb :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.rb button{font:inherit;cursor:pointer}.rb button:disabled{cursor:not-allowed;opacity:.5}
+.rb input[type=text],.rb select{font:inherit;font-size:15px;color:var(--tx);background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:0 12px;height:44px;width:100%}
+.rb label.f{font-size:13px;font-weight:500;color:var(--tx2)}
+.pri{height:44px;padding:0 20px;border-radius:8px;border:0;background:var(--acc);color:var(--on-acc);font-size:15px;font-weight:600;text-decoration:none;display:inline-flex;align-items:center}
+.sec{height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-size:15px;font-weight:500;text-decoration:none;display:inline-flex;align-items:center}
+</style>
+</helmet>
+<div class="rb {{themeCls}}" style="min-height:100vh;display:flex;flex-direction:column">
+  <header style="background:var(--sf);border-bottom:1px solid var(--bd)">
+    <div style="max-width:1040px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <span style="display:flex;align-items:center;gap:10px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg><span style="font-size:18px;font-weight:700">Rumbo</span></span>
+      <button type="button" aria-label="Cuenta de Daniela Ríos: abrir menú de usuario" style="width:40px;height:40px;border-radius:50%;border:2px solid var(--bd);background:var(--acc-s);color:var(--acc);font-size:14px;font-weight:700">DR</button>
+    </div>
+  </header>
+
+  <main style="flex:1;width:100%;max-width:680px;margin:0 auto;padding:40px 20px 56px;display:flex;flex-direction:column;gap:24px">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--tx2)"><span>Paso {{stepNum}} de 4 · {{stepName}}</span><span>{{pct}} %</span></div>
+      <div role="progressbar" aria-label="Progreso del onboarding" aria-valuenow="{{stepNum}}" aria-valuemin="1" aria-valuemax="4" style="height:6px;border-radius:999px;background:var(--sf2)"><div style="width:{{pct}}%;height:100%;border-radius:999px;background:var(--acc);transition:width .3s"></div></div>
+    </div>
+
+    <section style="display:flex;flex-direction:column;gap:22px;padding:32px;border-radius:14px;border:1px solid var(--bd);background:var(--sf)">
+      <sc-if value="{{s1}}" hint-placeholder-val="{{ true }}">
+        <div><h1 style="margin:0;font-size:26px;line-height:34px;font-weight:700">Hola, {{firstName}}. Configuremos Rumbo para ti</h1><p style="margin:6px 0 0;font-size:15px;line-height:24px;color:var(--tx2)">Son 4 pasos cortos. Puedes cambiar todo después en Ajustes.</p></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><label class="f" for="ob-n">¿Cómo quieres que te llamemos?</label><input id="ob-n" type="text" value="{{firstName}}" onChange="{{onName}}"><span style="font-size:12px;color:var(--tx3)">Lo tomamos de tu cuenta; puedes cambiarlo.</span></div>
+        <fieldset style="margin:0;padding:0;border:0;display:flex;flex-direction:column;gap:10px"><legend style="margin-bottom:10px;font-size:15px;font-weight:600">¿En qué etapa estás?</legend>
+          <div style="display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px">
+            <sc-for list="{{stages}}" as="o" hint-placeholder-count="4">
+              <button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:10px;border:2px solid {{o.bd}};background:{{o.bg}};color:var(--tx);text-align:left"><span style="font-size:15px;font-weight:600">{{o.name}}</span><span style="font-size:13px;color:var(--tx2)">{{o.desc}}</span></button>
+            </sc-for>
+          </div>
+        </fieldset>
+      </sc-if>
+
+      <sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
+        <div><h1 style="margin:0;font-size:26px;line-height:34px;font-weight:700">¿Qué estás buscando?</h1><p style="margin:6px 0 0;font-size:15px;line-height:24px;color:var(--tx2)">Lo usamos para sugerir la búsqueda en el Radar de vacantes.</p></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><label class="f" for="ob-p">Puesto que buscas</label><input id="ob-p" type="text" value="{{role}}" onChange="{{onRole}}" placeholder="Ej.: Desarrollador/a frontend junior"></div>
+        <fieldset style="margin:0;padding:0;border:0"><legend style="margin-bottom:10px;font-size:13px;font-weight:500;color:var(--tx2)">Modalidad (puedes elegir varias)</legend>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <sc-for list="{{modes}}" as="m" hint-placeholder-count="3"><button type="button" aria-pressed="{{m.on}}" onClick="{{m.toggle}}" style="height:40px;padding:0 16px;border-radius:999px;border:1px solid {{m.bd}};background:{{m.bg}};color:{{m.fg}};font-size:14px;font-weight:500">{{m.name}}</button></sc-for>
+          </div>
+        </fieldset>
+        <div style="display:flex;flex-direction:column;gap:6px"><label class="f" for="ob-u">Ubicación preferida</label><select id="ob-u" value="{{loc}}" onChange="{{onLoc}}"><option>Ciudad de Panamá</option><option>Panamá Oeste</option><option>Colón</option><option>Chiriquí</option><option>Coclé</option><option>Herrera</option><option>Los Santos</option><option>Veraguas</option><option>Bocas del Toro</option><option>Darién</option><option>Cualquier lugar de Panamá</option></select></div>
+      </sc-if>
+
+      <sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
+        <div><h1 style="margin:0;font-size:26px;line-height:34px;font-weight:700">Antes de empezar</h1><p style="margin:6px 0 0;font-size:15px;line-height:24px;color:var(--tx2)">Tres cosas que conviene saber sobre cómo trabaja Rumbo.</p></div>
+        <label style="display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:10px;border:1px solid var(--bd);font-size:15px;line-height:23px"><input type="checkbox" checked="{{ack1}}" onChange="{{tAck1}}" style="width:20px;height:20px;margin-top:2px;flex:0 0 20px"><span><strong>El puntaje es orientativo.</strong> Se basa en buenas prácticas comunes de los ATS, no en las reglas privadas de uno en particular.</span></label>
+        <label style="display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:10px;border:1px solid var(--bd);font-size:15px;line-height:23px"><input type="checkbox" checked="{{ack2}}" onChange="{{tAck2}}" style="width:20px;height:20px;margin-top:2px;flex:0 0 20px"><span><strong>Tú decides cada cambio y cada postulación.</strong> Nada se guarda en tu CV sin tu confirmación y Rumbo nunca postula por ti.</span></label>
+        <div style="display:flex;gap:12px;padding:16px;border-radius:10px;background:var(--sf2);font-size:14px;line-height:22px;color:var(--tx2)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 20px;margin-top:1px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg><span>Tu CV y tus postulaciones solo se usan para tu evaluación. Puedes borrar tu cuenta y todos tus datos desde Ajustes.</span></div>
+      </sc-if>
+
+      <sc-if value="{{s4}}" hint-placeholder-val="{{ false }}">
+        <div><h1 style="margin:0;font-size:26px;line-height:34px;font-weight:700">Todo listo, {{firstName}}</h1><p style="margin:6px 0 0;font-size:15px;line-height:24px;color:var(--tx2)">El último paso es subir tu CV para calcular tu primer puntaje.</p></div>
+        <dl style="margin:0;display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:12px;padding:16px;border-radius:10px;background:var(--sf2);font-size:14px">
+          <div><dt style="color:var(--tx3);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Etapa</dt><dd style="margin:4px 0 0;font-weight:600">{{stageName}}</dd></div>
+          <div><dt style="color:var(--tx3);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Puesto</dt><dd style="margin:4px 0 0;font-weight:600">{{roleShown}}</dd></div>
+          <div><dt style="color:var(--tx3);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Modalidad</dt><dd style="margin:4px 0 0;font-weight:600">{{modesShown}}</dd></div>
+          <div><dt style="color:var(--tx3);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase">Ubicación</dt><dd style="margin:4px 0 0;font-weight:600">{{loc}}</dd></div>
+        </dl>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:28px;border:2px dashed var(--bd);border-radius:12px;text-align:center">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M12 18v-6M9 15l3-3 3 3"></path></svg>
+          <span style="font-size:15px;font-weight:600">PDF con texto seleccionable · máx. 5 MB · 4 páginas</span>
+          <a href="Inicio.dc.html" class="pri">Subir mi CV</a>
+        </div>
+      </sc-if>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:6px">
+        <sc-if value="{{hasBack}}" hint-placeholder-val="{{ false }}"><button type="button" class="sec" onClick="{{back}}">Atrás</button></sc-if>
+        <sc-if value="{{noBack}}" hint-placeholder-val="{{ true }}"><span></span></sc-if>
+        <sc-if value="{{notLast}}" hint-placeholder-val="{{ true }}"><button type="button" class="pri" onClick="{{next}}" disabled="{{cantNext}}">Continuar</button></sc-if>
+        <sc-if value="{{isLast}}" hint-placeholder-val="{{ false }}"><a href="Inicio.dc.html" class="sec">Lo haré después</a></sc-if>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"paso":{"editor":"enum","options":["1","2","3","4"],"default":"1"},"oscuro":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+const STAGES = [
+  { id: 'est', name: 'Estudiante de último año', desc: 'Busco pasantía o primer empleo' },
+  { id: 'egr', name: 'Recién egresado/a', desc: 'Terminé hace menos de 2 años' },
+  { id: 'jr', name: 'Con experiencia junior', desc: '1 a 3 años trabajando' },
+  { id: 'cam', name: 'Cambio de carrera', desc: 'Vengo de otra área' }
+];
+const NAMES = ['Información básica', 'Lo que buscas', 'Cómo funciona Rumbo', 'Tu CV'];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: null, dark: null, name: 'Daniela', stage: null, role: 'Desarrollador/a frontend junior', modes: { Presencial: false, 'Híbrido': true, Remoto: true }, loc: 'Ciudad de Panamá', ack1: false, ack2: false }; }
+  renderVals() {
+    const s = this.state; const dark = s.dark ?? this.props.oscuro ?? false;
+    const step = s.step ?? Math.max(1, Math.min(4, parseInt(this.props.paso ?? '1', 10) || 1));
+    const modesOn = Object.keys(s.modes).filter((k) => s.modes[k]);
+    const ok = step === 1 ? !!s.stage && s.name.trim().length > 0 : step === 2 ? s.role.trim().length > 0 && modesOn.length > 0 : step === 3 ? s.ack1 && s.ack2 : true;
+    const st = STAGES.find((x) => x.id === s.stage);
+    return {
+      themeCls: dark ? 'dark' : '', stepNum: step, stepName: NAMES[step - 1], pct: step * 25,
+      s1: step === 1, s2: step === 2, s3: step === 3, s4: step === 4,
+      firstName: s.name, onName: (e) => this.setState({ name: e.target.value }),
+      stages: STAGES.map((o) => { const on = s.stage === o.id; return { ...o, on: on ? 'true' : 'false', bd: on ? 'var(--acc)' : 'var(--bd)', bg: on ? 'var(--acc-s)' : 'var(--sf)', pick: () => this.setState({ stage: o.id }) }; }),
+      role: s.role, onRole: (e) => this.setState({ role: e.target.value }),
+      modes: Object.keys(s.modes).map((m) => { const on = s.modes[m]; return { name: m, on: on ? 'true' : 'false', bg: on ? 'var(--acc-s)' : 'var(--sf)', fg: on ? 'var(--acc)' : 'var(--tx2)', bd: on ? 'var(--acc)' : 'var(--bd)', toggle: () => this.setState({ modes: { ...s.modes, [m]: !on } }) }; }),
+      loc: s.loc, onLoc: (e) => this.setState({ loc: e.target.value }),
+      ack1: s.ack1, ack2: s.ack2, tAck1: () => this.setState({ ack1: !s.ack1 }), tAck2: () => this.setState({ ack2: !s.ack2 }),
+      stageName: st ? st.name : '—', roleShown: s.role || '—', modesShown: modesOn.join(', ') || '—',
+      hasBack: step > 1, noBack: step === 1, notLast: step < 4, isLast: step === 4, cantNext: !ok,
+      next: () => { if (ok) this.setState({ step: step + 1 }); }, back: () => this.setState({ step: step - 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>

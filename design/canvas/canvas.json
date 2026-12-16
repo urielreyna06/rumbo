@@ -1,16 +1,170 @@
-{"v":3,"createdOnFiles":{"v":1,"at":"2026-11-28T21:38:41Z"},"title":"Rumbo — Interfaz web","launch":{"view":"canvas"},"pages":[],"boards":{
-"Main.dc.html":{"x":0,"y":0,"w":1440,"h":2650,"title":"Tokens y componentes"},
-"Inicio.dc.html":{"x":0,"y":3000,"w":1440,"h":900,"title":"1 · Inicio y carga del CV","expand":"fill","is_interactive":true},
-"Perfil.dc.html":{"x":1520,"y":3000,"w":1440,"h":2000,"title":"2 · Perfil","expand":"fill","is_interactive":true},
-"Evaluacion.dc.html":{"x":3040,"y":3000,"w":1440,"h":2500,"title":"3 · Evaluación","expand":"fill","is_interactive":true},
-"Radar.dc.html":{"x":4560,"y":3000,"w":1440,"h":1450,"title":"4 · Radar de vacantes","expand":"fill","is_interactive":true},
-"Tablero.dc.html":{"x":6080,"y":3000,"w":1440,"h":1100,"title":"5 · Tablero","expand":"fill","is_interactive":true},
-"Ajustes.dc.html":{"x":7600,"y":3000,"w":1440,"h":1150,"title":"6 · Ajustes","expand":"fill","is_interactive":true},
-"EvaluacionMovil.dc.html":{"x":0,"y":5900,"w":390,"h":844,"title":"3 · Evaluación — móvil","is_interactive":true,"radius":28},
-"TableroMovil.dc.html":{"x":470,"y":5900,"w":390,"h":844,"title":"5 · Tablero — móvil","is_interactive":true,"radius":28},
-"Estados.dc.html":{"x":940,"y":5900,"w":1440,"h":1800,"title":"Estados vacío, cargando y error"}
-},"order":["Main.dc.html","Inicio.dc.html","Perfil.dc.html","Evaluacion.dc.html","Radar.dc.html","Tablero.dc.html","Ajustes.dc.html","EvaluacionMovil.dc.html","TableroMovil.dc.html","Estados.dc.html"],
-"notes":{
-"t_desk":{"x":0,"y":2740,"text":"Escritorio · 6 pantallas","kind":"title1","maxW":9040},
-"t_mob":{"x":0,"y":5640,"text":"Móvil y estados","kind":"title1","maxW":2380}
-},"designSystems":[]}
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2650,
+      "title": "Tokens y componentes"
+    },
+    {
+      "file": "Inicio.dc.html",
+      "x": 0,
+      "y": 3000,
+      "w": 1440,
+      "h": 900,
+      "title": "1 · Inicio y carga del CV",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Perfil.dc.html",
+      "x": 1520,
+      "y": 3000,
+      "w": 1440,
+      "h": 2000,
+      "title": "2 · Perfil",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Evaluacion.dc.html",
+      "x": 3040,
+      "y": 3000,
+      "w": 1440,
+      "h": 2500,
+      "title": "3 · Evaluación",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Radar.dc.html",
+      "x": 4560,
+      "y": 3000,
+      "w": 1440,
+      "h": 1450,
+      "title": "4 · Radar de vacantes",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Tablero.dc.html",
+      "x": 6080,
+      "y": 3000,
+      "w": 1440,
+      "h": 1100,
+      "title": "5 · Tablero",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Ajustes.dc.html",
+      "x": 7600,
+      "y": 3000,
+      "w": 1440,
+      "h": 1150,
+      "title": "6 · Ajustes",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "EvaluacionMovil.dc.html",
+      "x": 0,
+      "y": 5900,
+      "w": 390,
+      "h": 844,
+      "title": "3 · Evaluación — móvil",
+      "is_interactive": true,
+      "radius": 28
+    },
+    {
+      "file": "TableroMovil.dc.html",
+      "x": 470,
+      "y": 5900,
+      "w": 390,
+      "h": 844,
+      "title": "5 · Tablero — móvil",
+      "is_interactive": true,
+      "radius": 28
+    },
+    {
+      "file": "Estados.dc.html",
+      "x": 940,
+      "y": 5900,
+      "w": 1440,
+      "h": 1800,
+      "title": "Estados vacío, cargando y error"
+    },
+    {
+      "file": "Landing.dc.html",
+      "x": 1520,
+      "y": 300,
+      "w": 1440,
+      "h": 2300,
+      "title": "0a · Landing page",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Auth.dc.html",
+      "x": 3040,
+      "y": 300,
+      "w": 1440,
+      "h": 900,
+      "title": "0b · Registro e inicio de sesión (Clerk)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    {
+      "file": "Onboarding.dc.html",
+      "x": 4560,
+      "y": 300,
+      "w": 1440,
+      "h": 900,
+      "title": "0c · Onboarding (después del registro)",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  ],
+  "annotations": [
+    {
+      "id": "t_desk",
+      "x": 0,
+      "y": 2740,
+      "w": 240,
+      "maxW": 8000,
+      "text": "Escritorio · 6 pantallas",
+      "kind": "title1"
+    },
+    {
+      "id": "t_mob",
+      "x": 0,
+      "y": 5640,
+      "w": 240,
+      "maxW": 2380,
+      "text": "Móvil y estados",
+      "kind": "title1"
+    },
+    {
+      "id": "t_acc",
+      "x": 1520,
+      "y": 40,
+      "w": 240,
+      "maxW": 5600,
+      "text": "Acceso · landing, registro/login (Clerk) y onboarding",
+      "kind": "title1"
+    },
+    {
+      "id": "clerk",
+      "x": 6080,
+      "y": 300,
+      "w": 560,
+      "text": "Implementación con Clerk (React + Vite)\n\n• SDK: @clerk/react (Core 3) con React Router. Rutas públicas: / (landing), /sign-in/*, /sign-up/*. Protegidas: /onboarding y /app/* con un guard que usa useAuth().\n• Login y registro: <SignIn/> y <SignUp/> personalizados con appearance (colorPrimary #0B6A8C, borderRadius 8px, fontFamily Inter) y localización esES de @clerk/localizations. Si se quiere el diseño exacto de estas pantallas: flujos propios con useSignIn y useSignUp.\n• Proveedores: correo + contraseña (mín. 8), Google, LinkedIn (OIDC) y GitHub. Verificación de correo por código de 6 dígitos. Recuperación: reset_password_email_code.\n• Onboarding: al terminar, la API guarda onboardingComplete y las preferencias en publicMetadata (Clerk Backend SDK). Un guard en /app redirige a /onboarding si falta.\n• Spec completa: specs/features/F-01-acceso-clerk-onboarding.md\n• Header de la app: <UserButton/> en lugar del avatar.\n• API (Hono): verificar la sesión con @clerk/hono y filtrar todas las tablas por user_id de Clerk.\n• Borrar mis datos: borrar filas propias y luego el usuario en Clerk.",
+      "fill": "orange"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}
