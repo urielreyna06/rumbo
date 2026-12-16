@@ -1,13 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ExternalLink, Minus, SearchX } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ExternalLink, Minus, SearchX } from "lucide-react";
 import { ApiError, type JobItem, type Modality, api, bandFromScore } from "../lib/api";
 import { appPath } from "../lib/routes";
 import { useAppAuth } from "../auth/AuthProvider";
 import { Button, CategoryBar, InlineAlert, bandStyle } from "../components/ui";
 import { RumboLoader } from "../components/RumboLoader";
 import { TailorModal } from "../components/TailorModal";
+import { parseJobDescription } from "../lib/formatJobDescription";
+
+const PAGE_SIZE = 10;
 import { SavedSearchToggle } from "../components/SavedSearchToggle";
 
 const MODALITY_LABELS: Record<Modality, string> = {
@@ -58,6 +61,7 @@ export function Radar() {
     remoto: true,
   });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
   const [tailorJobId, setTailorJobId] = useState<string | null>(null);
   const [savedIds, setSavedIds] = useState<Record<string, boolean>>({});
   const [pasteOpen, setPasteOpen] = useState(false);
@@ -160,8 +164,25 @@ export function Radar() {
     });
   }, [allJobs, minScore, maxDays, modalities]);
 
+  const totalPages = Math.max(1, Math.ceil(filteredJobs.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+
+  useEffect(() => {
+    setPage(1);
+  }, [minScore, maxDays, modalities, allJobs.length]);
+
+  const paginatedJobs = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filteredJobs.slice(start, start + PAGE_SIZE);
+  }, [filteredJobs, currentPage]);
+
   const selectedJob: JobItem | null =
-    filteredJobs.find((j) => j.id === selectedId) ?? filteredJobs[0] ?? null;
+    filteredJobs.find((j) => j.id === selectedId) ?? paginatedJobs[0] ?? filteredJobs[0] ?? null;
+
+  const descriptionBlocks = useMemo(
+    () => (selectedJob?.description ? parseJobDescription(selectedJob.description) : []),
+    [selectedJob?.description]
+  );
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -446,52 +467,105 @@ export function Radar() {
 
       {!isLoading && !crawlMutation.isPending && filteredJobs.length > 0 && selectedJob && (
         <div className="flex flex-wrap gap-5 items-start">
-          {/* Job list */}
-          <ul
-            aria-label="Vacantes"
-            className="flex-[1_1_400px] min-w-0 m-0 p-0 list-none flex flex-col gap-2.5"
-          >
-            {filteredJobs.map((job) => {
-              const st = job.match ? bandStyle(bandFromScore(job.match.score)) : null;
-              const isSelected = job.id === selectedJob.id;
-              return (
-                <li key={job.id}>
+          {/* Job list + pagination */}
+          <div className="flex-[1_1_400px] min-w-0 flex flex-col gap-3">
+            <ul
+              aria-label="Vacantes"
+              className="m-0 p-0 list-none flex flex-col gap-2.5"
+            >
+              {paginatedJobs.map((job) => {
+                const st = job.match ? bandStyle(bandFromScore(job.match.score)) : null;
+                const isSelected = job.id === selectedJob.id;
+                return (
+                  <li key={job.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(job.id)}
+                      aria-current={isSelected ? "true" : undefined}
+                      className={`w-full flex gap-4 items-start p-4 rounded-[12px] bg-surface text-ink text-left cursor-pointer transition-all duration-200 ease-out active:scale-[0.99] ${
+                        isSelected
+                          ? "border-2 border-accent shadow-sm"
+                          : "border border-line hover:border-accent/50 hover:bg-surface-2/40 hover:-translate-y-[1px] hover:shadow-sm"
+                      }`}
+                    >
+                      <div className="flex-1 min-w-0 flex flex-col gap-1">
+                        <span className="text-[15px] font-semibold text-ink">{job.title}</span>
+                        <span className="text-[14px] text-ink-2">
+                          {job.company} · {job.location || "Ubicación sin especificar"}
+                        </span>
+                        <span className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[12px] text-ink-3">
+                          <span>{job.modality ? MODALITY_LABELS[job.modality] : "Sin especificar"}</span>
+                          <span>{formatDaysAgo(job.posted_at)}</span>
+                          <span>Fuente: {formatSourceLabel(job.source)}</span>
+                        </span>
+                      </div>
+                      <div
+                        className="shrink-0 flex flex-col items-center gap-0.5 px-2.5 py-2 rounded-[10px]"
+                        style={{ backgroundColor: st ? st.soft : "var(--bg2)" }}
+                      >
+                        <span
+                          className="text-[20px] font-bold leading-none"
+                          style={{ color: st ? st.color : "var(--tx2)" }}
+                        >
+                          {job.match ? job.match.score : "—"}
+                        </span>
+                        <span className="text-[11px] text-ink-2">compat.</span>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {totalPages > 1 && (
+              <nav
+                aria-label="Paginación de vacantes"
+                className="flex items-center justify-between gap-2 flex-wrap pt-2"
+              >
+                <span className="text-[12px] text-ink-3">
+                  Mostrando {(currentPage - 1) * PAGE_SIZE + 1}–
+                  {Math.min(currentPage * PAGE_SIZE, filteredJobs.length)} de {filteredJobs.length}
+                </span>
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setSelectedId(job.id)}
-                    aria-current={isSelected ? "true" : undefined}
-                    className={`w-full flex gap-4 items-start p-4 rounded-[12px] bg-surface text-ink text-left cursor-pointer transition-all duration-150 active:scale-[0.99] ${
-                      isSelected ? "border-2 border-accent" : "border border-line hover:border-accent/50 hover:bg-surface-2/40"
-                    }`}
+                    disabled={currentPage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    aria-label="Página anterior"
+                    className="inline-flex items-center gap-1 h-9 px-2.5 rounded-[8px] border border-line bg-surface text-[13px] font-medium text-ink-2 cursor-pointer transition-all duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.97]"
                   >
-                    <div className="flex-1 min-w-0 flex flex-col gap-1">
-                      <span className="text-[15px] font-semibold text-ink">{job.title}</span>
-                      <span className="text-[14px] text-ink-2">
-                        {job.company} · {job.location || "Ubicación sin especificar"}
-                      </span>
-                      <span className="flex flex-wrap gap-x-3 gap-y-1 mt-1 text-[12px] text-ink-3">
-                        <span>{job.modality ? MODALITY_LABELS[job.modality] : "Sin especificar"}</span>
-                        <span>{formatDaysAgo(job.posted_at)}</span>
-                        <span>Fuente: {formatSourceLabel(job.source)}</span>
-                      </span>
-                    </div>
-                    <div
-                      className="shrink-0 flex flex-col items-center gap-0.5 px-2.5 py-2 rounded-[10px]"
-                      style={{ backgroundColor: st ? st.soft : "var(--bg2)" }}
-                    >
-                      <span
-                        className="text-[20px] font-bold leading-none"
-                        style={{ color: st ? st.color : "var(--tx2)" }}
-                      >
-                        {job.match ? job.match.score : "—"}
-                      </span>
-                      <span className="text-[11px] text-ink-2">compat.</span>
-                    </div>
+                    <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+                    <span>Anterior</span>
                   </button>
-                </li>
-              );
-            })}
-          </ul>
+                  {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((num) => (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => setPage(num)}
+                      aria-current={num === currentPage ? "page" : undefined}
+                      className={`w-9 h-9 rounded-[8px] text-[13px] font-semibold cursor-pointer transition-all duration-150 active:scale-[0.97] ${
+                        num === currentPage
+                          ? "bg-accent text-on-accent border-0 hover:brightness-110"
+                          : "bg-surface text-ink-2 border border-line hover:bg-surface-2 hover:text-ink"
+                      }`}
+                    >
+                      {num}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={currentPage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    aria-label="Página siguiente"
+                    className="inline-flex items-center gap-1 h-9 px-2.5 rounded-[8px] border border-line bg-surface text-[13px] font-medium text-ink-2 cursor-pointer transition-all duration-150 hover:bg-surface-2 hover:text-ink disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.97]"
+                  >
+                    <span>Siguiente</span>
+                    <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </nav>
+            )}
+          </div>
 
           {/* Job detail panel */}
           <article
@@ -599,12 +673,58 @@ export function Radar() {
               </div>
             )}
 
-            {selectedJob.description && (
-              <div className="flex flex-col gap-2 pt-4 border-t border-line">
+            {descriptionBlocks.length > 0 && (
+              <div className="flex flex-col gap-3 pt-4 border-t border-line">
                 <h3 className="m-0 text-[14px] font-semibold text-ink">Descripción</h3>
-                <p className="m-0 text-[14px] leading-[23px] text-ink-2 whitespace-pre-line">
-                  {selectedJob.description}
-                </p>
+                <div className="flex flex-col gap-3 max-h-[420px] overflow-y-auto pr-2">
+                  {descriptionBlocks.map((block, bIdx) => {
+                    if (block.type === "heading") {
+                      return (
+                        <h4
+                          key={bIdx}
+                          className="m-0 mt-1 text-[14px] font-semibold text-ink tracking-tight"
+                        >
+                          {block.text}
+                        </h4>
+                      );
+                    }
+                    if (block.type === "list") {
+                      return (
+                        <ul
+                          key={bIdx}
+                          className="m-0 pl-5 flex flex-col gap-1.5 text-[14px] leading-[22px] text-ink-2 list-disc marker:text-accent"
+                        >
+                          {block.items.map((itemSegs, iIdx) => (
+                            <li key={iIdx}>
+                              {itemSegs.map((seg, sIdx) =>
+                                seg.bold ? (
+                                  <strong key={sIdx} className="font-semibold text-ink">
+                                    {seg.text}
+                                  </strong>
+                                ) : (
+                                  <React.Fragment key={sIdx}>{seg.text}</React.Fragment>
+                                )
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      );
+                    }
+                    return (
+                      <p key={bIdx} className="m-0 text-[14px] leading-[23px] text-ink-2">
+                        {block.segments.map((seg, sIdx) =>
+                          seg.bold ? (
+                            <strong key={sIdx} className="font-semibold text-ink">
+                              {seg.text}
+                            </strong>
+                          ) : (
+                            <React.Fragment key={sIdx}>{seg.text}</React.Fragment>
+                          )
+                        )}
+                      </p>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
