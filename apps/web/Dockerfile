@@ -9,6 +9,10 @@ COPY apps/web ./apps/web
 RUN bun install --frozen-lockfile || bun install --no-save
 
 WORKDIR /app/apps/web
+ARG VITE_AUTH_ENABLED=false
+ARG VITE_CLERK_PUBLISHABLE_KEY=
+ENV VITE_AUTH_ENABLED=$VITE_AUTH_ENABLED
+ENV VITE_CLERK_PUBLISHABLE_KEY=$VITE_CLERK_PUBLISHABLE_KEY
 RUN bun run build
 
 # Stage 2: Serve with non-root Nginx

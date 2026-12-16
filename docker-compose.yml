@@ -32,6 +32,9 @@ services:
       DATABASE_URL: postgresql://rumbo:${POSTGRES_PASSWORD:-change-me}@db:5432/rumbo
       CRAWLER_URL: http://crawler:8000
       PORT: 3001
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
+      LOCAL_USER_ID: ${LOCAL_USER_ID:-local}
+      MCP_INTERNAL_SECRET: ${MCP_INTERNAL_SECRET:-}
     depends_on:
       db:
         condition: service_healthy
@@ -57,6 +60,11 @@ services:
       AI_BASE_URL: ${AI_BASE_URL:-}
       AI_MODEL: ${AI_MODEL:-}
       MCP_URL: http://mcp:3001
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
+      LOCAL_USER_ID: ${LOCAL_USER_ID:-local}
+      CLERK_PUBLISHABLE_KEY: ${CLERK_PUBLISHABLE_KEY:-}
+      CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:-}
+      MCP_INTERNAL_SECRET: ${MCP_INTERNAL_SECRET:-}
       PORT: ${PORT:-3000}
       MAX_AI_BUDGET_USD: ${MAX_AI_BUDGET_USD:-5}
       UPLOAD_DIR: /app/uploads
@@ -74,6 +82,9 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        VITE_AUTH_ENABLED: ${VITE_AUTH_ENABLED:-false}
+        VITE_CLERK_PUBLISHABLE_KEY: ${VITE_CLERK_PUBLISHABLE_KEY:-}
     ports:
       - "${WEB_PORT:-8080}:80"
     depends_on:
