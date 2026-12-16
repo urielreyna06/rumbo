@@ -74,6 +74,13 @@ export function extractProfileHeuristic(rawText: string): Profile {
   return result;
 }
 
+export function summarizeFindingProblem(problem: string): string {
+  const clean = problem.trim().replace(/\.+$/u, "").trim();
+  if (clean.length <= 90) return clean || "Observación del CV";
+  const prefix = clean.slice(0, 90);
+  return (prefix.slice(0, prefix.lastIndexOf(" ")) || prefix).replace(/\.+$/u, "").trim();
+}
+
 export function reviewCvHeuristic(rawText: string, profile: Profile): Finding[] {
   const rawLines = rawText.split(/\r?\n/u).filter((line) => line.trim());
   if (!rawLines.length) return [];
@@ -81,7 +88,7 @@ export function reviewCvHeuristic(rawText: string, profile: Profile): Finding[] 
   const score = evaluateAts({ text: rawText, pageCount: 1, profile });
   const findings: Finding[] = [];
   const add = (dimension: Finding["dimension"], severity: Finding["severity"], pattern: RegExp, problem: string, suggestion: string) => {
-    findings.push(FindingSchema.parse({ dimension, severity, quote: quoteFor(pattern), problem, suggestion, status: "abierto" }));
+    findings.push(FindingSchema.parse({ dimension, severity, quote: quoteFor(pattern), problem, summary: summarizeFindingProblem(problem), suggestion, status: "abierto" }));
   };
   if (score.breakdown.contact.points < 10) add("claridad", "alta", /@|tel[eé]fono|phone|nombre|name/iu, "Falta algún dato de contacto útil para reclutamiento.", "Completa correo, teléfono, ubicación o enlace profesional solo con datos reales.");
   if (score.breakdown.sections.points < 20) add("claridad", "media", /perfil|resumen|experiencia|educaci[oó]n|habilidades|skills/iu, "El perfil no distingue todas las secciones habituales.", "Organiza resumen, experiencia, educación y habilidades con encabezados claros y contenido verificable.");
