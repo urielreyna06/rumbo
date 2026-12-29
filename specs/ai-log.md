@@ -397,6 +397,20 @@ Registro de cada sesión de agente que participa en el desarrollo de Rumbo (PRD 
 | Correcciones humanas | Ninguna (pendiente revisión de Uriel y merge a `main`). |
 | Lecciones | Ejecutar la API de Playwright con `bun --no-env-file` evita que `.env` (con `DATABASE_URL` de Docker Compose o claves LLM) contamine los servidores efímeros de E2E; el watchdog de 8 s, no poner `getToken` en dependencias y el `<Outlet />` explícito evitan bloqueos silenciosos de Clerk. |
 
+### #28 · 2026-12-29 · DevOps y documentación (cierre de v1.3.0)
+
+| Campo | Valor |
+| --- | --- |
+| Agente | DevOps y documentación |
+| Herramienta y modelo | Claude Code · `claude-opus-5-6` |
+| Issue / PR | Sin issue; PR de esta rama |
+| Rama | `docs/release-v1.3.0` |
+| Tarea | Etiquetar la versión final de la defensa y documentarla en el changelog |
+| Resumen del prompt | Revisar si el repo público expone secretos, activar la protección de GitHub, etiquetar la versión final si las pruebas pasan y agregar su sección al changelog. |
+| Resultado | Tag `v1.3.0` sobre `eb7eaf4`. `bun run typecheck` exit 0; `bun run test` **157 pass, 0 fail**; CI 49934918689 en verde. Sin secretos en los blobs, mensajes de commit, issues ni PR revisados con patrones y valores exactos. Secret scanning y push protection activados. No se repitió la prueba E2E con Docker. |
+| Correcciones humanas | Ninguna (pendiente revisión de Uriel y merge a `main`). |
+| Lecciones | Preparar la sección del changelog antes de crear el tag evita que la versión etiquetada quede sin documentar en su propio commit. |
+
 ## Resumen al cierre
 
 Actualizado al **2026-12-03** (`v1.2.6`, 10/10 HUs cerradas).
