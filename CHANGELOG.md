@@ -21,6 +21,33 @@ este archivo se actualiza en cada tag.
 
 ### Security
 
+## [1.3.0] - 2026-12-29
+
+Versión final presentada en la defensa del 16 de diciembre (`eb7eaf4`).
+
+### Added
+
+- **Acceso con Clerk (F-01):** página de inicio, inicio de sesión, registro y onboarding de cuatro pasos. Viene desactivado; se activa con `AUTH_ENABLED` y `VITE_AUTH_ENABLED`. Sin él, Rumbo sigue funcionando con el usuario local.
+- **Datos separados por usuario:** la migración `0004` agrega `user_id` y asigna los datos existentes al usuario local. La API firma con HMAC las peticiones al servidor MCP para identificar a cada usuario.
+- **Evaluación v2:** hallazgos en acordeón con resumen y panel lateral, y registro de la versión del CV en la que se aplicó cada mejora (migración `0005`).
+- **Exportación del CV:** plantilla editorial para PDF con vista previa, desde Perfil y Evaluación ([#57](https://github.com/urielreyna06/rumbo/issues/57)).
+- **Carga del CV:** arrastrar y soltar durante el onboarding ([#53](https://github.com/urielreyna06/rumbo/issues/53)).
+- Pantalla de carga animada y preguntas frecuentes en acordeón.
+
+### Changed
+
+- **Radar:** Docker Compose consulta fuentes en vivo de forma predeterminada (`CRAWLER_DEFAULT_SOURCE=multi`, con Indeed mediante JobSpy). Las vacantes se muestran de 10 en 10 y sus descripciones tienen subtítulos y viñetas ([#62](https://github.com/urielreyna06/rumbo/issues/62)).
+- Onboarding en dos columnas, modo claro más tenue y transiciones más suaves ([#55](https://github.com/urielreyna06/rumbo/issues/55), [#60](https://github.com/urielreyna06/rumbo/issues/60), [#61](https://github.com/urielreyna06/rumbo/issues/61)).
+- `/health` distingue los servicios sin configurar con el estado `not_configured` ([#56](https://github.com/urielreyna06/rumbo/issues/56)).
+
+### Fixed
+
+- El acceso con Clerk funciona en la imagen web de producción: `VITE_AUTH_ENABLED` se resuelve al compilar.
+- Los hallazgos aplicados conservan su estado entre versiones del CV y al recargar.
+- El crawler limpia los valores vacíos (`NaN`) que devuelve JobSpy.
+- Los errores de acceso con Google y otros proveedores se muestran en español ([#52](https://github.com/urielreyna06/rumbo/issues/52)).
+- Las pruebas de Bun ya no cargan el `.env` local.
+
 ## [1.2.10] - 2026-12-13
 
 ### Fixed
